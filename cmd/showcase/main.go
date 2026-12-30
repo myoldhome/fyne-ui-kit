@@ -10,8 +10,8 @@ import (
 	"fyne.io/fyne/v2/app"
 	fyneTheme "fyne.io/fyne/v2/theme"
 
-	"gitee.com/oldhome/fyne-ui-kit/showcase"
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	"github.com/myoldhome/fyne-ui-kit/showcase"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 func main() {

@@ -2,6 +2,7 @@ package fyneui
 
 import (
 	"image/color"
+	"strings"
 	"sync"
 
 	"fyne.io/fyne/v2"
@@ -9,7 +10,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/widget"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // TreeNode 是树节点。
@@ -18,6 +19,8 @@ type TreeNode struct {
 	Title    string
 	Children []TreeNode
 	Disabled bool
+	IsLeaf   bool // 懒加载场景下显式标记叶子节点；未标记且无 Children 的节点显示展开箭头
+	Loaded   bool // 懒加载数据是否已加载（由 Tree 维护）
 }
 
 // TreeConfig 是树形控件配置。
@@ -27,19 +30,23 @@ type TreeConfig struct {
 	ExpandedKeys     []string
 	DefaultExpandAll bool
 	Checkable        bool
+	CheckStrictly    bool // 父子节点勾选不关联
 	CheckedKeys      []string
+	LoadData         func(key string) []TreeNode // 懒加载回调：展开未加载节点时调用
 	OnSelect         func(key string)
 	OnCheck          func(keys []string)
 }
 
-// Tree 是树形控件（对应 Ant Design Tree）：展开/折叠、选中、复选。
+// Tree 是树形控件（对应 Ant Design Tree）：展开/折叠、选中、复选级联与半选、搜索过滤、懒加载。
 type Tree struct {
 	widget.BaseWidget
 	mu       sync.RWMutex
 	cfg      TreeConfig
+	nodes    []TreeNode
 	selected string
 	expanded map[string]bool
 	checked  map[string]bool
+	keyword  string
 	hover    int
 	render   *treeRenderer
 }
@@ -52,9 +59,21 @@ var (
 
 const treeRowH float32 = 30
 
+func cloneTreeNodes(nodes []TreeNode) []TreeNode {
+	out := make([]TreeNode, len(nodes))
+	for i, n := range nodes {
+		out[i] = n
+		if len(n.Children) > 0 {
+			out[i].Children = cloneTreeNodes(n.Children)
+		}
+	}
+	return out
+}
+
 // NewTree 创建树形控件。
 func NewTree(cfg TreeConfig) *Tree {
-	t := &Tree{cfg: cfg, selected: cfg.SelectedKey, expanded: map[string]bool{}, checked: map[string]bool{}, hover: -1}
+	t := &Tree{cfg: cfg, nodes: cloneTreeNodes(cfg.Nodes), selected: cfg.SelectedKey,
+		expanded: map[string]bool{}, checked: map[string]bool{}, hover: -1}
 	for _, k := range cfg.ExpandedKeys {
 		t.expanded[k] = true
 	}
@@ -64,11 +83,31 @@ func NewTree(cfg TreeConfig) *Tree {
 	if cfg.DefaultExpandAll {
 		t.expandAllLocked(true)
 	}
+	if cfg.Checkable && !cfg.CheckStrictly {
+		t.syncCheckParentsLocked()
+	}
 	t.ExtendBaseWidget(t)
 	return t
 }
 
-func (t *Tree) hasChildren(n TreeNode) bool { return len(n.Children) > 0 }
+// SetNodes 替换树数据（保留展开/勾选状态，不触发回调）。
+func (t *Tree) SetNodes(nodes []TreeNode) {
+	t.mu.Lock()
+	t.nodes = cloneTreeNodes(nodes)
+	t.cfg.Nodes = cloneTreeNodes(nodes)
+	if t.cfg.Checkable && !t.cfg.CheckStrictly {
+		t.syncCheckParentsLocked()
+	}
+	t.mu.Unlock()
+	t.Refresh()
+}
+
+func (t *Tree) hasChildren(n TreeNode) bool {
+	if len(n.Children) > 0 {
+		return true
+	}
+	return t.cfg.LoadData != nil && !n.IsLeaf && !n.Loaded
+}
 
 func (t *Tree) expandAllLocked(v bool) {
 	var walk func(nodes []TreeNode)
@@ -84,7 +123,7 @@ func (t *Tree) expandAllLocked(v bool) {
 			}
 		}
 	}
-	walk(t.cfg.Nodes)
+	walk(t.nodes)
 }
 
 // ExpandAll 展开全部节点。
@@ -132,53 +171,206 @@ func (t *Tree) CheckedKeys() []string {
 			walk(n.Children)
 		}
 	}
-	walk(t.cfg.Nodes)
+	walk(t.nodes)
 	return out
 }
 
-// SetCheckedKeys 设置勾选节点（不触发 OnCheck）。
+// SetCheckedKeys 设置勾选节点（不触发 OnCheck）；非严格模式下会同步父节点全选状态。
 func (t *Tree) SetCheckedKeys(keys ...string) {
 	t.mu.Lock()
 	t.checked = map[string]bool{}
 	for _, k := range keys {
 		t.checked[k] = true
 	}
+	if t.cfg.Checkable && !t.cfg.CheckStrictly {
+		t.syncCheckParentsLocked()
+	}
 	t.mu.Unlock()
 	t.Refresh()
 }
 
+// SetSearch 按标题关键字过滤树；空字符串等价于清除搜索。匹配节点的祖先会自动展示。
+func (t *Tree) SetSearch(keyword string) {
+	t.mu.Lock()
+	t.keyword = strings.ToLower(strings.TrimSpace(keyword))
+	t.mu.Unlock()
+	t.Refresh()
+}
+
+// SearchKeyword 返回当前搜索关键字。
+func (t *Tree) SearchKeyword() string {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.keyword
+}
+
+// ClearSearch 清除搜索过滤。
+func (t *Tree) ClearSearch() { t.SetSearch("") }
+
+// VisibleRowCount 返回当前搜索与展开状态下可见的树行数量（含祖先占位行）。
+func (t *Tree) VisibleRowCount() int { return len(t.visibleRows()) }
+
+// checkStateLocked 计算节点复选展示状态：全选 / 半选。严格模式下只看自身勾选。
+func (t *Tree) checkStateLocked(n TreeNode) (checked bool, indeterminate bool) {
+	if t.cfg.CheckStrictly || len(n.Children) == 0 {
+		return t.checked[n.Key], false
+	}
+	any := false
+	all := true
+	anyEnabled := false
+	for _, c := range n.Children {
+		if c.Disabled {
+			continue
+		}
+		anyEnabled = true
+		cs, ci := t.checkStateLocked(c)
+		if cs || ci {
+			any = true
+		}
+		if ci || !cs {
+			all = false
+		}
+	}
+	if !anyEnabled {
+		return t.checked[n.Key], false
+	}
+	if all && any {
+		return true, false
+	}
+	if any {
+		return false, true
+	}
+	return false, false
+}
+
+// syncCheckParentsLocked 自底向上同步父节点全选状态（半选由 checkStateLocked 派生）。
+func (t *Tree) syncCheckParentsLocked() {
+	var walk func(nodes []TreeNode)
+	walk = func(nodes []TreeNode) {
+		for i := range nodes {
+			n := &nodes[i]
+			if len(n.Children) == 0 {
+				continue
+			}
+			walk(n.Children)
+			any := false
+			all := true
+			anyEnabled := false
+			for _, c := range n.Children {
+				if c.Disabled {
+					continue
+				}
+				anyEnabled = true
+				cs, ci := t.checkStateLocked(c)
+				if cs || ci {
+					any = true
+				}
+				if ci || !cs {
+					all = false
+				}
+			}
+			if !anyEnabled {
+				continue
+			}
+			if all && any {
+				t.checked[n.Key] = true
+			} else {
+				delete(t.checked, n.Key)
+			}
+		}
+	}
+	walk(t.nodes)
+}
+
 type treeRow struct {
-	key      string
-	title    string
-	depth    int
-	hasKids  bool
-	expanded bool
-	disabled bool
-	selected bool
-	checked  bool
+	key           string
+	title         string
+	depth         int
+	hasKids       bool
+	expanded      bool
+	disabled      bool
+	selected      bool
+	checked       bool
+	indeterminate bool
 }
 
 func (t *Tree) visibleRows() []treeRow {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 	var rows []treeRow
+	makeRow := func(n TreeNode, depth int, expanded bool) treeRow {
+		cs, ci := t.checkStateLocked(n)
+		if !t.cfg.Checkable {
+			cs, ci = false, false
+		}
+		return treeRow{
+			key: n.Key, title: n.Title, depth: depth,
+			hasKids: t.hasChildren(n), expanded: expanded && t.hasChildren(n),
+			disabled: n.Disabled, selected: t.selected == n.Key,
+			checked: cs, indeterminate: ci,
+		}
+	}
+	if t.keyword != "" {
+		var walkSearch func(nodes []TreeNode, depth int) ([]treeRow, bool)
+		walkSearch = func(nodes []TreeNode, depth int) ([]treeRow, bool) {
+			var out []treeRow
+			matched := false
+			for _, n := range nodes {
+				childRows, childMatch := walkSearch(n.Children, depth+1)
+				self := strings.Contains(strings.ToLower(n.Title), t.keyword)
+				if !self && !childMatch {
+					continue
+				}
+				matched = true
+				exp := len(childRows) > 0
+				out = append(out, makeRow(n, depth, exp))
+				out = append(out, childRows...)
+			}
+			return out, matched
+		}
+		rows, _ = walkSearch(t.nodes, 0)
+		return rows
+	}
 	var walk func(nodes []TreeNode, depth int)
 	walk = func(nodes []TreeNode, depth int) {
 		for _, n := range nodes {
 			exp := t.expanded[n.Key]
-			rows = append(rows, treeRow{
-				key: n.Key, title: n.Title, depth: depth,
-				hasKids: len(n.Children) > 0, expanded: exp,
-				disabled: n.Disabled, selected: t.selected == n.Key,
-				checked: t.checked[n.Key],
-			})
+			rows = append(rows, makeRow(n, depth, exp))
 			if len(n.Children) > 0 && exp {
 				walk(n.Children, depth+1)
 			}
 		}
 	}
-	walk(t.cfg.Nodes, 0)
+	walk(t.nodes, 0)
 	return rows
+}
+
+// loadChildrenLocked 为懒加载节点拉取并挂载子节点。
+func (t *Tree) loadChildrenLocked(key string) bool {
+	loadedAny := false
+	var walk func(nodes []TreeNode) bool
+	walk = func(nodes []TreeNode) bool {
+		for i := range nodes {
+			n := &nodes[i]
+			if n.Key == key {
+				if !n.Loaded {
+					if t.cfg.LoadData != nil && len(n.Children) == 0 && !n.IsLeaf {
+						kids := t.cfg.LoadData(key)
+						n.Children = cloneTreeNodes(kids)
+					}
+					n.Loaded = true
+				}
+				loadedAny = len(n.Children) > 0
+				return true
+			}
+			if walk(n.Children) {
+				return true
+			}
+		}
+		return false
+	}
+	walk(t.nodes)
+	return loadedAny
 }
 
 func (t *Tree) toggleExpanded(key string) {
@@ -186,6 +378,9 @@ func (t *Tree) toggleExpanded(key string) {
 	if t.expanded[key] {
 		delete(t.expanded, key)
 	} else {
+		if t.cfg.LoadData != nil {
+			t.loadChildrenLocked(key)
+		}
 		t.expanded[key] = true
 	}
 	t.mu.Unlock()
@@ -194,7 +389,6 @@ func (t *Tree) toggleExpanded(key string) {
 
 func (t *Tree) toggleChecked(key string) {
 	t.mu.Lock()
-	// 找到该节点并级联子节点
 	var target *TreeNode
 	var find func(nodes []TreeNode) *TreeNode
 	find = func(nodes []TreeNode) *TreeNode {
@@ -208,31 +402,59 @@ func (t *Tree) toggleChecked(key string) {
 		}
 		return nil
 	}
-	target = find(t.cfg.Nodes)
-	checked := !t.checked[key]
-	var apply func(n TreeNode)
-	apply = func(n TreeNode) {
-		if n.Disabled {
-			return
-		}
-		if checked {
-			t.checked[n.Key] = true
-		} else {
-			delete(t.checked, n.Key)
-		}
-		for _, c := range n.Children {
-			apply(c)
-		}
+	target = find(t.nodes)
+	if target == nil || target.Disabled {
+		t.mu.Unlock()
+		return
 	}
-	if target != nil && !target.Disabled {
+	cs, _ := t.checkStateLocked(*target)
+	next := !cs
+	if t.cfg.CheckStrictly {
+		if next {
+			t.checked[key] = true
+		} else {
+			delete(t.checked, key)
+		}
+	} else {
+		var apply func(n TreeNode)
+		apply = func(n TreeNode) {
+			if n.Disabled {
+				return
+			}
+			if next {
+				t.checked[n.Key] = true
+			} else {
+				delete(t.checked, n.Key)
+			}
+			for _, c := range n.Children {
+				apply(c)
+			}
+		}
 		apply(*target)
+		t.syncCheckParentsLocked()
 	}
 	cb := t.cfg.OnCheck
+	keys := t.checkedKeysLocked()
 	t.mu.Unlock()
 	t.Refresh()
 	if cb != nil {
-		cb(t.CheckedKeys())
+		cb(keys)
 	}
+}
+
+func (t *Tree) checkedKeysLocked() []string {
+	out := []string{}
+	var walk func(nodes []TreeNode)
+	walk = func(nodes []TreeNode) {
+		for _, n := range nodes {
+			if t.checked[n.Key] {
+				out = append(out, n.Key)
+			}
+			walk(n.Children)
+		}
+	}
+	walk(t.nodes)
+	return out
 }
 
 func (t *Tree) CreateRenderer() fyne.WidgetRenderer {
@@ -312,6 +534,9 @@ func (r *treeRenderer) rebuild() {
 			if row.checked {
 				box.FillColor = p.Accent
 				box.StrokeColor = p.Accent
+			} else if row.indeterminate {
+				box.FillColor = p.Accent
+				box.StrokeColor = p.Accent
 			}
 			r.boxes[i] = box
 			r.objects = append(r.objects, box)
@@ -319,6 +544,8 @@ func (r *treeRenderer) rebuild() {
 			chk.FillMode = canvas.ImageFillContain
 			if row.checked {
 				chk.Resource = IconResource(IconCheck, p.AccentText)
+			} else if row.indeterminate {
+				chk.Resource = IconResource(IconMinus, p.AccentText)
 			}
 			r.checks[i] = chk
 			r.objects = append(r.objects, chk)
@@ -343,7 +570,7 @@ func (r *treeRenderer) Layout(size fyne.Size) {
 		r.bgs[i].Resize(fyne.NewSize(size.Width, treeRowH))
 		r.bgs[i].Move(fyne.NewPos(0, y))
 		indent := uikit.Spacing3 + float32(row.depth)*16
-		r.rects[i].row = rectBox{x: 0, y: y, w: size.Width, h: treeRowH}
+		r.rects[i] = treeRowRect{row: rectBox{x: 0, y: y, w: size.Width, h: treeRowH}}
 		r.toggles[i].Resize(fyne.NewSize(12, 12))
 		r.toggles[i].Move(fyne.NewPos(indent+2, y+(treeRowH-12)/2))
 		if row.hasKids {

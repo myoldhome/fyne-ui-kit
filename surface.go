@@ -4,7 +4,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // popupSurface 给弹层内容加一层 MenuBg 圆角卡片底，避免透明内容直接透出页面。

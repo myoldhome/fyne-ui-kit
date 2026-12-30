@@ -7,7 +7,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/widget"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // CardConfig 是卡片配置：标题、右上角辅助文字、主体内容。

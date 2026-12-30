@@ -7,7 +7,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/widget"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // SearchBoxConfig 是搜索框配置（Reims 的 .search-box：圆角描边 + 前置放大镜）。

@@ -110,7 +110,50 @@ func (fl *FormList) rebuild() {
 	if fl.render != nil {
 		fl.render.rebuild()
 	}
+	ms := fl.MinSize()
+	if ms.Height > 0 {
+		fl.Resize(fyne.NewSize(maxFloat(fl.Size().Width, ms.Width), ms.Height))
+	}
 	fl.Refresh()
+	relayoutParents(fl)
+}
+
+// relayoutParents 在动态高度变化后通知外层 Container 重新布局，避免下方控件重叠。
+func relayoutParents(obj fyne.CanvasObject) {
+	app := fyne.CurrentApp()
+	if app == nil || app.Driver() == nil {
+		return
+	}
+	c := app.Driver().CanvasForObject(obj)
+	if c == nil || c.Content() == nil {
+		return
+	}
+	var chain []*fyne.Container
+	var find func(o fyne.CanvasObject) bool
+	find = func(o fyne.CanvasObject) bool {
+		if o == obj {
+			return true
+		}
+		ctr, ok := o.(*fyne.Container)
+		if !ok {
+			return false
+		}
+		for _, ch := range ctr.Objects {
+			if find(ch) {
+				chain = append(chain, ctr)
+				return true
+			}
+		}
+		return false
+	}
+	if !find(c.Content()) {
+		return
+	}
+	for _, ctr := range chain {
+		if ctr.Layout != nil {
+			ctr.Layout.Layout(ctr.Objects, ctr.Size())
+		}
+	}
 }
 
 func (fl *FormList) CreateRenderer() fyne.WidgetRenderer {
@@ -221,6 +264,13 @@ func (r *formListRenderer) Destroy() {}
 
 func minFloat(a, b float32) float32 {
 	if a < b {
+		return a
+	}
+	return b
+}
+
+func maxFloat(a, b float32) float32 {
+	if a > b {
 		return a
 	}
 	return b

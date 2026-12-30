@@ -17,8 +17,8 @@ import (
 	fyneTheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	fyneui "gitee.com/oldhome/fyne-ui-kit"
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	fyneui "github.com/myoldhome/fyne-ui-kit"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // PageInfo 描述一个可导航页面。
@@ -41,6 +41,7 @@ var ComponentPages = []PageInfo{
 	{"nav", "导航与页面", "导航与页面", "下拉操作菜单、可展开侧边导航、分割线与代码块。"},
 	{"advanced", "展示与导航", "展示与导航", "面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、树、上传、列表、时间轴与结果页。"},
 	{"pickers", "选择增强与表单", "选择增强与表单", "多选搜索 Select、AutoComplete、Cascader、TreeSelect、月份/年份/范围 DatePicker、横向/内联 Form 与动态 FormList。"},
+	{"tablepro", "高级表格与树", "高级表格与树", "树形 Table、列筛选弹层、列宽拖拽、单元格编辑、汇总行；Tree 半选 / 严格模式 / 搜索 / 懒加载；Upload 取消 / 重试 / 拖放。"},
 }
 
 // Pages 是全部可导航页（顺序即测试覆盖顺序）。
@@ -51,6 +52,7 @@ var Pages = []PageInfo{
 	{"members", "成员", "成员", ""},
 	ComponentPages[0], ComponentPages[1], ComponentPages[2], ComponentPages[3],
 	ComponentPages[4], ComponentPages[5], ComponentPages[6], ComponentPages[7], ComponentPages[8], ComponentPages[9],
+	ComponentPages[10],
 	{"settings", "设置", "设置", ""},
 }
 
@@ -86,6 +88,9 @@ type App struct {
 	monthPickerDemo          *fyneui.DatePicker
 	rangePickerDemo          *fyneui.RangePicker
 	formListDemo             *fyneui.FormList
+	tableProDemo             *fyneui.Table
+	treeProDemo              *fyneui.Tree
+	dataTableDemo            *fyneui.Table
 
 	// 工作台数据（内存态）
 	tasks         []Task
@@ -145,6 +150,8 @@ func New(v fyne.ThemeVariant) *App {
 			a.pages[p.Key] = buildAdvanced(a)
 		case "pickers":
 			a.pages[p.Key] = buildPickers(a)
+		case "tablepro":
+			a.pages[p.Key] = buildTablePro(a)
 		}
 	}
 

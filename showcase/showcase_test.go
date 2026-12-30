@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	fyneTheme "fyne.io/fyne/v2/theme"
 
-	fyneui "gitee.com/oldhome/fyne-ui-kit"
+	fyneui "github.com/myoldhome/fyne-ui-kit"
 )
 
 func TestMain(m *testing.M) {
@@ -324,6 +324,43 @@ func TestPickerDemos(t *testing.T) {
 	before := app.formListDemo.Count()
 	if !app.formListDemo.Add() || app.formListDemo.Count() != before+1 {
 		t.Fatalf("FormList 演示应可添加行，before=%d after=%d", before, app.formListDemo.Count())
+	}
+	_ = w.Canvas().Capture()
+}
+
+func TestTableProDemos(t *testing.T) {
+	app := New(fyneTheme.VariantLight)
+	w := test.NewWindow(app.Root())
+	w.Resize(fyne.NewSize(1280, 800))
+	defer w.Close()
+
+	app.SetPage("data")
+	_ = w.Canvas().Capture()
+	if app.dataTableDemo == nil || !app.OpenDemoDataFilter() {
+		t.Fatal("数据展示页表格应可打开状态列筛选")
+	}
+	_ = w.Canvas().Capture()
+	app.dataTableDemo.CloseColumnFilter()
+
+	app.SetPage("tablepro")
+	_ = w.Canvas().Capture()
+	if app.tableProDemo == nil || app.treeProDemo == nil {
+		t.Fatal("高级表格页应记录表格与树演示控件")
+	}
+	if !app.OpenDemoTableFilter() {
+		t.Fatal("OpenDemoTableFilter 应打开状态列筛选")
+	}
+	_ = w.Canvas().Capture()
+	app.CloseDemoTableFilter()
+	if len(app.treeProDemo.CheckedKeys()) != 2 {
+		t.Fatalf("半选演示应保留 2 个已勾选叶子，实际 %v", app.treeProDemo.CheckedKeys())
+	}
+	if rows := app.treeProDemo.VisibleRowCount(); rows < 4 {
+		t.Fatalf("半选演示树应展开显示多个节点，实际 %d", rows)
+	}
+	app.treeProDemo.SetSearch("工单")
+	if rows := app.treeProDemo.VisibleRowCount(); rows != 2 {
+		t.Fatalf("搜索「工单」应保留祖先与匹配节点 2 行，实际 %d", rows)
 	}
 	_ = w.Canvas().Capture()
 }

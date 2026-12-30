@@ -9,7 +9,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/widget"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // CollapseItem 是折叠面板的一项。

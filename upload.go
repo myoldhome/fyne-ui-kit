@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"strings"
+	"sync"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -12,7 +13,7 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/widget"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // UploadStatus 是上传文件的状态。
@@ -23,6 +24,7 @@ const (
 	UploadUploading
 	UploadDone
 	UploadError
+	UploadCanceled
 )
 
 // UploadFile 是一个上传文件项。
@@ -32,37 +34,60 @@ type UploadFile struct {
 	Status  UploadStatus
 	Percent int    // 0-100，仅上传中有效
 	Error   string // 失败原因
+
+	token int // 内部唯一标识，用于异步队列按 token 更新进度
 }
 
 // UploadConfig 是上传组件配置（对应 Ant Design Upload）。
 type UploadConfig struct {
-	Files     []UploadFile
-	Accept    string // 扩展名，逗号分隔，如 ".pdf,.docx,.png"；空为不限
-	Multiple  bool
-	MaxCount  int    // >0 时限制文件数量
-	MaxSizeMB int    // >0 时单文件大小上限（MB）
-	Hint      string // 拖拽区副标题
-	OnChanged func(files []UploadFile)
+	Files       []UploadFile
+	Accept      string // 扩展名，逗号分隔，如 ".pdf,.docx,.png"；空为不限
+	Multiple    bool
+	MaxCount    int    // >0 时限制文件数量
+	MaxSizeMB   int    // >0 时单文件大小上限（MB）
+	Hint        string // 拖拽区副标题
+	Concurrency int    // UploadFunc 非空时的并发上传数，默认 3
+
+	// UploadFunc 非空时启用异步上传队列：AddFile 后文件进入 Pending 并由队列并发调用。
+	// report 可在任意 goroutine 调用以汇报进度（0-100）；返回 error 时标记失败，可 Retry。
+	UploadFunc func(file UploadFile, report func(percent int)) error
+	OnChanged  func(files []UploadFile)
+	OnUploaded func(file UploadFile) // 单个文件上传成功回调
+	OnFailed   func(file UploadFile) // 单个文件上传失败回调
 }
 
 // Upload 是点击选择 / 拖拽上传区域与文件列表（对应 Ant Design Upload）。
 type Upload struct {
 	widget.BaseWidget
-	cfg    UploadConfig
-	files  []UploadFile
-	render *uploadRenderer
+	mu          sync.Mutex
+	cfg         UploadConfig
+	files       []UploadFile
+	nextToken   int
+	queue       []int
+	activeToken map[int]bool
+	render      *uploadRenderer
 }
 
 // NewUpload 创建上传组件。
 func NewUpload(cfg UploadConfig) *Upload {
-	u := &Upload{cfg: cfg}
-	u.files = append([]UploadFile(nil), cfg.Files...)
+	if cfg.Concurrency <= 0 {
+		cfg.Concurrency = 3
+	}
+	u := &Upload{cfg: cfg, activeToken: map[int]bool{}}
+	for i := range cfg.Files {
+		f := cfg.Files[i]
+		u.nextToken++
+		f.token = u.nextToken
+		u.files = append(u.files, f)
+	}
 	u.ExtendBaseWidget(u)
 	return u
 }
 
 // Files 返回当前文件列表副本。
 func (u *Upload) Files() []UploadFile {
+	u.mu.Lock()
+	defer u.mu.Unlock()
 	out := make([]UploadFile, len(u.files))
 	copy(out, u.files)
 	return out
@@ -70,72 +95,348 @@ func (u *Upload) Files() []UploadFile {
 
 // SetFiles 替换文件列表并刷新。
 func (u *Upload) SetFiles(files []UploadFile) {
-	u.files = append([]UploadFile(nil), files...)
+	u.mu.Lock()
+	u.files = nil
+	u.queue = nil
+	for i := range files {
+		f := files[i]
+		if f.token == 0 {
+			u.nextToken++
+			f.token = u.nextToken
+		}
+		u.files = append(u.files, f)
+	}
+	u.mu.Unlock()
 	u.refreshViews()
 }
 
-// AddFile 添加文件；超过 MaxCount 时返回 false，超过 MaxSizeMB 则标记为失败项。
+// AddFile 添加文件；超过 MaxCount 或扩展名不符合 Accept 时返回 false，超过 MaxSizeMB 则标记为失败项。
+// 配置了 UploadFunc 时文件进入待上传队列，否则保持同步完成行为。
 func (u *Upload) AddFile(name string, size int64) bool {
-	if u.cfg.MaxCount > 0 && len(u.files) >= u.cfg.MaxCount {
+	if u.cfg.Accept != "" && !uploadAcceptName(name, u.cfg.Accept) {
 		return false
 	}
-	file := UploadFile{Name: name, Size: size, Status: UploadDone, Percent: 100}
+	u.mu.Lock()
+	if u.cfg.MaxCount > 0 && len(u.files) >= u.cfg.MaxCount {
+		u.mu.Unlock()
+		return false
+	}
+	u.nextToken++
+	file := UploadFile{Name: name, Size: size, Status: UploadDone, Percent: 100, token: u.nextToken}
 	if u.cfg.MaxSizeMB > 0 && size > int64(u.cfg.MaxSizeMB)<<20 {
 		file.Status = UploadError
 		file.Percent = 0
 		file.Error = fmt.Sprintf("超过 %dMB 限制", u.cfg.MaxSizeMB)
+	} else if u.cfg.UploadFunc != nil {
+		file.Status = UploadPending
+		file.Percent = 0
+		file.Error = ""
 	}
 	u.files = append(u.files, file)
+	async := file.Status == UploadPending
+	token := file.token
+	u.mu.Unlock()
 	u.refreshViews()
 	u.emitChanged()
+	if async {
+		u.enqueue(token)
+	}
 	return true
 }
 
-// SetProgress 更新某个文件的上传进度。
-func (u *Upload) SetProgress(index int, percent int) {
-	if index < 0 || index >= len(u.files) {
+func uploadAcceptName(name, accept string) bool {
+	exts := parseExtensions(accept)
+	if len(exts) == 0 {
+		return true
+	}
+	lower := strings.ToLower(name)
+	for _, e := range exts {
+		if strings.HasSuffix(lower, strings.ToLower(e)) {
+			return true
+		}
+	}
+	return false
+}
+
+// HandleDrop 处理拖放进来的文件 URI 列表，返回成功加入队列的文件数量。
+func (u *Upload) HandleDrop(uris []fyne.URI) int {
+	if len(uris) == 0 {
+		return 0
+	}
+	added := 0
+	for i, uri := range uris {
+		if i > 0 && !u.cfg.Multiple {
+			break
+		}
+		if uri == nil {
+			continue
+		}
+		if u.AddFile(uri.Name(), 0) {
+			added++
+		}
+	}
+	return added
+}
+
+// AttachDrop 把窗口级文件拖放事件接入 Upload。
+// 注意：Fyne 只有窗口级 SetOnDropped，调用后会覆盖该窗口已有的拖放回调。
+func (u *Upload) AttachDrop(w fyne.Window) {
+	if w == nil {
 		return
 	}
+	w.SetOnDropped(func(_ fyne.Position, uris []fyne.URI) {
+		u.HandleDrop(uris)
+	})
+}
+
+// SetProgress 更新某个文件的上传进度（按索引；异步队列内部按 token 更新）。
+func (u *Upload) SetProgress(index int, percent int) {
 	if percent < 0 {
 		percent = 0
 	}
 	if percent > 100 {
 		percent = 100
 	}
+	u.mu.Lock()
+	if index < 0 || index >= len(u.files) {
+		u.mu.Unlock()
+		return
+	}
 	f := &u.files[index]
+	if f.Status == UploadCanceled {
+		u.mu.Unlock()
+		return
+	}
 	f.Percent = percent
 	if percent >= 100 {
 		f.Status = UploadDone
 	} else {
 		f.Status = UploadUploading
 	}
+	u.mu.Unlock()
 	u.refreshViews()
 }
 
 // Remove 移除指定文件并触发 OnChanged。
 func (u *Upload) Remove(index int) {
+	u.mu.Lock()
 	if index < 0 || index >= len(u.files) {
+		u.mu.Unlock()
 		return
 	}
 	u.files = append(u.files[:index:index], u.files[index+1:]...)
+	u.mu.Unlock()
 	u.refreshViews()
 	u.emitChanged()
 }
 
 // Clear 清空文件列表并触发 OnChanged。
 func (u *Upload) Clear() {
+	u.mu.Lock()
 	if len(u.files) == 0 {
+		u.mu.Unlock()
 		return
 	}
 	u.files = nil
+	u.queue = nil
+	u.mu.Unlock()
 	u.refreshViews()
 	u.emitChanged()
+}
+
+// Cancel 取消指定文件的上传；待上传和上传中的文件可取消，取消后可通过 Retry 重新入队。
+func (u *Upload) Cancel(index int) bool {
+	u.mu.Lock()
+	if index < 0 || index >= len(u.files) {
+		u.mu.Unlock()
+		return false
+	}
+	f := &u.files[index]
+	if f.Status != UploadPending && f.Status != UploadUploading && f.Status != UploadError {
+		u.mu.Unlock()
+		return false
+	}
+	f.Status = UploadCanceled
+	f.Error = ""
+	f.Percent = 0
+	u.mu.Unlock()
+	u.refreshViews()
+	u.emitChanged()
+	return true
+}
+
+// Retry 重试失败或已取消的文件；未配置 UploadFunc 时直接标记完成。
+func (u *Upload) Retry(index int) bool {
+	u.mu.Lock()
+	if index < 0 || index >= len(u.files) {
+		u.mu.Unlock()
+		return false
+	}
+	f := &u.files[index]
+	if f.Status != UploadError && f.Status != UploadCanceled {
+		u.mu.Unlock()
+		return false
+	}
+	if u.cfg.UploadFunc == nil {
+		f.Status = UploadDone
+		f.Percent = 100
+		f.Error = ""
+		u.mu.Unlock()
+		u.refreshViews()
+		u.emitChanged()
+		return true
+	}
+	f.Status = UploadPending
+	f.Percent = 0
+	f.Error = ""
+	token := f.token
+	u.queue = append(u.queue, token)
+	u.mu.Unlock()
+	u.refreshViews()
+	u.emitChanged()
+	u.pump()
+	return true
 }
 
 func (u *Upload) emitChanged() {
 	if u.cfg.OnChanged != nil {
 		u.cfg.OnChanged(u.Files())
 	}
+}
+
+// ── 异步上传队列 ────────────────────────────────────────────────────
+
+func (u *Upload) enqueue(token int) {
+	u.mu.Lock()
+	u.queue = append(u.queue, token)
+	u.mu.Unlock()
+	u.pump()
+}
+
+func (u *Upload) pump() {
+	if u.cfg.UploadFunc == nil {
+		return
+	}
+	u.mu.Lock()
+	var start []UploadFile
+	for len(start)+len(u.activeToken) < u.cfg.Concurrency && len(u.queue) > 0 {
+		token := u.queue[0]
+		u.queue = u.queue[1:]
+		if u.activeToken[token] {
+			continue
+		}
+		idx := -1
+		for i := range u.files {
+			if u.files[i].token == token {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 || u.files[idx].Status != UploadPending {
+			continue
+		}
+		u.files[idx].Status = UploadUploading
+		u.files[idx].Percent = 0
+		u.files[idx].Error = ""
+		u.activeToken[token] = true
+		f := u.files[idx]
+		f.token = token
+		start = append(start, f)
+	}
+	u.mu.Unlock()
+	if len(start) > 0 {
+		u.refreshViews()
+		u.emitChanged()
+	}
+	for _, f := range start {
+		file := f
+		go u.runUpload(file)
+	}
+}
+
+func (u *Upload) runUpload(file UploadFile) {
+	token := file.token
+	var report func(int)
+	if u.cfg.UploadFunc != nil {
+		report = func(p int) {
+			fyne.Do(func() { u.progressToken(token, p) })
+		}
+		err := u.cfg.UploadFunc(file, report)
+		fyne.Do(func() { u.finishToken(token, err) })
+		return
+	}
+	fyne.Do(func() { u.finishToken(token, nil) })
+}
+
+func (u *Upload) indexByTokenLocked(token int) int {
+	for i := range u.files {
+		if u.files[i].token == token {
+			return i
+		}
+	}
+	return -1
+}
+
+func (u *Upload) progressToken(token int, percent int) {
+	if percent < 0 {
+		percent = 0
+	}
+	if percent > 100 {
+		percent = 100
+	}
+	u.mu.Lock()
+	idx := u.indexByTokenLocked(token)
+	if idx < 0 {
+		u.mu.Unlock()
+		return
+	}
+	f := &u.files[idx]
+	if f.Status != UploadUploading && f.Status != UploadPending {
+		u.mu.Unlock()
+		return
+	}
+	f.Percent = percent
+	if percent >= 100 {
+		f.Status = UploadUploading
+	}
+	u.mu.Unlock()
+	u.refreshViews()
+}
+
+func (u *Upload) finishToken(token int, err error) {
+	u.mu.Lock()
+	delete(u.activeToken, token)
+	idx := u.indexByTokenLocked(token)
+	var done, failed bool
+	var fileCopy UploadFile
+	if idx >= 0 {
+		f := &u.files[idx]
+		if f.Status != UploadCanceled {
+			if err != nil {
+				f.Status = UploadError
+				f.Error = err.Error()
+				failed = true
+			} else {
+				f.Status = UploadDone
+				f.Percent = 100
+				f.Error = ""
+				done = true
+			}
+			fileCopy = *f
+		}
+	}
+	u.mu.Unlock()
+	if done || failed {
+		u.refreshViews()
+		u.emitChanged()
+		if done && u.cfg.OnUploaded != nil {
+			u.cfg.OnUploaded(fileCopy)
+		}
+		if failed && u.cfg.OnFailed != nil {
+			u.cfg.OnFailed(fileCopy)
+		}
+	}
+	u.pump()
 }
 
 func (u *Upload) refreshViews() {
@@ -245,9 +546,10 @@ func (r *uploadRenderer) rebuildRows() {
 	u := r.owner
 	r.rows = nil
 	r.objects = []fyne.CanvasObject{r.dropzone}
-	for i := range u.files {
+	files := u.Files()
+	for i := range files {
 		idx := i
-		row := newUploadRow(u.files[i], func() { u.Remove(idx) })
+		row := newUploadRow(files[i], func() { u.Remove(idx) }, func() { u.Retry(idx) })
 		r.rows = append(r.rows, row)
 		r.objects = append(r.objects, row)
 	}
@@ -321,7 +623,8 @@ func (d *uploadDropzone) CreateRenderer() fyne.WidgetRenderer {
 	d.icon = canvas.NewImageFromResource(nil)
 	d.icon.FillMode = canvas.ImageFillContain
 	d.title = textObj("点击选择文件上传", uikit.FS13, color.Black, false)
-	d.hintText = textObj(d.hint, uikit.FS12, color.Black, false)
+	d.hintText = textObj("", uikit.FS12, color.Black, false)
+	d.hintText.Text = d.hint
 	d.sync()
 	return &uploadDropzoneRenderer{owner: d}
 }
@@ -401,21 +704,26 @@ type uploadRow struct {
 	widget.BaseWidget
 	file     UploadFile
 	onRemove func()
+	onRetry  func()
 	bg       *canvas.Rectangle
 	icon     *canvas.Image
 	name     *canvas.Text
 	size     *canvas.Text
 	status   *canvas.Text
 	remove   *tapIcon
+	retry    *tapIcon
 	track    *canvas.Rectangle
 	fill     *canvas.Rectangle
 	render   *uploadRowRenderer
 }
 
-func newUploadRow(f UploadFile, onRemove func()) *uploadRow {
-	row := &uploadRow{file: f, onRemove: onRemove}
+func newUploadRow(f UploadFile, onRemove func(), onRetry func()) *uploadRow {
+	row := &uploadRow{file: f, onRemove: onRemove, onRetry: onRetry}
 	if onRemove != nil {
 		row.remove = newTapIconName(IconX, 12, onRemove)
+	}
+	if onRetry != nil && (f.Status == UploadError || f.Status == UploadCanceled) {
+		row.retry = newTapIconName(IconRotateCcw, 12, onRetry)
 	}
 	row.ExtendBaseWidget(row)
 	return row
@@ -450,6 +758,8 @@ func uploadStatusText(f UploadFile) string {
 			return f.Error
 		}
 		return "上传失败"
+	case UploadCanceled:
+		return "已取消"
 	}
 	return "等待上传"
 }
@@ -487,6 +797,9 @@ func (row *uploadRow) sync() {
 	if row.remove != nil {
 		row.remove.Refresh()
 	}
+	if row.retry != nil {
+		row.retry.Refresh()
+	}
 }
 
 func (row *uploadRow) Refresh() {
@@ -510,29 +823,38 @@ func (r *uploadRowRenderer) Layout(size fyne.Size) {
 	row.icon.Move(fyne.NewPos(pad, (size.Height-18)/2))
 	th := measure("中", uikit.FS13, false).Height
 	sh := measure("中", uikit.FS12, false).Height
-	removeW := float32(0)
+	iconsW := float32(0)
+	x := size.Width - pad
 	if row.remove != nil {
 		ms := row.remove.MinSize()
-		removeW = ms.Width
+		iconsW += ms.Width
 		row.remove.Resize(ms)
-		row.remove.Move(fyne.NewPos(size.Width-pad-ms.Width+4, (size.Height-ms.Height)/2))
+		x -= ms.Width
+		row.remove.Move(fyne.NewPos(x+4, (size.Height-ms.Height)/2))
+	}
+	if row.retry != nil {
+		ms := row.retry.MinSize()
+		iconsW += ms.Width
+		x -= ms.Width
+		row.retry.Resize(ms)
+		row.retry.Move(fyne.NewPos(x+4, (size.Height-ms.Height)/2))
 	}
 	statusW := float32(0)
 	st := row.status.Text
 	if st != "" {
 		statusW = measure(st, uikit.FS12, false).Width + 2
 		row.status.Resize(fyne.NewSize(statusW, sh))
-		row.status.Move(fyne.NewPos(size.Width-pad-removeW-statusW, (size.Height-sh)/2))
+		row.status.Move(fyne.NewPos(size.Width-pad-iconsW-statusW, (size.Height-sh)/2))
 	}
 	szW := float32(0)
 	sz := row.size.Text
 	if sz != "" {
 		szW = measure(sz, uikit.FS12, false).Width + 2
 		row.size.Resize(fyne.NewSize(szW, sh))
-		row.size.Move(fyne.NewPos(size.Width-pad-removeW-statusW-10-szW, (size.Height-sh)/2))
+		row.size.Move(fyne.NewPos(size.Width-pad-iconsW-statusW-10-szW, (size.Height-sh)/2))
 	}
 	nameX := pad + 18 + 10
-	nameW := size.Width - nameX - pad - removeW - statusW - 10
+	nameW := size.Width - nameX - pad - iconsW - statusW - 10
 	if szW > 0 {
 		nameW -= szW + 10
 	}
@@ -569,6 +891,9 @@ func (r *uploadRowRenderer) Objects() []fyne.CanvasObject {
 	objs := []fyne.CanvasObject{o.bg, o.icon, o.name, o.size, o.status}
 	if o.remove != nil {
 		objs = append(objs, o.remove)
+	}
+	if o.retry != nil {
+		objs = append(objs, o.retry)
 	}
 	if o.track != nil {
 		objs = append(objs, o.track, o.fill)

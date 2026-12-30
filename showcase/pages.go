@@ -7,7 +7,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/widget"
 
-	fyneui "gitee.com/oldhome/fyne-ui-kit"
+	fyneui "github.com/myoldhome/fyne-ui-kit"
 )
 
 func pageFrame(title, desc string, sections ...fyne.CanvasObject) fyne.CanvasObject {
@@ -368,7 +368,7 @@ func buildData(a *App) fyne.CanvasObject {
 		}
 		return fyneui.PresetOrange
 	}
-	statusCol := fyneui.Column{Key: "status", Title: "状态", Weight: 0.9, Sortable: true, Render: func(r fyneui.TableRow) fyneui.Cell {
+	statusCol := fyneui.Column{Key: "status", Title: "状态", Weight: 0.9, Sortable: true, Filterable: true, Render: func(r fyneui.TableRow) fyneui.Cell {
 		s := fmt.Sprint(r["status"])
 		return fyneui.Cell{Text: s, Tag: true, Preset: presetOf(s)}
 	}}
@@ -376,10 +376,10 @@ func buildData(a *App) fyne.CanvasObject {
 		RowKey:    "id",
 		Selection: fyneui.SelectionMulti,
 		Columns: []fyneui.Column{
-			{Key: "name", Title: "项目 / 任务", Weight: 2.4, Sortable: true},
+			{Key: "name", Title: "项目 / 任务", Weight: 2.4, Sortable: true, Filterable: true, Resizable: true, MinWidth: 160},
 			statusCol,
-			{Key: "owner", Title: "负责人", Weight: 1.1, Sortable: true},
-			{Key: "progress", Title: "进度", Weight: 0.9, Sortable: true},
+			{Key: "owner", Title: "负责人", Weight: 1.1, Sortable: true, Filterable: true},
+			{Key: "progress", Title: "进度", Weight: 0.9, Sortable: true, Editable: true},
 			{Key: "updated", Title: "更新时间", Weight: 1.5, Sortable: true},
 		},
 		Rows: []fyneui.TableRow{
@@ -392,13 +392,17 @@ func buildData(a *App) fyne.CanvasObject {
 			{"id": 7, "name": "ERP 接口对账", "status": "已完成", "owner": "陈工", "progress": "100%", "updated": "2026-12-18"},
 			{"id": 8, "name": "能源管理试点", "status": "待启动", "owner": "王工", "progress": "0%", "updated": "2026-12-22"},
 		},
+		Summary: func(rows []fyneui.TableRow) fyneui.TableRow {
+			return fyneui.TableRow{"name": fmt.Sprintf("共 %d 项任务", len(rows)), "owner": "—", "progress": "—", "updated": "—"}
+		},
 		OnSelectionChanged: func(keys []string) {},
 	})
-	tableBox := newBoxSize(0, 34*6+32+28, table) // 预留表格自身滚动条高度，保证 6 行完整可见
+	a.dataTableDemo = table
+	tableBox := newBoxSize(0, 34*6+34+32+28, table) // 表头 + 6 行 + 汇总行 + 自身滚动条
 
-	return pageFrame("数据展示", "卡片容器与数据表格：固定表头、虚拟滚动、排序与行选择。",
+	return pageFrame("数据展示", "卡片容器与数据表格：固定表头、虚拟滚动、排序、行选择、列筛选弹层、列宽拖拽、双击进度编辑与汇总行。",
 		section("卡片 Card", "标题 / 辅助文字 / 内容", cards),
-		section("数据表格 Table", "多选 · 点击表头排序", tableBox),
+		section("数据表格 Table", "多选 · 点击表头排序 · 拖动列右边缘调整列宽 · 点击列头筛选图标 · 双击进度编辑", tableBox),
 	)
 }
 

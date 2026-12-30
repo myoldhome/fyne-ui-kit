@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/widget"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // InputConfig 是输入框配置。Multiline=true 时表现为多行文本域（TextArea）。
@@ -26,12 +26,40 @@ type InputConfig struct {
 	OnSubmitted func(string)
 }
 
+// keyEntry 包装 Fyne Entry，允许组件在按键交给 Entry 前拦截（如上下选择、回车确认、Esc 关闭）。
+type keyEntry struct {
+	*widget.Entry
+	onKey  func(*fyne.KeyEvent) bool
+	onRune func(rune) bool
+}
+
+func newKeyEntry() *keyEntry { return &keyEntry{Entry: widget.NewEntry()} }
+
+func (k *keyEntry) TypedKey(ev *fyne.KeyEvent) {
+	if k.onKey != nil && k.onKey(ev) {
+		return
+	}
+	k.Entry.TypedKey(ev)
+}
+
+func (k *keyEntry) TypedRune(r rune) {
+	if k.onRune != nil && k.onRune(r) {
+		return
+	}
+	k.Entry.TypedRune(r)
+}
+
+// setKeyHandler 设置按键拦截函数；返回 true 表示已消费该按键。
+func (in *Input) setKeyHandler(fn func(*fyne.KeyEvent) bool) {
+	in.entry.onKey = fn
+}
+
 // Input 是带圆角描边、状态色、清除按钮的输入框。
 type Input struct {
 	widget.BaseWidget
 	mu      sync.RWMutex
 	cfg     InputConfig
-	entry   *widget.Entry
+	entry   *keyEntry
 	clear   *tapIcon
 	focused bool
 	render  *inputRenderer
@@ -40,7 +68,7 @@ type Input struct {
 // NewInput 创建输入框。
 func NewInput(cfg InputConfig) *Input {
 	in := &Input{cfg: cfg}
-	in.entry = widget.NewEntry()
+	in.entry = newKeyEntry()
 	in.applyConfig()
 	if cfg.AllowClear {
 		in.clear = newTapIconName(IconX, 12, func() {
@@ -123,7 +151,7 @@ func (in *Input) SetPlaceholder(s string) {
 }
 
 // Entry 返回内部 Fyne Entry，便于需要精细控制时使用。
-func (in *Input) Entry() *widget.Entry { return in.entry }
+func (in *Input) Entry() *widget.Entry { return in.entry.Entry }
 
 // SetOnChanged 替换文本变化回调。
 func (in *Input) SetOnChanged(cb func(string)) {
@@ -229,7 +257,7 @@ func (r *inputRenderer) Objects() []fyne.CanvasObject {
 func (r *inputRenderer) Destroy() {}
 
 // entryFocused 通过画布当前焦点判断 Entry 是否获得焦点（不包装 Entry，避免嵌套渲染异常）。
-func entryFocused(owner fyne.Widget, e *widget.Entry) bool {
+func entryFocused(owner fyne.Widget, e fyne.Focusable) bool {
 	app := fyne.CurrentApp()
 	if app == nil || app.Driver() == nil {
 		return false
@@ -238,6 +266,5 @@ func entryFocused(owner fyne.Widget, e *widget.Entry) bool {
 	if c == nil {
 		return false
 	}
-	f, ok := c.Focused().(*widget.Entry)
-	return ok && f == e
+	return c.Focused() == e
 }

@@ -1,4 +1,4 @@
-module gitee.com/oldhome/fyne-ui-kit
+module github.com/myoldhome/fyne-ui-kit
 
 go 1.27.5
 

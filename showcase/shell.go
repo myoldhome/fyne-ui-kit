@@ -10,8 +10,8 @@ import (
 	fyneTheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	fyneui "gitee.com/oldhome/fyne-ui-kit"
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	fyneui "github.com/myoldhome/fyne-ui-kit"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 func lineHeightOf(s string, fs float32, bold bool) float32 {
@@ -531,6 +531,7 @@ func newSidebar(a *App) *sidebar {
 	compIcons := map[string]fyneui.IconName{
 		"overview": fyneui.IconBox, "basic": fyneui.IconType, "notice": fyneui.IconBell, "input": fyneui.IconInput,
 		"form": fyneui.IconFormCheck, "data": fyneui.IconTable, "feedback": fyneui.IconMessage, "nav": fyneui.IconCompass,
+		"advanced": fyneui.IconCompass, "pickers": fyneui.IconSliders, "tablepro": fyneui.IconTable,
 	}
 	for _, p := range ComponentPages {
 		key := p.Key
@@ -606,25 +607,49 @@ func (r *sidebarRenderer) Layout(size fyne.Size) {
 	y := float32(40)
 	itemW := size.Width - padX*2
 	counts := []int{4, len(s.app.projects), len(ComponentPages)}
+	// 页面较多时压缩行距，保证所有导航项位于底部「设置」分隔线之上。
+	const groupHeadH float32 = 22
+	const groupGap float32 = 4
+	contentTop := y
+	contentBottom := size.Height - 8 - 32 - 8
+	totalItems := 0
+	for _, cnt := range counts {
+		totalItems += cnt
+	}
+	step := float32(34)
+	avail := contentBottom - contentTop - float32(len(counts))*(groupHeadH+groupGap)
+	if totalItems > 0 && avail/float32(totalItems) < step {
+		step = avail / float32(totalItems)
+	}
+	itemH := step - 2
+	if itemH > 32 {
+		itemH = 32
+	}
+	if itemH < 22 {
+		itemH = 22
+	}
 	idx := 0
 	for gi, cnt := range counts {
+		if gi >= len(s.headings) {
+			break
+		}
 		h := s.headings[gi]
 		h.Resize(fyne.NewSize(120, lineHeightOf("中", uikit.FS11, true)))
-		h.Move(fyne.NewPos(18, y+6))
-		y += 24
+		h.Move(fyne.NewPos(18, y+(groupHeadH-lineHeightOf("中", uikit.FS11, true))/2))
+		y += groupHeadH
 		for i := 0; i < cnt && idx < len(s.items); i++ {
 			it := s.items[idx]
 			idx++
-			it.Resize(fyne.NewSize(itemW, 32))
+			it.Resize(fyne.NewSize(itemW, itemH))
 			it.Move(fyne.NewPos(padX, y))
-			y += 34
+			y += step
 		}
-		y += 4
+		y += groupGap
 	}
 
-	const itemH float32 = 32
-	settingY := size.Height - 8 - itemH
-	s.settings.Resize(fyne.NewSize(itemW, itemH))
+	const itemHFooter float32 = 32
+	settingY := size.Height - 8 - itemHFooter
+	s.settings.Resize(fyne.NewSize(itemW, itemHFooter))
 	s.settings.Move(fyne.NewPos(padX, settingY))
 	s.footLine.Resize(fyne.NewSize(itemW, 1))
 	s.footLine.Move(fyne.NewPos(padX, settingY-8))

@@ -15,8 +15,8 @@ import (
 	"fyne.io/fyne/v2/test"
 	fyneTheme "fyne.io/fyne/v2/theme"
 
-	fyneui "gitee.com/oldhome/fyne-ui-kit"
-	"gitee.com/oldhome/fyne-ui-kit/showcase"
+	fyneui "github.com/myoldhome/fyne-ui-kit"
+	"github.com/myoldhome/fyne-ui-kit/showcase"
 )
 
 type shot struct {
@@ -73,6 +73,10 @@ var shots = []shot{
 	{"treeselect-open", "pickers", false, "treeselect", 0},
 	{"monthpicker-open", "pickers", false, "monthpicker", 0},
 	{"rangepicker-open", "pickers", false, "rangepicker", 0},
+	{"data-filter-open", "data", false, "tablefilter", 0},
+	{"tablepro-light", "tablepro", false, "", 0},
+	{"tablepro-dark", "tablepro", true, "", 0},
+	{"tablepro-filter-open", "tablepro", false, "tableprofilter", 0},
 }
 
 func main() {
@@ -143,6 +147,10 @@ func main() {
 			sc.OpenDemoMonthPicker()
 		case "rangepicker":
 			sc.OpenDemoRangePicker()
+		case "tablefilter":
+			sc.OpenDemoDataFilter()
+		case "tableprofilter":
+			sc.OpenDemoTableFilter()
 		}
 
 		time.Sleep(60 * time.Millisecond)

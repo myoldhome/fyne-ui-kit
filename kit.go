@@ -4,7 +4,7 @@
 // 使用方式：
 //
 //	app := app.New()
-//	app.Settings().SetTheme(theme.New()) // gitee.com/oldhome/fyne-ui-kit/theme
+//	app.Settings().SetTheme(theme.New()) // github.com/myoldhome/fyne-ui-kit/theme
 //	root := container.NewStack(...)
 //	host := fyneui.NewOverlayHost(root)
 //	w := app.NewWindow("Demo")
@@ -20,7 +20,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	fyneTheme "fyne.io/fyne/v2/theme"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // Status 是语义状态（对应 Ant Design 的 info / success / warning / error）。

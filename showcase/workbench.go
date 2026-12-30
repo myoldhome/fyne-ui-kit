@@ -13,8 +13,8 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 
-	fyneui "gitee.com/oldhome/fyne-ui-kit"
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	fyneui "github.com/myoldhome/fyne-ui-kit"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 func presetOf(name string) fyneui.Preset {

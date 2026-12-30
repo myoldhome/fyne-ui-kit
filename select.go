@@ -11,7 +11,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/widget"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // SelectOption 是选择器选项。
@@ -43,17 +43,20 @@ type SelectConfig struct {
 // 单选且不可搜索时保留原生弹出菜单；多选或可搜索时使用自绘下拉面板。
 type Select struct {
 	widget.BaseWidget
-	mu     sync.RWMutex
-	cfg    SelectConfig
-	values []string
-	hover  bool
-	down   bool
-	popup  *widget.PopUpMenu
-	items  []*fyne.MenuItem
-	drop   *widget.PopUp
-	panel  *selectDropdown
-	search *Input
-	render *selectRenderer
+	mu         sync.RWMutex
+	cfg        SelectConfig
+	values     []string
+	hover      bool
+	down       bool
+	popup      *widget.PopUpMenu
+	items      []*fyne.MenuItem
+	drop       *widget.PopUp
+	panel      *selectDropdown
+	search     *Input
+	panelBody  *fyne.Container
+	panelScrl  *container.Scroll
+	panelWidth float32
+	render     *selectRenderer
 }
 
 var (
@@ -193,6 +196,8 @@ func (s *Select) Close() {
 	s.drop = nil
 	s.panel = nil
 	s.search = nil
+	s.panelBody = nil
+	s.panelScrl = nil
 	s.Refresh()
 }
 
@@ -403,45 +408,107 @@ func (s *Select) openPanel() {
 	panel := newSelectDropdown(cfg.Options, selected, cfg.Multiple, func(opt SelectOption) {
 		s.pickOption(opt)
 	})
+	panel.SetOnClose(func() { s.Close() })
 	s.panel = panel
-	var content fyne.CanvasObject
-	height := panel.idealHeight()
 	width := s.Size().Width
 	if width < 220 {
 		width = 220
 	}
+	s.panelWidth = width
+	panel.Resize(fyne.NewSize(width, float32(len(panel.options))*selectRowH+8))
+	sc := container.NewVScroll(panel)
+	s.panelScrl = sc
+	listH := panel.idealHeight()
+	sc.SetMinSize(fyne.NewSize(width, listH))
 	if cfg.Searchable {
 		s.search = NewInput(InputConfig{Placeholder: "搜索选项", AllowClear: true})
 		s.search.SetOnChanged(func(q string) {
 			if s.panel != nil {
 				s.panel.SetFilter(q)
+				s.resizePanel()
 			}
 		})
-		height += 40 + 1
-		content = Col(0, s.search, Divider(), panel)
+		s.search.setKeyHandler(func(ev *fyne.KeyEvent) bool {
+			return s.panelKey(ev)
+		})
+		s.panelBody = Col(0, s.search, Divider(), sc)
 	} else {
-		content = panel
+		s.panelBody = Col(0, sc)
 	}
-	if len(panel.options) > 8 {
-		// 选项较多时固定列表高度并启用滚动，避免弹层超出窗口。
-		panel.Resize(fyne.NewSize(width, float32(len(panel.options))*selectRowH+8))
-		sc := container.NewVScroll(panel)
-		sc.SetMinSize(fyne.NewSize(width, 8*selectRowH+8))
-		if cfg.Searchable {
-			content = Col(0, s.search, Divider(), sc)
-		} else {
-			content = sc
-		}
-		height = 8*selectRowH + 8
-		if cfg.Searchable {
-			height += 41
-		}
+	height := listH
+	if cfg.Searchable {
+		height += 41
 	}
-	pm := widget.NewPopUp(content, c)
+	s.panelBody.Resize(fyne.NewSize(width, height))
+	pm := widget.NewPopUp(s.panelBody, c)
 	pm.Resize(fyne.NewSize(width, height))
 	s.drop = pm
 	pm.ShowAtRelativePosition(popupAnchorPos(s, fyne.NewSize(width, height)), s)
+	if cfg.Searchable {
+		c.Focus(s.search.entry)
+	} else {
+		c.Focus(panel)
+	}
 	s.Refresh()
+}
+
+// panelKey 处理自绘下拉的键盘操作：上下移动、回车选择、Esc 关闭。
+func (s *Select) panelKey(ev *fyne.KeyEvent) bool {
+	if ev == nil || s.panel == nil {
+		return false
+	}
+	switch ev.Name {
+	case fyne.KeyDown:
+		s.panel.MoveActive(1)
+		return true
+	case fyne.KeyUp:
+		s.panel.MoveActive(-1)
+		return true
+	case fyne.KeyReturn, fyne.KeyEnter:
+		s.panel.PickActive()
+		return true
+	case fyne.KeyEscape:
+		s.Close()
+		return true
+	}
+	return false
+}
+
+// resizePanel 在过滤结果变化后重新计算弹层高度与位置（上限 8 行，超出滚动）。
+func (s *Select) resizePanel() {
+	if s.drop == nil || s.panel == nil || s.panelBody == nil {
+		return
+	}
+	s.panel.mu.RLock()
+	n := len(s.panel.options)
+	opts := append([]SelectOption(nil), s.panel.options...)
+	s.panel.mu.RUnlock()
+	rows := n
+	if rows < 1 {
+		rows = 1
+	}
+	fullH := float32(rows)*selectRowH + 8
+	listH := float32(n)*selectRowH + 8
+	if n > 8 {
+		listH = 8*selectRowH + 8
+	}
+	if listH < selectRowH+8 {
+		listH = selectRowH + 8
+	}
+	w := s.panelWidth
+	_ = opts
+	s.panel.Resize(fyne.NewSize(w, fullH))
+	if s.panelScrl != nil {
+		s.panelScrl.SetMinSize(fyne.NewSize(w, listH))
+	}
+	height := listH
+	if s.search != nil {
+		height += 41
+	}
+	s.panelBody.Resize(fyne.NewSize(w, height))
+	s.panelBody.Refresh()
+	s.drop.Resize(fyne.NewSize(w, height))
+	s.drop.ShowAtRelativePosition(popupAnchorPos(s, fyne.NewSize(w, height)), s)
 }
 
 func (s *Select) pickOption(opt SelectOption) {
@@ -741,24 +808,129 @@ type selectDropdown struct {
 	multiple bool
 	filter   string
 	hover    int
+	active   int
 	onPick   func(SelectOption)
+	onClose  func()
 	render   *selectDropdownRenderer
 }
 
 var (
 	_ fyne.Tappable      = (*selectDropdown)(nil)
+	_ fyne.Focusable     = (*selectDropdown)(nil)
 	_ desktop.Hoverable  = (*selectDropdown)(nil)
 	_ desktop.Cursorable = (*selectDropdown)(nil)
 )
 
 func newSelectDropdown(options []SelectOption, selected map[string]bool, multiple bool, onPick func(SelectOption)) *selectDropdown {
 	d := &selectDropdown{all: append([]SelectOption(nil), options...), options: append([]SelectOption(nil), options...),
-		selected: selected, multiple: multiple, onPick: onPick, hover: -1}
+		selected: selected, multiple: multiple, onPick: onPick, hover: -1, active: -1}
 	if d.selected == nil {
 		d.selected = map[string]bool{}
 	}
+	d.resetActive()
 	d.ExtendBaseWidget(d)
 	return d
+}
+
+// SetOnClose 设置 Esc 关闭回调。
+func (d *selectDropdown) SetOnClose(fn func()) {
+	d.mu.Lock()
+	d.onClose = fn
+	d.mu.Unlock()
+}
+
+// resetActive 将键盘高亮定位到当前选中项或首个可用项。
+func (d *selectDropdown) resetActive() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.active = -1
+	for i, o := range d.options {
+		if !o.Disabled && d.selected[o.Value] {
+			d.active = i
+			return
+		}
+	}
+	for i, o := range d.options {
+		if !o.Disabled {
+			d.active = i
+			return
+		}
+	}
+}
+
+// MoveActive 按方向键移动高亮项，自动跳过禁用项并循环。
+func (d *selectDropdown) MoveActive(delta int) {
+	d.mu.Lock()
+	n := len(d.options)
+	if n == 0 {
+		d.mu.Unlock()
+		return
+	}
+	idx := d.active
+	if idx < 0 || idx >= n {
+		if delta > 0 {
+			idx = -1
+		} else {
+			idx = 0
+		}
+	}
+	for step := 0; step < n; step++ {
+		idx = (idx + delta) % n
+		if idx < 0 {
+			idx += n
+		}
+		if !d.options[idx].Disabled {
+			break
+		}
+	}
+	d.active = idx
+	d.mu.Unlock()
+	d.Refresh()
+}
+
+// ActiveOption 返回当前键盘高亮项。
+func (d *selectDropdown) ActiveOption() (SelectOption, bool) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.active < 0 || d.active >= len(d.options) || d.options[d.active].Disabled {
+		return SelectOption{}, false
+	}
+	return d.options[d.active], true
+}
+
+// PickActive 触发当前高亮项的选择。
+func (d *selectDropdown) PickActive() {
+	opt, ok := d.ActiveOption()
+	if !ok {
+		return
+	}
+	if d.onPick != nil {
+		d.onPick(opt)
+	}
+}
+
+func (d *selectDropdown) FocusGained()   { d.Refresh() }
+func (d *selectDropdown) FocusLost()     { d.Refresh() }
+func (d *selectDropdown) TypedRune(rune) {}
+func (d *selectDropdown) TypedKey(ev *fyne.KeyEvent) {
+	if ev == nil {
+		return
+	}
+	switch ev.Name {
+	case fyne.KeyDown:
+		d.MoveActive(1)
+	case fyne.KeyUp:
+		d.MoveActive(-1)
+	case fyne.KeyReturn, fyne.KeyEnter:
+		d.PickActive()
+	case fyne.KeyEscape:
+		d.mu.RLock()
+		fn := d.onClose
+		d.mu.RUnlock()
+		if fn != nil {
+			fn()
+		}
+	}
 }
 
 func (d *selectDropdown) idealHeight() float32 {
@@ -791,6 +963,7 @@ func (d *selectDropdown) SetFilter(q string) {
 	}
 	d.hover = -1
 	d.mu.Unlock()
+	d.resetActive()
 	d.Refresh()
 }
 
@@ -802,6 +975,7 @@ func (d *selectDropdown) SetOptions(opts []SelectOption) {
 	d.filter = ""
 	d.hover = -1
 	d.mu.Unlock()
+	d.resetActive()
 	d.Refresh()
 }
 
@@ -839,6 +1013,7 @@ func (r *selectDropdownRenderer) rebuild() {
 		selected[k] = v
 	}
 	hover := d.hover
+	active := d.active
 	d.mu.RUnlock()
 	p := paletteOfWidget(d)
 	r.bg = newRoundRect(p.MenuBg, p.Border, 1, uikit.RadiusLG)
@@ -850,6 +1025,8 @@ func (r *selectDropdownRenderer) rebuild() {
 		bg := newRoundRect(color.Transparent, color.Transparent, 0, uikit.RadiusSM)
 		if i == hover && !opt.Disabled {
 			bg.FillColor = p.Hover
+		} else if i == active && !opt.Disabled {
+			bg.FillColor = p.Surface1
 		}
 		bg.Refresh()
 		r.objects = append(r.objects, bg)

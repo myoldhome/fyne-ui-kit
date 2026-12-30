@@ -29,6 +29,8 @@ type AutoComplete struct {
 	input    *Input
 	popup    *widget.PopUp
 	panel    *selectDropdown
+	scrl     *container.Scroll
+	popupW   float32
 	suppress bool
 	render   *autoCompleteRenderer
 }
@@ -71,8 +73,33 @@ func NewAutoComplete(cfg AutoCompleteConfig) *AutoComplete {
 			cb(s)
 		}
 	})
+	a.input.setKeyHandler(func(ev *fyne.KeyEvent) bool { return a.handleKey(ev) })
 	a.ExtendBaseWidget(a)
 	return a
+}
+
+// handleKey 在输入框内拦截上下键选择候选、回车确认与 Esc 关闭。
+func (a *AutoComplete) handleKey(ev *fyne.KeyEvent) bool {
+	if ev == nil || a.panel == nil {
+		return false
+	}
+	switch ev.Name {
+	case fyne.KeyDown:
+		a.panel.MoveActive(1)
+		return true
+	case fyne.KeyUp:
+		a.panel.MoveActive(-1)
+		return true
+	case fyne.KeyReturn, fyne.KeyEnter:
+		if _, ok := a.panel.ActiveOption(); ok {
+			a.panel.PickActive()
+			return true
+		}
+	case fyne.KeyEscape:
+		a.Close()
+		return true
+	}
+	return false
 }
 
 // Text 返回当前输入文本。
@@ -139,6 +166,7 @@ func (a *AutoComplete) Close() {
 	}
 	a.popup = nil
 	a.panel = nil
+	a.scrl = nil
 }
 
 func (a *AutoComplete) filtered(q string) []SelectOption {
@@ -218,43 +246,53 @@ func (a *AutoComplete) showOptionsPane(opts []SelectOption) {
 			cbSel(opt.Label)
 		}
 	})
+	panel.SetOnClose(func() { a.Close() })
 	a.panel = panel
-	height := panel.idealHeight()
-	maxH := float32(8*selectRowH + 8)
-	if height > maxH {
-		height = maxH
-	}
 	w := a.Size().Width
 	if w < 220 {
 		w = 220
 	}
-	var content fyne.CanvasObject = panel
-	if len(opts) > 8 {
-		panel.Resize(fyne.NewSize(w, float32(len(opts))*selectRowH+8))
-		sc := container.NewVScroll(panel)
-		sc.SetMinSize(fyne.NewSize(w, maxH))
-		content = sc
+	a.popupW = w
+	rows := len(opts)
+	if rows < 1 {
+		rows = 1
 	}
-	pm := widget.NewPopUp(content, c)
-	pm.Resize(fyne.NewSize(w, height))
+	panel.Resize(fyne.NewSize(w, float32(rows)*selectRowH+8))
+	sc := container.NewVScroll(panel)
+	a.scrl = sc
+	listH := panel.idealHeight()
+	sc.SetMinSize(fyne.NewSize(w, listH))
+	pm := widget.NewPopUp(sc, c)
+	pm.Resize(fyne.NewSize(w, listH))
 	a.popup = pm
-	pm.ShowAtRelativePosition(popupAnchorPos(a, fyne.NewSize(w, height)), a)
+	pm.ShowAtRelativePosition(popupAnchorPos(a, fyne.NewSize(w, listH)), a)
 }
 
 func (a *AutoComplete) resizePopup(opts []SelectOption) {
-	if a.popup == nil {
+	if a.popup == nil || a.panel == nil || a.scrl == nil {
 		return
 	}
-	w := a.Size().Width
+	w := a.popupW
 	if w < 220 {
 		w = 220
 	}
-	h := a.panel.idealHeight()
-	maxH := float32(8*selectRowH + 8)
-	if h > maxH {
-		h = maxH
+	n := len(opts)
+	rows := n
+	if rows < 1 {
+		rows = 1
 	}
-	a.popup.Resize(fyne.NewSize(w, h))
+	fullH := float32(rows)*selectRowH + 8
+	listH := float32(n)*selectRowH + 8
+	if n > 8 {
+		listH = 8*selectRowH + 8
+	}
+	if listH < selectRowH+8 {
+		listH = selectRowH + 8
+	}
+	a.panel.Resize(fyne.NewSize(w, fullH))
+	a.scrl.SetMinSize(fyne.NewSize(w, listH))
+	a.popup.Resize(fyne.NewSize(w, listH))
+	a.popup.ShowAtRelativePosition(popupAnchorPos(a, fyne.NewSize(w, listH)), a)
 }
 
 func (a *AutoComplete) CreateRenderer() fyne.WidgetRenderer {

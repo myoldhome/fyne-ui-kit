@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/widget"
 
-	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // IconName 是内置线性图标名（lucide 风格，24 网格，1.75 描边，圆头圆角）。
@@ -43,6 +43,8 @@ const (
 	IconChevronRight IconName = "chevron-right"
 	IconChevronLeft  IconName = "chevron-left"
 	IconChevronUp    IconName = "chevron-up"
+	IconFilter       IconName = "filter"
+	IconRotateCcw    IconName = "rotate-ccw"
 	IconBox          IconName = "box"
 	IconType         IconName = "type"
 	IconBell         IconName = "bell"
@@ -87,6 +89,8 @@ var iconPaths = map[IconName]string{
 	IconChevronRight: `<path d="m9 18 6-6-6-6"/>`,
 	IconChevronLeft:  `<path d="m15 18-6-6 6-6"/>`,
 	IconChevronUp:    `<path d="m18 15-6-6-6 6"/>`,
+	IconFilter:       `<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>`,
+	IconRotateCcw:    `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`,
 	IconBox:          `<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>`,
 	IconType:         `<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>`,
 	IconBell:         `<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>`,
