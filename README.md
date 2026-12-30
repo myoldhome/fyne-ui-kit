@@ -312,7 +312,7 @@ Rate 评分（半星 / 清除 / 禁用）、Mentions 提及（@ 触发、键盘�
 | 项 | 要求 |
 | --- | --- |
 | Go | ≥ 1.22（本仓库用 Go 1.27 验证） |
-| C 编译器 | 必需，`CGO_ENABLED=1`。Windows 推荐 MSYS2 UCRT64 或 WinLibs MinGW-w64 的 `gcc`；macOS 用 Xcode Command Line Tools；Linux 用 `build-essential` 与 X11/GL 开发库 |
+| C 编译器 | 必需，`CGO_ENABLED=1`。Windows 推荐 MSYS2 UCRT64 或 WinLibs MinGW-w64 的 `gcc`；macOS 用 Xcode Command Line Tools；Linux 用 `build-essential` 与 X11/GL/Wayland 开发库（Ubuntu：`gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev xvfb`） |
 | 平台 | Windows / macOS / Linux 桌面（Fyne 依赖 OpenGL） |
 
 Windows PowerShell 构建前把 Go 与 gcc 加入 PATH：
