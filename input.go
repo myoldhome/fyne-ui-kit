@@ -1,0 +1,243 @@
+package fyneui
+
+import (
+	"image/color"
+	"sync"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/widget"
+
+	uikit "gitee.com/oldhome/fyne-ui-kit/theme"
+)
+
+// InputConfig 是输入框配置。Multiline=true 时表现为多行文本域（TextArea）。
+type InputConfig struct {
+	Placeholder string
+	Text        string
+	Password    bool
+	Multiline   bool
+	Disabled    bool
+	Status      Status
+	Size        Size
+	PrefixIcon  fyne.Resource
+	AllowClear  bool
+	OnChanged   func(string)
+	OnSubmitted func(string)
+}
+
+// Input 是带圆角描边、状态色、清除按钮的输入框。
+type Input struct {
+	widget.BaseWidget
+	mu      sync.RWMutex
+	cfg     InputConfig
+	entry   *widget.Entry
+	clear   *tapIcon
+	focused bool
+	render  *inputRenderer
+}
+
+// NewInput 创建输入框。
+func NewInput(cfg InputConfig) *Input {
+	in := &Input{cfg: cfg}
+	in.entry = widget.NewEntry()
+	in.applyConfig()
+	if cfg.AllowClear {
+		in.clear = newTapIconName(IconX, 12, func() {
+			in.entry.SetText("")
+			in.sync()
+		})
+	}
+	in.ExtendBaseWidget(in)
+	return in
+}
+
+func (in *Input) applyConfig() {
+	e := in.entry
+	e.Password = in.cfg.Password
+	e.MultiLine = in.cfg.Multiline
+	if in.cfg.Multiline {
+		e.Wrapping = fyne.TextWrapWord
+		e.SetMinRowsVisible(3)
+	}
+	e.Icon = in.cfg.PrefixIcon
+	e.SetPlaceHolder(in.cfg.Placeholder)
+	e.SetText(in.cfg.Text)
+	e.OnChanged = func(s string) {
+		in.syncClear()
+		if in.cfg.OnChanged != nil {
+			in.cfg.OnChanged(s)
+		}
+	}
+	e.OnSubmitted = func(s string) {
+		if in.cfg.OnSubmitted != nil {
+			in.cfg.OnSubmitted(s)
+		}
+	}
+	if in.cfg.Disabled {
+		e.Disable()
+	}
+}
+
+func (in *Input) CreateRenderer() fyne.WidgetRenderer {
+	if in.render == nil {
+		in.render = &inputRenderer{owner: in, bg: newRoundRect(color.Transparent, color.Transparent, 1, uikit.RadiusSM)}
+		in.apply()
+	}
+	return in.render
+}
+
+// SetText 设置文本。
+func (in *Input) SetText(s string) {
+	in.entry.SetText(s)
+	in.syncClear()
+}
+
+// Text 返回当前文本。
+func (in *Input) Text() string { return in.entry.Text }
+
+// SetStatus 设置校验/语义状态（如 StatusError 变红框）。
+func (in *Input) SetStatus(s Status) {
+	in.mu.Lock()
+	in.cfg.Status = s
+	in.mu.Unlock()
+	in.Refresh()
+}
+
+// SetDisabled 切换禁用态。
+func (in *Input) SetDisabled(v bool) {
+	in.mu.Lock()
+	in.cfg.Disabled = v
+	in.mu.Unlock()
+	if v {
+		in.entry.Disable()
+	} else {
+		in.entry.Enable()
+	}
+	in.Refresh()
+}
+
+// SetPlaceholder 更新占位提示。
+func (in *Input) SetPlaceholder(s string) {
+	in.entry.SetPlaceHolder(s)
+}
+
+// Entry 返回内部 Fyne Entry，便于需要精细控制时使用。
+func (in *Input) Entry() *widget.Entry { return in.entry }
+
+// SetOnChanged 替换文本变化回调。
+func (in *Input) SetOnChanged(cb func(string)) {
+	in.mu.Lock()
+	in.cfg.OnChanged = cb
+	in.mu.Unlock()
+}
+
+// SetOnSubmitted 替换回车提交回调。
+func (in *Input) SetOnSubmitted(cb func(string)) {
+	in.mu.Lock()
+	in.cfg.OnSubmitted = cb
+	in.mu.Unlock()
+}
+
+func (in *Input) sync() { in.Refresh() }
+
+func (in *Input) syncClear() {
+	if in.clear == nil {
+		return
+	}
+	if in.entry.Text == "" {
+		in.entry.ActionItem = nil
+	} else {
+		in.entry.ActionItem = in.clear
+	}
+	in.entry.Refresh()
+	in.Refresh()
+}
+
+func (in *Input) apply() {
+	r := in.render
+	if r == nil {
+		return
+	}
+	p := paletteOfWidget(in)
+	in.mu.RLock()
+	cfg := in.cfg
+	in.mu.RUnlock()
+	focused := entryFocused(in, in.entry)
+	in.focused = focused
+	fill := p.InputBg
+	stroke := p.Border
+	sw := float32(1)
+	switch {
+	case cfg.Disabled:
+		fill = p.Surface1
+		stroke = p.Border
+	case cfg.Status == StatusError:
+		stroke = p.Error
+	case cfg.Status == StatusWarning:
+		stroke = p.Warning
+	case focused:
+		stroke = p.Accent
+		sw = 1.5
+	}
+	r.bg.FillColor = fill
+	r.bg.StrokeColor = stroke
+	r.bg.StrokeWidth = sw
+	r.bg.CornerRadius = uikit.RadiusSM
+	r.bg.Refresh()
+}
+
+type inputRenderer struct {
+	owner *Input
+	bg    *canvas.Rectangle
+}
+
+// entryInset 由组件背景内边距(6) + Fyne Entry 内边距(4) 组成约 10px 文本缩进。
+const entryInset float32 = 6
+
+func (r *inputRenderer) Layout(size fyne.Size) {
+	r.bg.Resize(size)
+	r.bg.Move(fyne.NewPos(0, 0))
+	r.owner.entry.Resize(fyne.NewSize(size.Width-entryInset*2, size.Height-4))
+	r.owner.entry.Move(fyne.NewPos(entryInset, 2))
+}
+
+func (r *inputRenderer) MinSize() fyne.Size {
+	h := r.owner.cfg.Size.Height()
+	w := float32(180)
+	if r.owner.cfg.Multiline {
+		h = 92
+		w = 260
+	}
+	// 确保不低于内部 Entry 的最小高度，避免内容被裁掉。
+	if eh := r.owner.entry.MinSize().Height; eh+4 > h && !r.owner.cfg.Multiline {
+		h = eh + 4
+	}
+	return fyne.NewSize(w, h)
+}
+
+func (r *inputRenderer) Refresh() {
+	r.owner.apply()
+	r.bg.Refresh()
+	r.owner.entry.Refresh()
+}
+
+func (r *inputRenderer) Objects() []fyne.CanvasObject {
+	return []fyne.CanvasObject{r.bg, r.owner.entry}
+}
+
+func (r *inputRenderer) Destroy() {}
+
+// entryFocused 通过画布当前焦点判断 Entry 是否获得焦点（不包装 Entry，避免嵌套渲染异常）。
+func entryFocused(owner fyne.Widget, e *widget.Entry) bool {
+	app := fyne.CurrentApp()
+	if app == nil || app.Driver() == nil {
+		return false
+	}
+	c := app.Driver().CanvasForObject(owner)
+	if c == nil {
+		return false
+	}
+	f, ok := c.Focused().(*widget.Entry)
+	return ok && f == e
+}

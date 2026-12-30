@@ -1,0 +1,183 @@
+package fyneui
+
+import (
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/driver/desktop"
+	"fyne.io/fyne/v2/widget"
+)
+
+// tapIcon 是一个只有图标、可点击的小控件；用于清除按钮、弹窗关闭、标签关闭等。
+type tapIcon struct {
+	widget.BaseWidget
+	icon   fyne.Resource
+	name   IconName // 非空时按主题色动态渲染内置线性图标
+	size   float32
+	box    float32
+	onTap  func()
+	hover  bool
+	render *tapIconRenderer
+}
+
+var (
+	_ fyne.Tappable      = (*tapIcon)(nil)
+	_ desktop.Hoverable  = (*tapIcon)(nil)
+	_ desktop.Cursorable = (*tapIcon)(nil)
+)
+
+func newTapIcon(icon fyne.Resource, size float32, onTap func()) *tapIcon {
+	t := &tapIcon{icon: icon, size: size, box: size + 8, onTap: onTap}
+	t.ExtendBaseWidget(t)
+	return t
+}
+
+// newTapIconName 用内置线性图标创建可点击图标，颜色在刷新时从当前主题解析。
+func newTapIconName(name IconName, size float32, onTap func()) *tapIcon {
+	t := &tapIcon{name: name, size: size, box: size + 8, onTap: onTap}
+	t.ExtendBaseWidget(t)
+	return t
+}
+
+func (t *tapIcon) CreateRenderer() fyne.WidgetRenderer {
+	if t.render == nil {
+		t.render = &tapIconRenderer{owner: t, img: canvas.NewImageFromResource(nil)}
+		t.render.img.FillMode = canvas.ImageFillContain
+		t.render.img.SetMinSize(fyne.NewSize(t.size, t.size))
+		t.render.sync()
+	}
+	return t.render
+}
+
+func (t *tapIcon) Tapped(*fyne.PointEvent) {
+	if t.onTap != nil {
+		t.onTap()
+	}
+}
+
+func (t *tapIcon) MouseIn(*desktop.MouseEvent)    { t.hover = true; t.Refresh() }
+func (t *tapIcon) MouseMoved(*desktop.MouseEvent) {}
+func (t *tapIcon) MouseOut()                      { t.hover = false; t.Refresh() }
+func (t *tapIcon) Cursor() desktop.Cursor         { return desktop.PointerCursor }
+
+type tapIconRenderer struct {
+	owner *tapIcon
+	img   *canvas.Image
+}
+
+func (r *tapIconRenderer) Layout(size fyne.Size) {
+	s := r.owner.size
+	r.img.Resize(fyne.NewSize(s, s))
+	r.img.Move(fyne.NewPos((size.Width-s)/2, (size.Height-s)/2))
+}
+
+func (r *tapIconRenderer) MinSize() fyne.Size {
+	return fyne.NewSize(r.owner.box, r.owner.box)
+}
+
+func (r *tapIconRenderer) sync() {
+	o := r.owner
+	if o.name != "" {
+		p := paletteOfWidget(o)
+		col := p.Text3
+		if o.hover {
+			col = p.Text
+		}
+		r.img.Resource = IconResource(o.name, col)
+		r.img.Translucency = 0
+		r.img.Refresh()
+		return
+	}
+	r.img.Resource = o.icon
+	if o.hover {
+		r.img.Translucency = 0.35
+	} else {
+		r.img.Translucency = 0
+	}
+	r.img.Refresh()
+}
+
+func (r *tapIconRenderer) Refresh() { r.sync() }
+
+func (r *tapIconRenderer) Objects() []fyne.CanvasObject { return []fyne.CanvasObject{r.img} }
+func (r *tapIconRenderer) Destroy()                     {}
+
+// popupAnchorPos 计算弹层相对触发控件的位置：默认向下展开，底部空间不足时向上翻转，
+// 并在水平方向尽量不超出画布右边缘。
+func popupAnchorPos(anchor fyne.CanvasObject, popupSize fyne.Size) fyne.Position {
+	const gap float32 = 4
+	ah := anchor.Size().Height
+	fallback := fyne.NewPos(0, ah+gap)
+	app := fyne.CurrentApp()
+	if app == nil || app.Driver() == nil {
+		return fallback
+	}
+	c := app.Driver().CanvasForObject(anchor)
+	if c == nil {
+		return fallback
+	}
+	cs := c.Size()
+	if cs.Width <= 0 || cs.Height <= 0 {
+		return fallback
+	}
+	ap := app.Driver().AbsolutePositionForObject(anchor)
+	// 垂直：下方放不下且上方放得下时翻转到上方
+	y := ah + gap
+	if ap.Y+ah+gap+popupSize.Height > cs.Height-8 && ap.Y-gap-popupSize.Height >= 8 {
+		y = -popupSize.Height - gap
+	}
+	// 水平：右侧超出时向左偏移，但不越过画布左边缘
+	x := float32(0)
+	if ap.X+popupSize.Width > cs.Width-8 {
+		x = cs.Width - 8 - popupSize.Width - ap.X
+		if ap.X+x < 8 {
+			x = 8 - ap.X
+		}
+	}
+	return fyne.NewPos(x, y)
+}
+
+// wrapText 按最大宽度把文本折成多行；显式换行符保留，maxW<=0 时仅按换行拆分。
+func wrapText(text string, size float32, bold bool, maxW float32) []string {
+	if text == "" {
+		return nil
+	}
+	paragraphs := splitLines(text)
+	var out []string
+	for _, para := range paragraphs {
+		if maxW <= 0 || measure(para, size, bold).Width <= maxW {
+			out = append(out, para)
+			continue
+		}
+		runes := []rune(para)
+		line := make([]rune, 0, len(runes))
+		for _, r := range runes {
+			candidate := string(append(append([]rune(nil), line...), r))
+			if len(line) > 0 && measure(candidate, size, bold).Width > maxW {
+				out = append(out, string(line))
+				line = line[:0]
+				line = append(line, r)
+				continue
+			}
+			line = append(line, r)
+		}
+		if len(line) > 0 {
+			out = append(out, string(line))
+		}
+	}
+	return out
+}
+
+func splitLines(text string) []string {
+	var out []string
+	cur := make([]rune, 0, len(text))
+	for _, r := range text {
+		if r == '\n' {
+			out = append(out, string(cur))
+			cur = cur[:0]
+			continue
+		}
+		cur = append(cur, r)
+	}
+	out = append(out, string(cur))
+	return out
+}
