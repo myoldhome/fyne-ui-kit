@@ -77,6 +77,11 @@ var shots = []shot{
 	{"tablepro-light", "tablepro", false, "", 0},
 	{"tablepro-dark", "tablepro", true, "", 0},
 	{"tablepro-filter-open", "tablepro", false, "tableprofilter", 0},
+	{"more-light", "more", false, "", 0},
+	{"more-dark", "more", true, "", 0},
+	{"mentions-open", "more", false, "mentions", 0},
+	{"transfer-selected", "more", false, "transferselected", 0},
+	{"more-bottom-light", "more", false, "", 760},
 }
 
 func main() {
@@ -151,6 +156,10 @@ func main() {
 			sc.OpenDemoDataFilter()
 		case "tableprofilter":
 			sc.OpenDemoTableFilter()
+		case "mentions":
+			sc.OpenDemoMentions()
+		case "transferselected":
+			sc.CheckDemoTransfer()
 		}
 
 		time.Sleep(60 * time.Millisecond)

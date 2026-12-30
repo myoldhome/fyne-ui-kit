@@ -364,3 +364,79 @@ func TestTableProDemos(t *testing.T) {
 	}
 	_ = w.Canvas().Capture()
 }
+
+func TestMoreDemos(t *testing.T) {
+	app := New(fyneTheme.VariantLight)
+	w := test.NewWindow(app.Root())
+	w.Resize(fyne.NewSize(1280, 800))
+	defer w.Close()
+
+	app.SetPage("more")
+	if app.Active() != "more" {
+		t.Fatalf("应切换到协作与展示页，实际 %q", app.Active())
+	}
+	if img := w.Canvas().Capture(); img == nil {
+		t.Fatal("协作与展示页截图失败")
+	}
+	if app.rateDemo == nil || app.mentionsDemo == nil || app.transferDemo == nil || app.watermarkDemo == nil || app.qrDemo == nil {
+		t.Fatal("协作与展示页应记录全部 5 个新组件演示控件")
+	}
+	if app.rateDemo.Value() != 4 || app.qrDemo.Text() == "" || app.transferDemo.TargetKeys() == nil {
+		t.Fatal("新组件演示初始状态不符合预期")
+	}
+
+	app.OpenDemoMentions()
+	_ = w.Canvas().Capture()
+	if !app.mentionsDemo.PopupOpen() {
+		t.Fatal("OpenDemoMentions 应打开提及候选弹层")
+	}
+	if app.mentionsDemo.Text() != "请 @" {
+		t.Fatalf("OpenDemoMentions 应填入触发文本，实际 %q", app.mentionsDemo.Text())
+	}
+	app.mentionsDemo.Close()
+
+	app.CheckDemoTransfer()
+	if len(app.transferDemo.TargetKeys()) != 2 {
+		t.Fatalf("勾选不应直接改变目标栏，实际 %v", app.transferDemo.TargetKeys())
+	}
+	_ = w.Canvas().Capture()
+	if !app.transferDemo.MoveRight() {
+		t.Fatal("CheckDemoTransfer 后 MoveRight 应成功")
+	}
+	keys := app.transferDemo.TargetKeys()
+	if len(keys) != 4 {
+		t.Fatalf("移入两项后目标栏应有 4 项，实际 %v", keys)
+	}
+	_ = w.Canvas().Capture()
+
+	// 滚到底部检查 Watermark 与 QRCode 的渲染。
+	app.SetScrollY(760)
+	_ = w.Canvas().Capture()
+	app.SetTheme(fyneTheme.VariantDark)
+	if img := w.Canvas().Capture(); img == nil {
+		t.Fatal("深色模式下协作与展示页截图失败")
+	}
+	app.SetTheme(fyneTheme.VariantLight)
+}
+
+func TestMorePageInNavigation(t *testing.T) {
+	app := New(fyneTheme.VariantLight)
+	w := test.NewWindow(app.Root())
+	w.Resize(fyne.NewSize(1280, 800))
+	defer w.Close()
+	found := false
+	for _, p := range Pages {
+		if p.Key == "more" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("Pages 应包含 more 页")
+	}
+	app.SetPage("more")
+	_ = w.Canvas().Capture()
+	if app.Active() != "more" {
+		t.Fatalf("more 页应可导航，实际 %q", app.Active())
+	}
+}

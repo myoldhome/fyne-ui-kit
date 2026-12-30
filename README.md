@@ -266,13 +266,43 @@ TimePicker 时/分双列弹层：
 
 ![高级表格与树 · 列筛选](preview/tablepro-filter-open.png)
 
-`preview/` 目录共 49 张，全部由 `cmd/preview` 重新生成。
+### 协作与展示（第三批 Ant Design 对齐能力）
+
+Rate 评分（半星 / 清除 / 禁用）、Mentions 提及（@ 触发、键盘选择、过滤）、Transfer 穿梭框（搜索 / 全选 / 移动）、Watermark 水印（旋转平铺）、QRCode 二维码（本地生成、L/M/Q/H 容错）。
+
+#### 页面总览（浅色）
+
+![协作与展示 · 浅色](preview/more-light.png)
+
+#### 页面总览（深色）
+
+![协作与展示 · 深色](preview/more-dark.png)
+
+#### Mentions 提及候选
+
+输入 `@` 触发候选，`↑/↓` 切换、`Enter` 插入、`Esc` 关闭。
+
+![Mentions 提及](preview/mentions-open.png)
+
+#### Transfer 穿梭框勾选
+
+勾选源列表后 `→` 启用，支持搜索与表头全选。
+
+![Transfer 穿梭框](preview/transfer-selected.png)
+
+#### 水印与二维码
+
+滚动到页面底部：Watermark 覆盖周报卡片，QRCode 本地绘制。
+
+![水印与二维码](preview/more-bottom-light.png)
+
+`preview/` 目录共 54 张，全部由 `cmd/preview` 重新生成。
 
 ## 特性
 
 - **Reims 令牌单一来源**：所有颜色、间距、圆角、字号集中在 `theme/tokens.go`，组件与示例一律从 `theme.Token` 取色，无散落 hex。
 - **浅/深两套主题**：`theme.New()` 跟随系统；`theme.Light()` / `theme.Dark()` / `theme.Forced(variant)` 强制指定变体，运行时可即时切换。
-- **自绘关键控件**：Button、IconButton、Input、SearchBox、Segmented、InputNumber、Select（多选/搜索/键盘导航/弹层高度自适应）、AutoComplete（键盘导航/高度自适应）、Cascader、TreeSelect、DatePicker（日期/月份/年份/范围）、RangePicker、TimePicker、Switch、Slider、Tag、Badge（含 Soft 胶囊）、Avatar、Card、Alert、Table（列宽拖拽/列筛选/汇总行/树形数据/单元格编辑）、Tabs、Menu、Breadcrumb、Steps、Collapse、Pagination、Descriptions、Statistic、CircleProgress、Skeleton、Tooltip、Tree（半选/父节点回写/严格模式/搜索/懒加载）、Upload（异步队列/并发/取消/重试/拖放）、List、Timeline、Result、Form（纵向/横向/内联）与 FormList 等按 Reims 密度自绘，不套用 Fyne 默认的大圆角与宽松内边距。
+- **自绘关键控件**：Button、IconButton、Input、SearchBox、Segmented、InputNumber、Select（多选/搜索/键盘导航/弹层高度自适应）、AutoComplete（键盘导航/高度自适应）、Cascader、TreeSelect、DatePicker（日期/月份/年份/范围）、RangePicker、TimePicker、Mentions、Transfer、Rate、Watermark、QRCode、Switch、Slider、Tag、Badge（含 Soft 胶囊）、Avatar、Card、Alert、Table（列宽拖拽/列筛选/汇总行/树形数据/单元格编辑）、Tabs、Menu、Breadcrumb、Steps、Collapse、Pagination、Descriptions、Statistic、CircleProgress、Skeleton、Tooltip、Tree（半选/父节点回写/严格模式/搜索/懒加载）、Upload（异步队列/并发/取消/重试/拖放）、List、Timeline、Result、Form（纵向/横向/内联）与 FormList 等按 Reims 密度自绘，不套用 Fyne 默认的大圆角与宽松内边距。
 - **lucide 线性 SVG 图标**：`Icon` / `IconButton` 支持 40 个 24×24 网格、1.75 描边的线性图标（按名 + 色缓存为 `fyne.StaticResource`），按钮、徽标、空态、弹窗关闭、日期/时间、上传、轻提示、通知、面包屑、分页、步骤条与表格操作列统一使用。
 - **页内浮层**：`OverlayHost` 统一承载 Modal / Confirm / Message / Notification / Drawer / Popconfirm / Popover，全部绘制在页面画布内，不弹出系统级窗口；Modal 支持描述文字、`Validate` 校验与 `DisableOK`，Drawer 支持左右停靠与 Footer，Popover/Popconfirm 相对锚点定位并自动翻转/夹取，轻提示在右下角堆叠，通知提醒在右上角堆叠并支持操作按钮与自动关闭。
 - **内嵌中文字体**：`theme/assets/` 随二进制内嵌 Noto Sans SC 子集（常规 + SemiBold，各约 2.4MB，SIL OFL 1.1），开箱即显示中文，无需系统字体或网络（见下文「字体说明」）。
@@ -734,7 +764,7 @@ upload.Cancel(0)
 upload.Retry(0)
 ```
 
-## 组件总表（58 个）
+## 组件总表（63 个）
 
 | 分类 | 组件 | 构造 / 入口 | 说明 |
 | --- | --- | --- | --- |
@@ -766,6 +796,11 @@ upload.Retry(0)
 | 数据录入 | Slider 滑块 | `NewSlider(SliderConfig)` | 自绘轨道与滑块，步长取整、点击/拖动 |
 | 数据录入 | Form 表单 | `NewForm(items ...FormItem)` | 必填星号、帮助文字、`Validate()` 与行级错误；`SetLayout` 纵向/横向/内联、`SetLabelWidth`、`AddItem`/`RemoveItem` |
 | 数据录入 | FormList 动态表单 | `NewFormList(FormListConfig)` | 动态添加/删除行、`NewItem` 工厂、`MinItems`/`MaxItems`、增删与数量回调 |
+| 数据录入 | Mentions 提及 | `NewMentions(MentionsConfig)` | `@` 触发候选弹层、输入词过滤、↑/↓/Enter/Esc 键盘操作、选中替换并追加空格；`OnChanged`/`OnMentioned`、`SetOptions`/`SetDisabled`/`Open`/`Close`/`PopupOpen` |
+| 数据录入 | Rate 评分 | `NewRate(RateConfig)` | 整星/半星、悬停预览、点击清除（`AllowClear`）、禁用/只读、自定义 `Size`/`Gap`；`Value`/`SetValue`/`Clear`/`SetDisabled` |
+| 数据录入 | Transfer 穿梭框 | `NewTransfer(TransferConfig)` | 左右双栏、搜索过滤、表头全选、勾选移动（`CheckKeys`/`MoveRight`/`MoveLeft`）、禁用条目；`TargetKeys`/`SetTargetKeys`/`SetDataSource`、`OnChanged` |
+| 数据显示 | Watermark 水印 | `NewWatermark(WatermarkConfig)` | 包裹任意 `Content`，将文字渲染为旋转（默认 -22°）低透明度 tile 平铺覆盖；`Text`/`FontSize`/`Color`/`Opacity`/`Rotate`/`GapX`/`GapY`、`SetText`/`SetContent`/`SetOpacity` |
+| 数据显示 | QRCode 二维码 | `NewQRCode(QRCodeConfig)` | 基于 `skip2/go-qrcode` 本地生成矩阵，Raster 逐像素绘制并保留 2 模块静区；`Level` L/M/Q/H、`Size`、前景/背景色、`SetText`/`SetLevel`/`SetSize` |
 | 数据录入 | Tree 树形控件 | `NewTree(TreeConfig)` | 展开/折叠、选中、复选级联与半选、父节点回写、`CheckStrictly` 严格模式、节点搜索（`SetSearch`/`VisibleRowCount`）、`LoadData` 懒加载、禁用节点、`SetNodes`/`ExpandAll`/`CollapseAll`/`SetCheckedKeys` |
 | 数据录入 | Upload 上传 | `NewUpload(UploadConfig)` | 点击/拖放选择文件（`AttachDrop`/`HandleDrop`）、`Accept` 扩展名过滤、异步队列与 `Concurrency` 并发、`UploadFunc` 进度回报、取消（`Cancel`）/重试（`Retry`）、`OnUploaded`/`OnFailed`、错误与取消态、`MaxCount`/`MaxSizeMB` |
 | 数据显示 | Table 表格 | `NewTable(TableConfig)` | 固定表头、虚拟滚动、列排序、多选、Tag 单元格、空态；列宽拖拽（`Resizable`/`Width`/`MinWidth`）、列筛选弹层（`Filterable`/`OpenColumnFilter`）、汇总行（`Summary`）、树形数据（`TreeChildrenKey`/`ExpandedKeys`/`DefaultExpandAll`）、单元格编辑（`Editable`/`OpenCellEditor`/`CommitEdit`/`CancelEdit`） |
@@ -802,6 +837,7 @@ upload.Retry(0)
 - 统一 `NewXxx(Config) *Xxx`；`Config` 字段使用与 Ant Design 对齐的命名（`Type`、`Size`、`Status`、`Disabled`、`OnChanged`、`OnTapped`、`IconName`、`Soft` 等）。
 - 动态更新通过方法完成：`SetText`、`SetValue`、`SetValues`、`SetRange`、`SetOptions`、`SetDisabled`、`SetLoading`、`SetStatus`、`SetRows`、`SetActive`、`SetError`、`SetChecked`、`SetSelected`、`SetIcon`、`SetItems`、`SetTotal`、`SetCurrent`、`Change`、`Toggle`、`Show`/`Hide`、`Open`/`Close`、`SetDate`/`SetTime`、`ExpandAll`/`CollapseAll`/`SetCheckedKeys`、`AddFile`/`SetProgress`/`Remove`/`Clear`、`SetFiles`、`AddItem`/`RemoveItem`、`Add`/`Remove`。
 - 第二批增强 API：Table 的 `SetFilter`/`ClearFilter`/`ClearFilters`/`ActiveFilters`/`OpenColumnFilter`/`CloseColumnFilter`、`Expand`/`Collapse`/`ToggleExpanded`/`ExpandAll`/`CollapseAll`/`SetExpandedKeys`/`ExpandedKeys`、`OpenCellEditor`/`CommitEdit`/`CancelEdit`；Tree 的 `SetSearch`/`SearchKeyword`/`ClearSearch`/`VisibleRowCount`/`SetNodes`；Upload 的 `Cancel`/`Retry`/`HandleDrop`/`AttachDrop`；Select 与 AutoComplete 支持方向键/回车/Esc 键盘操作，FormList 增删行自动重排外层容器。
+- 第三批新增组件 API：Rate（`Value`/`SetValue`/`Clear`/`SetDisabled`）、Mentions（`Text`/`Value`/`SetText`/`SetValue`/`SetOptions`/`SetDisabled`/`Open`/`Close`/`PopupOpen`）、Transfer（`TargetKeys`/`SetTargetKeys`/`SetDataSource`/`CheckKeys`/`MoveRight`/`MoveLeft`/`OnChanged`）、Watermark（`Text`/`SetText`/`SetContent`/`SetOpacity`）、QRCode（`Text`/`SetText`/`SetLevel`/`SetSize`）。
 - 需要回调或交互的组件实现 `fyne.Tappable` / `desktop.Hoverable` / `desktop.Keyable` / `fyne.Draggable`。
 - 颜色不直接使用 `color.NRGBA` 字面量，统一取 `theme.Token` 或 `theme/paletteCurrent`；图标通过 `IconResource(name, color)` 动态取当前主题色。
 - 浮层宿主 `OverlayHost` 额外提供 `ModalCount()` / `CloseModals()` / `NotificationCount()` / `CloseNotifications()` / `DrawerCount()` / `CloseDrawers()` / `PopoverCount()` / `ClosePopovers()`，便于测试与路由切换时统一收起。
@@ -867,7 +903,7 @@ Fyne v2 只解析单字体文件（TTF/OTF），不解析 TTC 字体集合。为
 # 启动真实窗口演示（1280×800）
 go run ./cmd/showcase
 
-# 离屏渲染 49 张截图到 preview/（可加 -out 指定目录）
+# 离屏渲染 54 张截图到 preview/（可加 -out 指定目录）
 go run ./cmd/preview -out preview
 
 # 只重生成某一张
@@ -878,7 +914,7 @@ Showcase 是一个完整的「项目工作台」：
 
 - **外壳**：40px 标题栏（折叠侧栏按钮 + 蓝色 R 品牌标 + 「项目工作台」+ 居中命令式搜索框「搜索任务 Ctrl K」+ 主题切换），224px 侧栏可折叠，底部 28px 状态栏显示进行中/已逾期/本周截止计数、进度条与同步时间。
 - **项目工作台页面**：任务看板（三列，可切换显示已完成列）、任务列表（搜索 + 状态筛选 Segmented + 自绘表格 + 真实分页，每页 8 条）、里程碑、成员、设置（主题模式、显示已完成列、导出 JSON、清空已完成确认）。
-- **组件库页面（11 页）**：组件总览（58 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）。
+- **组件库页面（12 页）**：组件总览（63 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）。
 - **交互**：项目筛选、状态筛选、关键字搜索、任务列表分页、完成任务（可撤回为待办）、删除确认、新建任务（标题/日期校验 + 优先级分段选择）、清空已完成二次确认、导出任务清单、侧栏折叠、浅/深/跟随系统主题切换、右下角轻提示、右上角通知提醒、悬停文字提示。
 
 `showcase/data.go` 为内存种子数据（10 个任务、4 个成员、3 个项目、3 个里程碑），逾期与本周截止按当天日期动态计算，退出不持久化。
@@ -899,7 +935,8 @@ go test ./... -count=1
 - `p0_components_test.go`：DatePicker 初始值/打开/点击日期/月份切换/禁用/清空、TimePicker 步长/时选择/确定/此刻、Tree 展开折叠/选中/复选级联/禁用/全选、Drawer 打开/关闭/遮罩/Footer/HideClose/批量关闭、Popover 与 Popconfirm 定位/外部关闭/确认取消回调、Result 四种状态渲染、Timeline 换行与空态、List 点击/禁用/悬停/空列表、Upload 添加/超限/进度/移除/清空/拷贝语义。
 - `batch1_test.go`：Select 多选搜索/取消勾选/清空与 Tag 折叠、AutoComplete 输入过滤/选择/禁用、Cascader 展开/叶子提交/`ChangeOnSelect`、TreeSelect 单选与多选、DatePicker 禁用日期/月份/年份翻页、RangePicker 两次点击/反向排序/禁用/SetRange/Clear、Form 横排/内联/校验与增删项、FormList 增删与 MinItems/MaxItems 限制。
 - `p1_test.go`：第二批能力测试——Select/AutoComplete 键盘导航与过滤后弹层高度自适应、RangePicker 关闭时清理未提交草稿、FormList 增删行外层重排、Table 列筛选与汇总行、树形表格/列宽拖拽/单元格编辑、Tree 半选/父节点回写/严格模式/搜索/懒加载、Upload 异步队列并发/取消/重试/Accept 与拖放。
-- `showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示。
+- `p2_components_test.go`：第三批组件测试——Rate 半星点击/清除/悬停预览/禁用/整星取整、Mentions `@` 触发/过滤/回车插入/Esc 关闭/选项更新/禁用、Transfer 勾选移动/行点击/禁用项/搜索全选/`SetTargetKeys`/`SetDataSource`/按钮禁用态、QRCode 矩阵生成/尺寸/级别/空内容、Watermark tile 生成与内容撑满、Input 文本与占位符实际绘制回归。
+- `showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染。
 
 首次 `go test` 需要链接 Fyne 的 CGO 依赖，耗时可能数分钟；后续会命中构建缓存。
 
@@ -909,7 +946,7 @@ go test ./... -count=1
 - **组件命名与交互对齐 Ant**：`Button/Primary/Default/Dashed/Text/Link`、`InputNumber`、`Select`、`Segmented`、`Table` 排序选择、`Modal/Confirm/Message`、`Tabs/Menu/Dropdown` 等概念一一对应。
 - **浮层不走系统窗口**：Modal / Confirm / Message / Notification / Drawer / Popover / Popconfirm 由 `OverlayHost` 在页面画布内绘制，与桌面一体；Select 单选且不可搜索时使用 Fyne 原生 `PopUpMenu`，多选或可搜索时使用自绘下拉卡片；`AutoComplete` / `Cascader` / `TreeSelect` / `DatePicker` / `RangePicker` / `TimePicker` 使用 `widget.PopUp` 并做上下翻转/水平夹取。
 - **表格基于 `widget.List` 虚拟化**：表头自绘、行虚拟复用，适合上千行；复杂单元格内置文本与 Tag 两种展示，并支持列筛选、列宽拖拽、汇总行、树形数据与双击单元格编辑。
-- **弹层与交互补齐**：Select/AutoComplete 支持上下键、回车与 Esc 键盘操作，过滤后弹层高度按可见项收缩；FormList 增删行自动重排外层布局；Tree 支持半选展示与父节点回写、搜索保留祖先路径、`LoadData` 懒加载；Upload 支持拖放、并发队列、取消与重试。
+- **弹层与交互补齐**：Select/AutoComplete 支持上下键、回车与 Esc 键盘操作，过滤后弹层高度按可见项收缩；Mentions 复用同一键盘选择模型；FormList 增删行自动重排外层布局；Tree 支持半选展示与父节点回写、搜索保留祖先路径、`LoadData` 懒加载；Upload 支持拖放、并发队列、取消与重试；Transfer 提供搜索、全选与勾选移动。
 - **桌面限制**：Fyne 无法去除系统原生窗口边框，因此不绘制 Web 版中的假窗口三键。
 
 ## Roadmap
@@ -920,9 +957,11 @@ P0（DatePicker、TimePicker、Tree、Upload、Drawer、Popconfirm、Result、Ti
 
 第二批 Ant Design 对齐能力已完成：Table 列宽拖拽 / 列筛选 / 汇总行 / 树形数据 / 单元格编辑；Tree 半选与父节点回写 / `CheckStrictly` / 搜索 / 懒加载；Upload 异步队列 / 并发 / 取消重试 / 拖放；Select 与 AutoComplete 键盘导航及弹层高度自适应；FormList 增删行自动重排。
 
+第三批 Ant Design 对齐能力已完成：Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码；同时修复 Input 内层 Entry 未参与布局导致文本/占位符不显示的问题。
+
 后续计划补齐的 Ant Design 组件与能力：
 
-- **P1 剩余**：Transfer、Mentions、Rate、ColorPicker、Image、Calendar、Carousel、Tour、QRCode、Watermark、Anchor、FloatButton。
+- **P1 剩余**：ColorPicker、Image、Calendar、Carousel、Tour、Anchor、FloatButton。
 - **P2 剩余**：Flex / 响应式 Grid 与 Layout、Splitter、ConfigProvider 与 locale；Table 展开行 / 固定列 / 虚拟列宽持久化。
 
 ## 许可与归属

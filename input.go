@@ -27,27 +27,72 @@ type InputConfig struct {
 }
 
 // keyEntry 包装 Fyne Entry，允许组件在按键交给 Entry 前拦截（如上下选择、回车确认、Esc 关闭）。
+// 这里用独立的 BaseWidget 包裹内部 Entry，而不是嵌入 *widget.Entry：
+// 嵌入会让 Fyne 的渲染器缓存把外层与内层当成两个对象，导致内层文本未被布局而不可见。
 type keyEntry struct {
-	*widget.Entry
+	widget.BaseWidget
+	inner  *widget.Entry
 	onKey  func(*fyne.KeyEvent) bool
 	onRune func(rune) bool
 }
 
-func newKeyEntry() *keyEntry { return &keyEntry{Entry: widget.NewEntry()} }
+func newKeyEntry() *keyEntry {
+	k := &keyEntry{inner: widget.NewEntry()}
+	k.ExtendBaseWidget(k)
+	return k
+}
+
+func (k *keyEntry) CreateRenderer() fyne.WidgetRenderer {
+	return &keyEntryRenderer{owner: k}
+}
+
+type keyEntryRenderer struct {
+	owner *keyEntry
+}
+
+func (r *keyEntryRenderer) Layout(size fyne.Size) {
+	r.owner.inner.Resize(size)
+	r.owner.inner.Move(fyne.NewPos(0, 0))
+}
+
+func (r *keyEntryRenderer) MinSize() fyne.Size { return r.owner.inner.MinSize() }
+
+func (r *keyEntryRenderer) Refresh() { r.owner.inner.Refresh() }
+
+func (r *keyEntryRenderer) Objects() []fyne.CanvasObject {
+	return []fyne.CanvasObject{r.owner.inner}
+}
+
+func (r *keyEntryRenderer) Destroy() {}
 
 func (k *keyEntry) TypedKey(ev *fyne.KeyEvent) {
 	if k.onKey != nil && k.onKey(ev) {
 		return
 	}
-	k.Entry.TypedKey(ev)
+	k.inner.TypedKey(ev)
 }
 
 func (k *keyEntry) TypedRune(r rune) {
 	if k.onRune != nil && k.onRune(r) {
 		return
 	}
-	k.Entry.TypedRune(r)
+	k.inner.TypedRune(r)
 }
+
+func (k *keyEntry) FocusGained() { k.inner.FocusGained() }
+func (k *keyEntry) FocusLost()   { k.inner.FocusLost() }
+
+func (k *keyEntry) SetText(s string)           { k.inner.SetText(s) }
+func (k *keyEntry) SetPlaceHolder(s string)    { k.inner.SetPlaceHolder(s) }
+func (k *keyEntry) Enable()                    { k.inner.Enable() }
+func (k *keyEntry) Disable()                   { k.inner.Disable() }
+func (k *keyEntry) Disabled() bool             { return k.inner.Disabled() }
+func (k *keyEntry) Refresh()                   { k.BaseWidget.Refresh(); k.inner.Refresh() }
+func (k *keyEntry) Resize(size fyne.Size)      { k.BaseWidget.Resize(size); k.inner.Resize(size) }
+func (k *keyEntry) Move(pos fyne.Position)     { k.BaseWidget.Move(pos); k.inner.Move(fyne.NewPos(0, 0)) }
+func (k *keyEntry) MinSize() fyne.Size         { return k.inner.MinSize() }
+func (k *keyEntry) TextValue() string          { return k.inner.Text }
+func (k *keyEntry) EntryWidget() *widget.Entry { return k.inner }
 
 // setKeyHandler 设置按键拦截函数；返回 true 表示已消费该按键。
 func (in *Input) setKeyHandler(fn func(*fyne.KeyEvent) bool) {
@@ -81,7 +126,7 @@ func NewInput(cfg InputConfig) *Input {
 }
 
 func (in *Input) applyConfig() {
-	e := in.entry
+	e := in.entry.inner
 	e.Password = in.cfg.Password
 	e.MultiLine = in.cfg.Multiline
 	if in.cfg.Multiline {
@@ -122,7 +167,7 @@ func (in *Input) SetText(s string) {
 }
 
 // Text 返回当前文本。
-func (in *Input) Text() string { return in.entry.Text }
+func (in *Input) Text() string { return in.entry.TextValue() }
 
 // SetStatus 设置校验/语义状态（如 StatusError 变红框）。
 func (in *Input) SetStatus(s Status) {
@@ -151,7 +196,7 @@ func (in *Input) SetPlaceholder(s string) {
 }
 
 // Entry 返回内部 Fyne Entry，便于需要精细控制时使用。
-func (in *Input) Entry() *widget.Entry { return in.entry.Entry }
+func (in *Input) Entry() *widget.Entry { return in.entry.EntryWidget() }
 
 // SetOnChanged 替换文本变化回调。
 func (in *Input) SetOnChanged(cb func(string)) {
@@ -173,12 +218,12 @@ func (in *Input) syncClear() {
 	if in.clear == nil {
 		return
 	}
-	if in.entry.Text == "" {
-		in.entry.ActionItem = nil
+	if in.entry.TextValue() == "" {
+		in.entry.inner.ActionItem = nil
 	} else {
-		in.entry.ActionItem = in.clear
+		in.entry.inner.ActionItem = in.clear
 	}
-	in.entry.Refresh()
+	in.entry.inner.Refresh()
 	in.Refresh()
 }
 

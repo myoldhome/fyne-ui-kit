@@ -75,13 +75,14 @@ func buildOverview(a *App) fyne.CanvasObject {
 			fyneui.Text("Input · SearchBox · Select · AutoComplete", fyneui.TextSecondary),
 			fyneui.Text("Cascader · TreeSelect · DatePicker · RangePicker", fyneui.TextSecondary),
 			fyneui.Text("Segmented · Switch · Slider · TimePicker", fyneui.TextSecondary),
-			fyneui.Text("Form · FormList · Upload · Tree", fyneui.TextSecondary),
+			fyneui.Text("Form · FormList · Upload · Tree · Transfer", fyneui.TextSecondary),
+			fyneui.Text("Mentions · Rate", fyneui.TextSecondary),
 			fyneui.Text("Breadcrumb · Steps · Collapse · Pagination", fyneui.TextSecondary),
 		)}),
 		fyneui.NewCard(fyneui.CardConfig{Title: "数据与反馈", Content: fyneui.Col(6,
 			fyneui.Text("Table · Avatar · Progress · Empty", fyneui.TextSecondary),
 			fyneui.Text("Descriptions · Statistic · Skeleton", fyneui.TextSecondary),
-			fyneui.Text("CircleProgress", fyneui.TextSecondary),
+			fyneui.Text("CircleProgress · QRCode · Watermark", fyneui.TextSecondary),
 			fyneui.Text("Modal · Drawer · Message · Notification", fyneui.TextSecondary),
 			fyneui.Text("Popconfirm · Popover · Tabs · Menu · Dropdown", fyneui.TextSecondary),
 		)}),
@@ -91,7 +92,7 @@ func buildOverview(a *App) fyne.CanvasObject {
 		"Reims 令牌驱动的 Fyne 桌面组件库：统一的新拟真克制配色、4px 栅格与桌面工具信息密度。",
 		section("设计令牌", "theme.Token", tokens),
 		section("快速预览", "组合示例", preview),
-		section("组件分类", "58 个组件", cats),
+		section("组件分类", "63 个组件", cats),
 	)
 }
 
