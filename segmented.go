@@ -194,8 +194,8 @@ type segmentedRenderer struct {
 
 const (
 	segPad     float32 = 2
-	segItemH   float32 = 26
-	segTextGap float32 = 24 // 每项左右各 12px 内边距
+	segItemH   float32 = 28 // 加轨道内边距后整体高 32，与输入框/按钮保持一致
+	segTextGap float32 = 32 // 每项左右各 16px 内边距
 )
 
 func (r *segmentedRenderer) rebuildTexts() {
@@ -233,8 +233,8 @@ func (r *segmentedRenderer) itemWidths(total float32) []float32 {
 	}
 	for i, label := range opts {
 		w := measure(label, uikit.FS13, true).Width + segTextGap
-		if w < 44 {
-			w = 44
+		if w < 48 {
+			w = 48
 		}
 		ws[i] = float32(int(w + 0.5))
 	}
@@ -246,12 +246,13 @@ func (r *segmentedRenderer) Layout(size fyne.Size) {
 	r.bg.Move(fyne.NewPos(0, 0))
 	ws := r.itemWidths(size.Width)
 	x := segPad
-	lineH := measure("中", uikit.FS13, true).Height
 	for i, t := range r.texts {
 		r.xs[i] = x
 		r.ws[i] = ws[i]
+		// canvas.Text 在自身高度内自动垂直居中，y 只需对齐滑块顶边，
+		// 不能再叠加一次 (segItemH-lineH)/2 偏移。
 		t.Resize(fyne.NewSize(ws[i], segItemH))
-		t.Move(fyne.NewPos(x, segPad+(segItemH-lineH)/2))
+		t.Move(fyne.NewPos(x, segPad))
 		x += ws[i]
 	}
 	r.owner.mu.RLock()

@@ -87,13 +87,18 @@ func TestSegmentedTapAndSelect(t *testing.T) {
 		},
 	})
 	size := seg.MinSize()
-	if size.Height != 30 {
-		t.Fatalf("分段控件高度应为 30，实际 %v", size.Height)
+	if size.Height != 32 {
+		t.Fatalf("分段控件高度应为 32，实际 %v", size.Height)
 	}
 	seg.Resize(size)
 	seg.render.Layout(size)
 	if len(seg.render.xs) != 3 {
 		t.Fatalf("应布局 3 个分段，实际 %d", len(seg.render.xs))
+	}
+	for i, txt := range seg.render.texts {
+		if txt.Position().Y != segPad {
+			t.Fatalf("第 %d 段文字应与滑块顶边对齐（y=%.1f），实际 y=%.1f", i, segPad, txt.Position().Y)
+		}
 	}
 	// 点击第三段
 	ev := &fyne.PointEvent{Position: fyne.NewPos(seg.render.xs[2]+3, 10)}
@@ -115,8 +120,8 @@ func TestSegmentedTapAndSelect(t *testing.T) {
 	}
 
 	full := NewSegmented(SegmentedConfig{Options: []string{"浅色", "深色", "跟随系统"}, FullWidth: true})
-	full.Resize(fyne.NewSize(240, 30))
-	full.render.Layout(fyne.NewSize(240, 30))
+	full.Resize(fyne.NewSize(240, 32))
+	full.render.Layout(fyne.NewSize(240, 32))
 	widths := full.render.ws
 	if widths[0] != widths[1] || widths[1] != widths[2] {
 		t.Fatalf("FullWidth 分段应等宽，实际 %v", widths)

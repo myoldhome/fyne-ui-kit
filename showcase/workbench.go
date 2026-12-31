@@ -816,6 +816,7 @@ func newTasksView(a *App) *tasksView {
 		Placeholder: "搜索任务、项目或负责人",
 		Text:        a.query,
 		Width:       240,
+		Height:      32,
 		OnChanged: func(val string) {
 			a.query = val
 			v.updateRows()
@@ -837,10 +838,10 @@ func newTasksView(a *App) *tasksView {
 			}
 		},
 	})
-	toolbar := newBoxSize(0, 30, container.NewBorder(nil, nil, newBoxSize(240, 30, v.search), v.seg, layout.NewSpacer()))
+	toolbar := newBoxSize(0, 32, container.NewBorder(nil, nil, newBoxSize(240, 32, v.search), v.seg, layout.NewSpacer()))
 
 	v.table = newTaskTable(a)
-	content := fyneui.Col(14, head, fyneui.Col(8, toolbar, v.table))
+	content := fyneui.Col(16, head, fyneui.Col(12, toolbar, v.table))
 	v.root = pageWrap(920, content)
 	v.syncChrome()
 	v.table.setRows(v.filtered())

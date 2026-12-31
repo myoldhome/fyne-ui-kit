@@ -877,7 +877,7 @@ tour.Open()
 | 布局 | Card 卡片 | `NewCard(CardConfig)` | 标题、extra、内容区、1px 描边与圆角 |
 | 数据录入 | Input 输入框 | `NewInput(InputConfig)` | 单行/多行、密码、清除、前缀图标、错误/禁用态 |
 | 数据录入 | SearchBox 搜索框 | `NewSearchBox(SearchBoxConfig)` | 30px 高圆角描边 + 前置放大镜 + Entry，支持宽度、回调、`Focus()` |
-| 数据录入 | Segmented 分段控制器 | `NewSegmented(SegmentedConfig)` | 30px 轨道 + 滑块、支持 `FullWidth`、`OnChanged`、`SetSelected`/`Selected` |
+| 数据录入 | Segmented 分段控制器 | `NewSegmented(SegmentedConfig)` | 32px 轨道 + 滑块、支持 `FullWidth`、`OnChanged`、`SetSelected`/`Selected` |
 | 数据录入 | InputNumber 数字输入框 | `NewInputNumber(InputNumberConfig)` | 步进按钮、范围夹取、精度格式化 |
 | 数据录入 | Select 选择器 | `NewSelect(SelectConfig)` `NewSelectStrings(...)` | 单选/多选、搜索过滤、Tag 折叠（`MaxTagCount`）、清除、禁用项、`Open`/`Close`、`SetValues`/`SelectedValues` |
 | 数据录入 | AutoComplete 自动完成 | `NewAutoComplete(AutoCompleteConfig)` | 输入实时过滤候选、点击/回车回填、`SetOptions`/`SetText`/`Open`/`Close` |
