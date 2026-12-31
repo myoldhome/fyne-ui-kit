@@ -8,9 +8,9 @@
 
 本项的任务拆解、估时与勾选进度统一维护在 [实施计划-脚本控制台基础能力-M0-M2.md](docs/product/实施计划-脚本控制台基础能力-M0-M2.md)，这里只保留里程碑摘要，不重复列任务清单：
 
-- **M0 基线与原型**（1–2 天）：旧 Qt 版与空白窗基线、H1/H2 原型实测、`docs/PERF.md` 阈值回填与 GO/NO-GO
-- **M1 MVP（P0）**（约 1 周）：环形缓冲与 `LogView` 组件、压测基准、`examples/console` 真实子进程雏形、文档与截图
-- **M2 V1（P1）**（约 1–2 周）：`TaskRunner` + `TaskPanel`、完整控制台示例、Showcase「脚本控制台」页、启动/内存首轮优化
+- [x] **M0 基线与原型**（1–2 天）：旧 Qt 版与空白窗基线、H1/H2 原型实测、`docs/PERF.md` 阈值回填与 GO/NO-GO（M0-2 旧 Qt 版基线待人工补测，不阻塞）
+- [x] **M1 MVP（P0）**（约 1 周）：环形缓冲与 `LogView` 组件、压测基准、`examples/console` 真实子进程雏形、文档与截图
+- [x] **M2 V1（P1）**（约 1–2 周）：`TaskRunner` + `TaskPanel`、完整控制台示例、Showcase「脚本控制台」页、启动/内存首轮优化与文档收尾
 - **V2（P2，暂不排期）**：起手模板 / 脚手架命令、跨平台验证、日志高亮规则扩展、任务历史持久化（示例层）
 
 ### 组件能力（P2 剩余）
@@ -40,9 +40,11 @@
 #### Added
 
 - 新增 `LogView` 日志视图组件（根包门面 `NewLogView` / `LogViewConfig` / `LogLine` / `LogLevel` / `LogSource` 与 `LogDebug` / `LogInfo` / `LogWarn` / `LogError` / `LogStdout` / `LogStderr` / `LogRowHeight`）：固定行高 24px 虚拟滚动、默认 10 万行环形缓冲与丢弃提示条、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、空态与零命中态、rune 安全截断省略、`Lines` / `FilteredLines` / `Export`。
-- 新增 `examples/console` 脚本控制台示例（`go run ./examples/console`）：真实子进程 stdout / stderr 按约 25ms 合帧写入 `LogView`，支持级别过滤、搜索、跟随、复制与导出。
-- 新增 `docs/PERF.md`：M0 性能基线（空白窗冷启动/内存、H1/H2 原型实测）、PRD §4.5 阈值回填、M1 正式基准回归基线与 GO/NO-GO 结论；`README.md` 文档导航新增入口。
-- 新增 `docs/screenshots/console-console-light.png` 并更新截图画廊索引（62 张）。
+- 新增 `TaskRunner` 后台任务模型（根包门面 `NewTaskRunner` / `TaskRunnerConfig` / `TaskConfig` / `Task` / `TaskStatus` 与 `TaskPending` / `TaskRunning` / `TaskSucceeded` / `TaskFailed` / `TaskCanceled`）：并发上限调度（默认 4）、每任务独立 10 万行环形日志缓冲、stdout/stderr 按行扫描（单行上限 1 MB）并经 33ms 合帧与 `fyne.Do` 投递 UI 线程；`Run` / `Tasks` / `MaxConcurrent` / `StopAll`；`Task` 提供 `ID` / `Config` / `Status` / `StartedAt` / `EndedAt` / `Duration` / `ExitCode` / `ErrorMessage` / `LineCount` / `Dropped` / `Lines` / `ForceKilled` / `Done` / `Stop` / `Retry`；停止时立即置已取消、300ms 宽限后仍未退出则强杀进程树（Windows `taskkill /T /F`，其他平台进程组 `SIGKILL`），启动失败归为失败并记录原因。
+- 新增 `TaskPanel` 任务面板组件（根包门面 `NewTaskPanel` / `TaskPanelConfig`）：56px 任务行（状态徽标、名称/命令、开始时间、耗时，运行中每秒刷新），运行中/等待中可停止、失败/已取消可重试（未提供 `OnStop` / `OnRetry` 时默认调用 `Task.Stop` / `Task.Retry`），选中高亮与 `OnSelect` 联动，窄面板（<420px）自动隐藏时间列并按像素截断文本，空态「暂无任务」；`SetTasks` / `RefreshTask` / `Tasks` / `Selected` / `Select`。
+- 新增 `examples/console` 完整脚本控制台示例（`go run ./examples/console`）：内置脚本预设（持续输出、告警与错误、长时间运行、自定义命令，Windows PowerShell / 其他平台 sh）、命令/参数/工作目录表单、任务列表（停止全部/单项停止与重试）、选中任务联动实时日志（按帧合批写入）、结果区（状态/退出码/耗时/输出行数）、级别过滤/搜索/跟随/复制/导出，关闭窗口时停止未结束任务并等待退出（最多 2 秒）。
+- 新增 Showcase「脚本控制台」页（第 14 个组件库页面）：5 个演示任务（运行中/失败/成功/已取消/等待中）与 LogView 联动，演示切换任务日志、过滤、搜索、暂停与缓冲上限丢弃提示；新增 `console-light.png` / `console-dark.png` / `console-states-light.png` 预览截图与 `console-console-light.png` 示例截图，截图画廊更新为 65 张。
+- 新增 `docs/PERF.md`：M0 性能基线（空白窗冷启动/内存、H1/H2 原型实测）、PRD §4.5 阈值回填、M1 正式基准回归基线、M2-5 控制台示例冷启动/空闲/长任务/10 万行突发实测与优化前后对比（示例层日志合批 + `LogView` 渲染去重）；`README.md` 文档导航新增入口。
 - 文档整理：PRD、实施计划与竞品分析三份项目文档由仓库根目录迁入 `docs/product/`（`git mv`），根目录只保留 README / LICENSE / CHANGELOG / CONTRIBUTING / NOTICE 五项标准开源文档；`README.md` 文档导航与文档结构树、`CONTRIBUTING.md` 文档分工、跨文档引用同步更新；`COMPETITIVE-ANALYSIS.md` 纳入仓库管理并按本地 tag 现状修正「最新版本」与 90 天行动第 2 条；待办「协作约定」勾选已生效的本地提交约定。
 - 新增 `docs/product/PRD-脚本控制台基础能力.md`（v1.0 定稿：脚本控制台基础能力 PRD，Q1–Q10 已按建议默认值确认）与 `docs/product/实施计划-脚本控制台基础能力-M0-M2.md`（M0 基线与原型 → M1 MVP → M2 V1 的任务拆解、估时、退出闸门与进度勾选清单）；本文件待办事项仅新增脚本控制台能力的里程碑摘要并链接到计划文档。
 - 新增 API 参考文档 [docs/API.md](docs/API.md)：覆盖接入约定、主题包、工具函数、全部组件配置与方法、枚举类型及典型用法示例。
@@ -56,6 +58,9 @@
 
 #### Changed
 
+- 脚本控制台示例层日志改为按帧合批追加（`AppendLines`，100ms 合批），`LogView` 内部刷新去重（`afterChange` 单次 `sync`、丢弃提示条按需刷新、行文本去除重复刷新）；10 万行突发峰值工作集由 30s 627MB 且持续增长降至 359MB 平台，长任务 90s 平台约 416MB；不改变公开 API 与视觉。
+- 文档同步：`README.md` 组件数更新为 72、截图数 65、结构树补充 `TaskRunner` / `TaskPanel` 与 `examples/console` 完整流程；`docs/API.md` 补 `TaskRunner` / `TaskPanel` API；`docs/COMPONENTS.md` 新增 `TaskPanel`；`docs/GUIDE.md` 新增「任务运行与任务面板」；`CONTRIBUTING.md` 测试清单补齐 `TaskRunner` / `TaskPanel` / Showcase 控制台测试；清理 `CHANGELOG.md` 历史版本中重复的 `LogView` / `examples/console` / `PERF` / 截图条目。
+- 修复 `internal/fyneui/taskrunner_test.go` 初始化重置全局主题导致同包后续字体度量测试（`TestInputTextAndClear`、`TestWrapLinesKeepsEnglishWordsTogether`）偶发失败的问题，初始化时保持与 `TestMain` 一致的 Reims 主题。
 - README 精简为落地页（1115 行 → 216 行）：保留文档导航、4 张截图精选、特性、环境要求、引入模块与最小示例、组件分类概览、项目结构、与 Ant Design 的差异、Roadmap 与许可；原使用片段、截图清单、组件总表、主题字体与测试维护内容分别迁入上述文档与 `CONTRIBUTING.md`。
 - `CONTRIBUTING.md` 新增「运行 Showcase 与生成截图」「测试与自检」两节（含完整测试清单），目录与改动约定补充文档分工和各文档的同步要求。
 - 待办事项移除已完成的「补齐 README 测试清单」一项。
@@ -77,10 +82,6 @@
 
 #### Added
 
-- 新增 `LogView` 日志视图组件（根包门面 `NewLogView` / `LogViewConfig` / `LogLine` / `LogLevel` / `LogSource` 与 `LogDebug` / `LogInfo` / `LogWarn` / `LogError` / `LogStdout` / `LogStderr` / `LogRowHeight`）：固定行高 24px 虚拟滚动、默认 10 万行环形缓冲与丢弃提示条、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、空态与零命中态、rune 安全截断省略、`Lines` / `FilteredLines` / `Export`。
-- 新增 `examples/console` 脚本控制台示例（`go run ./examples/console`）：真实子进程 stdout / stderr 按约 25ms 合帧写入 `LogView`，支持级别过滤、搜索、跟随、复制与导出。
-- 新增 `docs/PERF.md`：M0 性能基线（空白窗冷启动/内存、H1/H2 原型实测）、PRD §4.5 阈值回填、M1 正式基准回归基线与 GO/NO-GO 结论；`README.md` 文档导航新增入口。
-- 新增 `docs/screenshots/console-console-light.png` 并更新截图画廊索引（62 张）。
 - 新增回归测试 `TestTreeHoverUpdatesInPlace`。
 
 ### [0.3.16] - 2026-12-31
@@ -138,10 +139,6 @@
 
 #### Added
 
-- 新增 `LogView` 日志视图组件（根包门面 `NewLogView` / `LogViewConfig` / `LogLine` / `LogLevel` / `LogSource` 与 `LogDebug` / `LogInfo` / `LogWarn` / `LogError` / `LogStdout` / `LogStderr` / `LogRowHeight`）：固定行高 24px 虚拟滚动、默认 10 万行环形缓冲与丢弃提示条、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、空态与零命中态、rune 安全截断省略、`Lines` / `FilteredLines` / `Export`。
-- 新增 `examples/console` 脚本控制台示例（`go run ./examples/console`）：真实子进程 stdout / stderr 按约 25ms 合帧写入 `LogView`，支持级别过滤、搜索、跟随、复制与导出。
-- 新增 `docs/PERF.md`：M0 性能基线（空白窗冷启动/内存、H1/H2 原型实测）、PRD §4.5 阈值回填、M1 正式基准回归基线与 GO/NO-GO 结论；`README.md` 文档导航新增入口。
-- 新增 `docs/screenshots/console-console-light.png` 并更新截图画廊索引（62 张）。
 - 新增输入框主题适配文件 `entry_theme.go` 与相关回归测试。
 
 ### [0.3.9] - 2026-12-31
@@ -154,10 +151,6 @@
 
 #### Added
 
-- 新增 `LogView` 日志视图组件（根包门面 `NewLogView` / `LogViewConfig` / `LogLine` / `LogLevel` / `LogSource` 与 `LogDebug` / `LogInfo` / `LogWarn` / `LogError` / `LogStdout` / `LogStderr` / `LogRowHeight`）：固定行高 24px 虚拟滚动、默认 10 万行环形缓冲与丢弃提示条、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、空态与零命中态、rune 安全截断省略、`Lines` / `FilteredLines` / `Export`。
-- 新增 `examples/console` 脚本控制台示例（`go run ./examples/console`）：真实子进程 stdout / stderr 按约 25ms 合帧写入 `LogView`，支持级别过滤、搜索、跟随、复制与导出。
-- 新增 `docs/PERF.md`：M0 性能基线（空白窗冷启动/内存、H1/H2 原型实测）、PRD §4.5 阈值回填、M1 正式基准回归基线与 GO/NO-GO 结论；`README.md` 文档导航新增入口。
-- 新增 `docs/screenshots/console-console-light.png` 并更新截图画廊索引（62 张）。
 - Text 组件支持在受限布局内自动换行。
 
 ### [0.3.7] - 2026-12-31
@@ -208,10 +201,6 @@
 
 #### Added
 
-- 新增 `LogView` 日志视图组件（根包门面 `NewLogView` / `LogViewConfig` / `LogLine` / `LogLevel` / `LogSource` 与 `LogDebug` / `LogInfo` / `LogWarn` / `LogError` / `LogStdout` / `LogStderr` / `LogRowHeight`）：固定行高 24px 虚拟滚动、默认 10 万行环形缓冲与丢弃提示条、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、空态与零命中态、rune 安全截断省略、`Lines` / `FilteredLines` / `Export`。
-- 新增 `examples/console` 脚本控制台示例（`go run ./examples/console`）：真实子进程 stdout / stderr 按约 25ms 合帧写入 `LogView`，支持级别过滤、搜索、跟随、复制与导出。
-- 新增 `docs/PERF.md`：M0 性能基线（空白窗冷启动/内存、H1/H2 原型实测）、PRD §4.5 阈值回填、M1 正式基准回归基线与 GO/NO-GO 结论；`README.md` 文档导航新增入口。
-- 新增 `docs/screenshots/console-console-light.png` 并更新截图画廊索引（62 张）。
 - 新增 ColorPicker、Calendar、Carousel、Image、Tour、Anchor、FloatButton 等组件，补齐 70 个组件的组件体系。
 
 ### [0.2.0] - 2026-12-31
@@ -224,9 +213,5 @@
 
 #### Added
 
-- 新增 `LogView` 日志视图组件（根包门面 `NewLogView` / `LogViewConfig` / `LogLine` / `LogLevel` / `LogSource` 与 `LogDebug` / `LogInfo` / `LogWarn` / `LogError` / `LogStdout` / `LogStderr` / `LogRowHeight`）：固定行高 24px 虚拟滚动、默认 10 万行环形缓冲与丢弃提示条、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、空态与零命中态、rune 安全截断省略、`Lines` / `FilteredLines` / `Export`。
-- 新增 `examples/console` 脚本控制台示例（`go run ./examples/console`）：真实子进程 stdout / stderr 按约 25ms 合帧写入 `LogView`，支持级别过滤、搜索、跟随、复制与导出。
-- 新增 `docs/PERF.md`：M0 性能基线（空白窗冷启动/内存、H1/H2 原型实测）、PRD §4.5 阈值回填、M1 正式基准回归基线与 GO/NO-GO 结论；`README.md` 文档导航新增入口。
-- 新增 `docs/screenshots/console-console-light.png` 并更新截图画廊索引（62 张）。
 - 初始版本：Reims 风格、Ant Design 式 Fyne 桌面组件库。
 - P0/P1 组件能力升级、Showcase 演示程序、61 张 1280×800 预览截图与发布配置。

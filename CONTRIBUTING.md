@@ -17,14 +17,14 @@
 | 编译全部包 | `go build ./...` |
 | 静态检查 | `go vet ./...` |
 | 运行全部测试（Linux 无头环境加 `xvfb-run -a`） | `go test ./... -count=1` |
-| 只跑根部门面、主题与示例测试 | `go test . ./theme ./examples/basic -count=1` |
+| 只跑根部门面、主题与示例测试 | `go test . ./theme ./examples/basic ./examples/console -count=1` |
 | 运行最小示例 | `go run ./examples/basic` |
 | 启动 Showcase | `go run ./cmd/showcase` |
 | 重新生成预览截图 | `go run ./cmd/preview -out docs/screenshots`（单张加 `-only <名称>`） |
 
 首次 `go test` 需要编译并链接 Fyne 的 CGO 依赖，Windows 上可能要数分钟，之后命中构建缓存。
 
-`examples/basic` 支持 `EXAMPLE_SCREENSHOT=<绝对路径> go test ./examples/basic`，把无窗口渲染结果另存为 PNG，便于检查布局。
+`examples/basic` 支持 `EXAMPLE_SCREENSHOT=<绝对路径> go test ./examples/basic`，把无窗口渲染结果另存为 PNG，便于检查布局；`examples/console` 同样支持 `EXAMPLE_SCREENSHOT=<绝对路径> go test ./examples/console -run '^TestConsoleRenders$' -count=1` 另存控制台示例截图。
 
 ## 运行 Showcase 与生成截图
 
@@ -32,7 +32,7 @@
 # 启动真实窗口演示（1280×800）
 go run ./cmd/showcase
 
-# 离屏渲染 61 张截图到 docs/screenshots/（可加 -out 指定目录）
+# 离屏渲染 65 张截图到 docs/screenshots/（可加 -out 指定目录）
 go run ./cmd/preview -out docs/screenshots
 
 # 只重生成某一张
@@ -63,6 +63,8 @@ go test ./... -count=1
 - `logbuf_test.go`：日志环形缓冲上限与丢弃计数、级别过滤、大小写不敏感搜索、零命中、过滤下丢旧后可见索引、rune 安全截断（1024 rune + `…`）、`SetLines`/`Clear` 重置、纯文本导出。
 - `logview_test.go` / `logview_pixel_test.go`：LogView 空态/零命中/丢弃提示条布局、行高 24px 与时间/级别/消息三列坐标、超宽截断省略、级别与令牌配色、点击回调、跟随/上翻暂停/回到最新/手动滚回恢复、`SetLines` 切换、过滤导出，以及深浅色切换像素与令牌一致性。
 - `logview_bench_test.go`：`BenchmarkLogViewAppendBatch5000` / `BenchmarkLogViewStream2000` / `BenchmarkLogViewFilterSearch100k` / `BenchmarkLogViewMemoryCurve`，数字记录在 `docs/PERF.md`。
+- `taskrunner_test.go`：辅助子进程覆盖成功/非零退出/启动失败/混合 stdout+stderr/2 MB 超长行/停止与宽限强杀/进程树清理/并发上限/重试/状态回调投递。
+- `taskpanel_test.go`：任务行高 56、状态徽标与语义色、名称/命令、开始时间与耗时、停止/重试操作与默认回调、选中高亮、空态、每秒耗时刷新，以及窄面板（360px）隐藏时间列、文本截断与按钮右对齐布局回归。
 - 以下组件测试均位于 `internal/fyneui/`：
 - 布局与像素回归：`entry_align_test.go`（单行输入框/搜索框文字垂直居中）、`table_tag_test.go`（表格 Tag 单元格文字居中）、`tabpill_test.go`（胶囊页签与下划线页签文字/指示条居中）、`progress_gap_test.go`（进度条与百分比文字间距）、`tree_hover_test.go`（Tree 悬停原地更新）、`wrap_text_test.go`（受限宽度自动换行、英文单词不断词、宽度变化后重排）。
 - 交互回归：`interaction_test.go`（Input/SearchBox/InputNumber 聚焦蓝框跟踪画布焦点、Input 清除按钮可见且可点、InputNumber 步进按钮画布点击、Select 弹层关闭后重新打开、Modal 内 Select 可展开、DatePicker 外部关闭后重新打开）。
@@ -77,7 +79,7 @@ go test ./... -count=1
 - `p1_test.go`：第二批能力测试——Select/AutoComplete 键盘导航与过滤后弹层高度自适应、RangePicker 关闭时清理未提交草稿、FormList 增删行外层重排、Table 列筛选与汇总行、树形表格/列宽拖拽/单元格编辑、Tree 半选/父节点回写/严格模式/搜索/懒加载、Upload 异步队列并发/取消/重试/Accept 与拖放。
 - `p2_components_test.go`：第三批组件测试——Rate 半星点击/清除/悬停预览/禁用/整星取整、Mentions `@` 触发/过滤/回车插入/Esc 关闭/选项更新/禁用、Transfer 勾选移动/行点击/禁用项/搜索全选/`SetTargetKeys`/`SetDataSource`/按钮禁用态、QRCode 矩阵生成/尺寸/级别/空内容、Watermark tile 生成与内容撑满、Input 文本与占位符实际绘制回归。
 - `p3_components_test.go`：第四批组件测试——FloatButton 圆形/胶囊/角标/禁用、Anchor 点击切换与 `SetItems` 回退、ColorPicker 十六进制解析/预设点击/应用/清除/禁用、Calendar 日期点击/禁用日/翻月/今天、Carousel 切换/回绕/指示点/SetItems/隐藏控件、Image 占位/资源/文件/已解码图像/全屏预览/自定义点击、Tour 打开/上一步/下一步/完成/关闭/无目标居中。
-- `internal/showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、切换页面后滚动位置归零。
+- `internal/showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、脚本控制台页的 5 种任务状态/选中联动日志/过滤搜索/上拉暂停与缓冲上限丢弃提示（`TestConsoleDemos`），以及切换页面后滚动位置归零。
 
 首次 `go test` 需要链接 Fyne 的 CGO 依赖，耗时可能数分钟；后续会命中构建缓存。
 

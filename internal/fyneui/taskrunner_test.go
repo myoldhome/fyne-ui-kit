@@ -13,6 +13,8 @@ import (
 	"unicode/utf8"
 
 	"fyne.io/fyne/v2/test"
+
+	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
 // TestTaskRunnerHelperProcess 是任务运行器测试用的真实子进程入口（通过环境变量选择行为）。
@@ -74,7 +76,8 @@ func TestTaskRunnerHelperProcess(t *testing.T) {
 
 func initTaskTestApp() {
 	app := test.NewApp()
-	_ = app
+	// 与 TestMain 保持一致，避免重置全局主题导致后续依赖 Reims 字体度量的测试失败。
+	app.Settings().SetTheme(uikit.New())
 }
 
 func helperConfig(mode string) TaskConfig {

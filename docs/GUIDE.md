@@ -21,6 +21,7 @@
 - [上传](#上传)
 - [媒体与引导](#媒体与引导)
 - [日志视图](#日志视图)
+- [任务运行与任务面板](#任务运行与任务面板)
 
 ## 浮层与反馈
 
@@ -564,7 +565,7 @@ tour.Open()
 
 ## 日志视图
 
-LogView 用于实时展示子进程或任务输出：固定行高虚拟滚动、环形缓冲上限、级别过滤、搜索与自动跟随。完整可运行示例见 [`examples/console`](../examples/console/main.go)（脚本控制台：真实子进程输出按约 25ms 合帧写入日志视图，支持过滤、搜索、跟随、复制与导出）。
+LogView 用于实时展示子进程或任务输出：固定行高虚拟滚动、环形缓冲上限、级别过滤、搜索与自动跟随。完整可运行示例见 [`examples/console`](../examples/console/main.go)（脚本控制台：`TaskRunner` 启动子进程并管理任务状态，任务列表选中后联动日志视图，支持脚本预设、停止/重试、过滤、搜索、跟随、复制与导出）。
 
 ### 基础用法与过滤搜索
 
@@ -626,3 +627,70 @@ go func() {
 	}
 }()
 ```
+
+## 任务运行与任务面板
+
+`TaskRunner` 负责启动外部命令、收集 stdout/stderr、维护任务状态与取消/重试；`TaskPanel` 负责展示任务列表并触发选中、停止与重试。两者与 `LogView` 组合，就是 `examples/console` 的完整控制台骨架。
+
+### 创建运行器并提交任务
+
+```go
+var (
+	runner  *fyneui.TaskRunner
+	logView = fyneui.NewLogView(fyneui.LogViewConfig{MaxLines: 100000})
+	panel   *fyneui.TaskPanel
+)
+
+runner = fyneui.NewTaskRunner(fyneui.TaskRunnerConfig{
+	MaxConcurrent: 4,          // 超出并发上限的任务保持「等待中」，空出槽位后自动开始
+	MaxLines:      100000,     // 每个任务独立的环形日志缓冲上限
+	OnStateChange: func(task *fyneui.Task) {
+		panel.SetTasks(runner.Tasks())
+		panel.RefreshTask(task)
+	},
+	OnLine: func(task *fyneui.Task, line fyneui.LogLine) {
+		// 回调已经由 TaskRunner 经 fyne.Do 投递到 UI 线程；
+		// 高频输出建议像 examples/console 一样暂存后按帧调用 AppendLines。
+		if panel.Selected() == task {
+			logView.AppendLines([]fyneui.LogLine{line})
+		}
+	},
+	OnExit: func(task *fyneui.Task) {
+		panel.RefreshTask(task)
+	},
+})
+
+panel = fyneui.NewTaskPanel(fyneui.TaskPanelConfig{
+	OnSelect: func(task *fyneui.Task) {
+		if task == nil {
+			logView.Clear()
+			return
+		}
+		logView.SetLines(task.Lines())
+	},
+	OnRetry: func(task *fyneui.Task) {
+		next := task.Retry()
+		panel.SetTasks(runner.Tasks())
+		panel.Select(next)
+	},
+})
+
+task := runner.Run(fyneui.TaskConfig{
+	Name:    "运行测试",
+	Command: "go",
+	Args:    []string{"test", "./..."},
+})
+panel.SetTasks(runner.Tasks())
+panel.Select(task)
+```
+
+### 状态、停止与重试
+
+- 状态流转：`TaskPending`（等待中）→ `TaskRunning`（运行中）→ `TaskSucceeded` / `TaskFailed` / `TaskCanceled`；`TaskStatus.IsTerminal()` 判断是否结束，`Task.Done()` 可等待结束。
+- 结果读取：`ExitCode()`、`ErrorMessage()`、`LineCount()`、`Dropped()`、`Lines()`、`Duration()`、`ForceKilled()`。
+- 停止：`task.Stop()` 立即把运行中任务标记为已取消并发出取消信号；300ms 宽限内未退出则强制结束整个进程树（Windows 使用 `taskkill /T /F`，其他平台使用进程组 `SIGKILL`），`ForceKilled()` 为 true。`runner.StopAll()` 停止全部未结束任务；关闭窗口前可调用并等待 `Done()`。
+- 重试：`task.Retry()` 使用相同配置提交一个**新任务**并返回新句柄（原任务保留在列表中）；`TaskPanel` 未提供 `OnRetry` 时默认直接调用它，示例层通常接管以刷新列表并选中新任务。
+- 任务面板：每行显示状态徽标、名称/命令、开始时间与耗时（运行中每秒刷新），运行中/等待中显示「停止」，失败/已取消显示「重试」，选中行使用 `AccentSoft` 高亮；面板宽度小于 420px 时自动隐藏时间列并截断文本。`SetTasks` 替换列表、`RefreshTask` 刷新单行、`Select` 触发 `OnSelect`。
+- 回调线程：所有回调经 `fyne.Do` 投递到 UI 线程，可在回调里安全操作 `TaskPanel` / `LogView`；`OnLine` 每批（33ms）逐行回调，接入 `LogView` 时请按帧合批写入以降低重绘压力。
+
+完整实现（脚本预设、参数解析、结果区、关闭窗口清理）见 [`examples/console`](../examples/console/main.go)；API 字段与签名见 [docs/API.md](API.md#taskrunner-后台任务运行器) 与 [docs/API.md](API.md#taskpanel-任务面板)。

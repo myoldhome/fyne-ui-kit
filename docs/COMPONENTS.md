@@ -1,10 +1,10 @@
 # 组件总表
 
-本页是 71 个组件与入口的速查索引：分类、构造入口与能力要点。逐个配置字段与方法签名以 [API 参考](API.md) 为准；场景化组合示例见 [使用指南](GUIDE.md)。
+本页是 72 个组件与入口的速查索引：分类、构造入口与能力要点。逐个配置字段与方法签名以 [API 参考](API.md) 为准；场景化组合示例见 [使用指南](GUIDE.md)。
 
 > 返回 [README](../README.md) · 主题与字体见 [主题与字体](THEME.md) · 预览见 [截图画廊](screenshots/README.md)
 
-## 组件一览（71 个）
+## 组件一览（72 个）
 
 | 分类 | 组件 | 构造 / 入口 | 说明 |
 | --- | --- | --- | --- |
@@ -50,6 +50,7 @@
 | 数据显示 | Table 表格 | `NewTable(TableConfig)` | 固定表头、虚拟滚动、列排序（数值/百分比按数值比较，`Column.Sorter` 可自定义）/多选、Tag 单元格、空态；列宽拖拽（`Resizable`/`Width`/`MinWidth`）、列筛选弹层（`Filterable`/`OpenColumnFilter`）、汇总行（`Summary`）、树形数据（`TreeChildrenKey`/`ExpandedKeys`/`DefaultExpandAll`）、单元格编辑（`Editable`/`OpenCellEditor`/`CommitEdit`/`CancelEdit`） |
 | 数据显示 | Avatar 头像 | `NewAvatar(AvatarConfig)` | 首字圆形头像或 `Square` 方形成员瓦片，支持自定义尺寸与配色 |
 | 数据显示 | LogView 日志视图 | `NewLogView(LogViewConfig)` | 实时日志：固定行高 24px 虚拟滚动、环形缓冲上限（默认 10 万行，Dropped() 计数）、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、丢弃提示条、超宽截断省略；Append/AppendLines/SetLines/Clear/SetLevelFilter/SetSearch/SetFollow/Lines/FilteredLines/Export/Dropped |
+| 数据显示 | TaskPanel 任务面板 | `NewTaskPanel(TaskPanelConfig)` | 后台任务列表：56px 行、状态徽标、名称/命令、开始时间与耗时（运行中每秒刷新）、停止/重试、选中高亮、空态、窄面板隐藏时间列；`SetTasks`/`RefreshTask`/`Tasks`/`Selected`/`Select`；配合 `TaskRunner`（`NewTaskRunner`）提供并发调度、日志缓冲、取消/进程树强杀与重试 |
 | 数据显示 | Empty 空状态 | `NewEmpty(EmptyConfig)` | lucide inbox 图标 + 主文案 + 说明 |
 | 数据显示 | Progress 进度条 | `NewProgress(ProgressConfig)` | 线性进度、语义状态色、百分比文字 |
 | 数据显示 | CircleProgress 环形进度 | `NewCircleProgress(CircleProgressConfig)` | 抗锯齿环形（Raster 逐像素），百分比/自定义文字、语义状态色、`SetValue` |
@@ -87,6 +88,7 @@
 - 第二批增强 API：Table 的 `SetFilter`/`ClearFilter`/`ClearFilters`/`ActiveFilters`/`OpenColumnFilter`/`CloseColumnFilter`、`Expand`/`Collapse`/`ToggleExpanded`/`ExpandAll`/`CollapseAll`/`SetExpandedKeys`/`ExpandedKeys`、`OpenCellEditor`/`CommitEdit`/`CancelEdit`；Tree 的 `SetSearch`/`SearchKeyword`/`ClearSearch`/`VisibleRowCount`/`SetNodes`；Upload 的 `Cancel`/`Retry`/`HandleDrop`/`AttachDrop`；Select 与 AutoComplete 支持方向键/回车/Esc 键盘操作，FormList 增删行自动重排外层容器。
 - 第三批新增组件 API：Rate（`Value`/`SetValue`/`Clear`/`SetDisabled`）、Mentions（`Text`/`Value`/`SetText`/`SetValue`/`SetOptions`/`SetDisabled`/`Open`/`Close`/`PopupOpen`）、Transfer（`TargetKeys`/`SetTargetKeys`/`SetDataSource`/`CheckKeys`/`MoveRight`/`MoveLeft`/`OnChanged`）、Watermark（`Text`/`SetText`/`SetContent`/`SetOpacity`）、QRCode（`Text`/`SetText`/`SetLevel`/`SetSize`）。
 - 第四批新增组件 API：ColorPicker（`Value`/`SetValue`/`SetDisabled`/`Open`/`Close`/`PopupOpen`/`OnChanged`）、Calendar（`Value`/`SetValue`/`Month`/`SetMonth`/`PrevMonth`/`NextMonth`/`GoToday`/`SetDisabledDate`/`OnChanged`）、Carousel（`CurrentIndex`/`Len`/`SetIndex`/`Next`/`Prev`/`SetItems`/`SetAutoplay`/`StopAutoplay`）、Anchor（`Active`/`SetActive`/`SetItems`/`OnSelect`/`OnChange`）、Image（`SetResource`/`SetFile`/`SetImage`/`SetSize`/`SetFit`/`SetAlt`/`OpenPreview`/`ClosePreview`/`PreviewOpen`）、FloatButton（`SetIcon`/`SetText`/`SetBadge`/`SetDisabled`）、Tour（`Open`/`Close`/`Next`/`Prev`/`Current`/`Len`/`PopupOpen`/`SetSteps`/`OnChange`/`OnFinish`/`OnClose`）。
+- 脚本控制台能力 API：LogView（`Append`/`AppendLines`/`SetLines`/`Clear`/`SetLevelFilter`/`SetSearch`/`SetFollow`/`Lines`/`FilteredLines`/`Dropped`/`Export`）、TaskRunner（`NewTaskRunner`/`Run`/`Tasks`/`MaxConcurrent`/`StopAll`；Task：`Stop`/`Retry`/`Done`/`Lines`/`LineCount`/`Dropped`/`ExitCode`/`ErrorMessage`/`ForceKilled`）、TaskPanel（`NewTaskPanel`/`SetTasks`/`RefreshTask`/`Tasks`/`Selected`/`Select`）。
 - 需要回调或交互的组件实现 `fyne.Tappable` / `desktop.Hoverable` / `desktop.Keyable` / `fyne.Draggable`。
 - 颜色不直接使用 `color.NRGBA` 字面量，统一取 `theme.Token` 或 `theme/paletteCurrent`；图标通过 `IconResource(name, color)` 动态取当前主题色。
 - 浮层宿主 `OverlayHost` 额外提供 `ModalCount()` / `CloseModals()` / `NotificationCount()` / `CloseNotifications()` / `DrawerCount()` / `CloseDrawers()` / `PopoverCount()` / `ClosePopovers()`，便于测试与路由切换时统一收起。

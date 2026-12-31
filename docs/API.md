@@ -1,6 +1,6 @@
 # Fyne UI Kit API 参考
 
-本文档是 `github.com/myoldhome/fyne-ui-kit` 的组件与主题 API 参考（根包 `fyneui.go` 为公开门面，组件实现位于 `internal/fyneui/`），按源码导出声明整理，覆盖通用组件、数据录入、数据显示、反馈与浮层、导航五类组件，以及主题子包、工具函数、枚举与公共类型。
+本文档是 `github.com/myoldhome/fyne-ui-kit` 的组件与主题 API 参考（根包 `fyneui.go` 为公开门面，组件实现位于 `internal/fyneui/`），按源码导出声明整理，覆盖通用组件、数据录入、数据显示（含脚本控制台的 LogView / TaskRunner / TaskPanel）、反馈与浮层、导航五类组件，以及主题子包、工具函数、枚举与公共类型。
 
 - 模块路径：`github.com/myoldhome/fyne-ui-kit`
 - 根包：`fyneui`（`import "github.com/myoldhome/fyne-ui-kit"`）
@@ -1636,6 +1636,135 @@ logView.SetSearch("retry")
 ```
 
 完整接入见 `examples/console`。
+
+### TaskRunner 后台任务运行器
+
+TaskRunner 是普通 Go 类型（非 widget），在后台启动外部命令、收集 stdout / stderr 到每个任务独立的环形缓冲，并通过状态机管理并发、取消与重试。状态流转：`TaskPending → TaskRunning → TaskSucceeded / TaskFailed / TaskCanceled`；所有 `OnStateChange` / `OnLine` / `OnExit` 回调统一经 `fyne.Do` 投递到 UI 线程（无 Fyne App 的测试环境直接调用）。stdout 行记为 `LogInfo` + `LogStdout`，stderr 行记为 `LogWarn` + `LogStderr`；单行读取缓冲上限 1 MB，日志按 33ms 合帧写入任务缓冲后再触发 `OnLine`。
+
+**构造**
+
+- `NewTaskRunner(cfg TaskRunnerConfig) *TaskRunner` — 创建任务运行器；`MaxConcurrent <= 0` 时取 4，`MaxLines <= 0` 时取 100,000。
+
+**TaskRunnerConfig**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `MaxConcurrent` | `int` | 最大并发任务数，默认 4；超出上限的任务保持等待中，空出槽位后按提交顺序启动 |
+| `MaxLines` | `int` | 每个任务的日志缓冲上限，默认 100,000（`DefaultLogMaxLines`） |
+| `OnStateChange` | `func(task *Task)` | 任务状态变化回调（经 `fyne.Do` 投递） |
+| `OnLine` | `func(task *Task, line LogLine)` | 每个输出行回调（经 `fyne.Do` 投递；高频输出建议在调用方合批后再写 `LogView`） |
+| `OnExit` | `func(task *Task)` | 任务结束回调（状态变更后触发，经 `fyne.Do` 投递） |
+
+**TaskConfig**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `Name` | `string` | 展示名；为空时取命令的文件名 |
+| `Command` | `string` | 可执行文件名或路径 |
+| `Args` | `[]string` | 命令行参数 |
+| `Dir` | `string` | 工作目录；为空时继承当前进程目录 |
+| `Env` | `[]string` | 追加到当前环境之后的环境变量，格式 `"KEY=VALUE"` |
+
+**TaskStatus**
+
+| 取值 | `String()` | 说明 |
+| --- | --- | --- |
+| `TaskPending` | 等待中 | 已提交、等待并发槽位 |
+| `TaskRunning` | 运行中 | 子进程已启动 |
+| `TaskSucceeded` | 成功 | 退出码为 0 |
+| `TaskFailed` | 失败 | 非 0 退出码或启动失败（`ExitCode() == -1` 且 `ErrorMessage()` 给出原因） |
+| `TaskCanceled` | 已取消 | 被 `Stop()` / `StopAll()` 取消；`ForceKilled()` 标记是否超过宽限被强杀 |
+
+**TaskRunner 方法**
+
+- `MaxConcurrent() int` — 返回最大并发数。
+- `Tasks() []*Task` — 返回已提交任务列表副本（按提交顺序）。
+- `Run(cfg TaskConfig) *Task` — 提交一个任务并返回任务句柄；超过并发上限时先进入等待状态。
+- `StopAll()` — 取消所有未结束任务（等待中直接取消，运行中走宽限 + 强杀）。
+
+**Task 方法**
+
+| 方法 | 说明 |
+| --- | --- |
+| `ID() int` | 任务编号（从 1 递增） |
+| `Config() TaskConfig` | 任务配置副本 |
+| `Status() TaskStatus` | 当前状态；`TaskStatus.IsTerminal()` 判断是否终态 |
+| `StartedAt() time.Time` / `EndedAt() time.Time` / `Duration() time.Duration` | 起止时间与耗时（运行中为已运行时长，等待中为 0） |
+| `ExitCode() int` | 退出码；启动失败或未结束时为 -1 |
+| `ErrorMessage() string` | 失败原因（启动失败或非零退出错误文本） |
+| `LineCount() int` / `Dropped() int` / `Lines() []LogLine` | 累计接收行数、因上限丢弃的最旧行数、日志缓冲副本 |
+| `ForceKilled() bool` | 是否因取消宽限（300ms）超时被强制结束进程树 |
+| `Done() <-chan struct{}` | 任务进入终态并完成回调投递前关闭的结束信号 |
+| `Stop()` | 请求取消：等待中立即变为已取消；运行中立即标记已取消，300ms 后仍未退出则强杀进程树（Windows `taskkill /T /F`，其他平台进程组 `SIGKILL`） |
+| `Retry() *Task` | 使用相同配置重新提交一个新任务并返回其句柄 |
+
+**示例**
+
+```go
+runner := fyneui.NewTaskRunner(fyneui.TaskRunnerConfig{
+	MaxConcurrent: 4,
+	OnStateChange: func(task *fyneui.Task) { /* 刷新任务面板/结果区 */ },
+	OnLine:        func(task *fyneui.Task, line fyneui.LogLine) { /* 合批写入 LogView */ },
+	OnExit:        func(task *fyneui.Task) { /* 刷新结果区 */ },
+})
+task := runner.Run(fyneui.TaskConfig{
+	Name: "构建", Command: "go", Args: []string{"test", "./..."}, Dir: ".",
+})
+// 需要停止：task.Stop()；需要重试：next := task.Retry()
+// 等待结束：<-task.Done()
+```
+
+### TaskPanel 任务面板
+
+TaskPanel 展示后台任务列表（每行 56px）：状态徽标、名称/命令、开始时间、耗时（运行中每秒刷新）、停止/重试操作与选中高亮（`AccentSoft`）；无任务时显示空态。窄面板（宽度 < 420px）自动隐藏开始时间与耗时列并按像素截断名称/命令，避免挤压按钮。
+
+**构造**
+
+- `NewTaskPanel(cfg TaskPanelConfig) *TaskPanel` — 创建任务面板；`EmptyText` 为空时取「暂无任务」。
+
+**TaskPanelConfig**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `EmptyText` | `string` | 无任务时的空态主文案，默认「暂无任务」 |
+| `OnSelect` | `func(task *Task)` | 选中任务（或清除选中传 nil）回调 |
+| `OnStop` | `func(task *Task)` | 点击停止按钮回调；为空时默认调用 `task.Stop()` |
+| `OnRetry` | `func(task *Task)` | 点击重试按钮回调；为空时默认调用 `task.Retry()` |
+
+**方法**
+
+- `SetTasks(tasks []*Task)` — 替换任务列表并重建行（保留仍存在的选中项）。
+- `RefreshTask(task *Task)` — 刷新单个任务行的状态、耗时与操作按钮。
+- `Tasks() []*Task` — 返回当前任务列表副本。
+- `Selected() *Task` — 返回当前选中任务（未选中为 nil）。
+- `Select(task *Task)` — 以编程方式选中任务并触发 `OnSelect`；传 nil 清除选中。
+
+**示例**
+
+```go
+logView := fyneui.NewLogView(fyneui.LogViewConfig{MaxLines: 100000})
+runner := fyneui.NewTaskRunner(fyneui.TaskRunnerConfig{})
+var panel *fyneui.TaskPanel
+panel = fyneui.NewTaskPanel(fyneui.TaskPanelConfig{
+	OnSelect: func(task *fyneui.Task) {
+		if task == nil {
+			logView.Clear()
+			return
+		}
+		logView.SetLines(task.Lines())
+	},
+	OnRetry: func(task *fyneui.Task) {
+		next := task.Retry()
+		panel.SetTasks(runner.Tasks())
+		panel.Select(next)
+	},
+})
+task := runner.Run(fyneui.TaskConfig{Name: "构建", Command: "go", Args: []string{"build", "./..."}})
+panel.SetTasks(runner.Tasks())
+panel.Select(task)
+```
+
+完整接入（脚本预设、停止全部、合批日志、结果区与关闭窗口清理）见 `examples/console`。
 ### Empty 空状态
 
 Empty 是空状态占位（对应 Ant Design Empty）。

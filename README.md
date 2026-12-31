@@ -14,11 +14,11 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [使用指南](docs/GUIDE.md) | 按场景归并的代码片段：浮层与反馈、表单与基础控件、数据展示、选择器、日期与时间、表格与树、上传、媒体与引导 |
+| [使用指南](docs/GUIDE.md) | 按场景归并的代码片段：浮层与反馈、表单与基础控件、数据展示、选择器、日期与时间、表格与树、上传、媒体与引导、日志视图、任务运行与任务面板 |
 | [API 参考](docs/API.md) | 每个组件的配置字段、方法签名、枚举与公共类型 |
-| [组件总表](docs/COMPONENTS.md) | 71 个组件的构造入口、能力要点与 API 约定 |
+| [组件总表](docs/COMPONENTS.md) | 72 个组件的构造入口、能力要点与 API 约定 |
 | [截图画廊](docs/screenshots/README.md) | 65 张 1280×800 预览截图，按项目工作台与组件库页面分组 |
-| [性能基线与阈值](docs/PERF.md) | 脚本控制台能力的实测基线、验收阈值（PRD §4.5 回填）、H1/H2 结论与回归基线 |
+| [性能基线与阈值](docs/PERF.md) | 脚本控制台能力的实测基线、验收阈值（PRD §4.5 回填）、H1/H2 结论、M2-5 优化记录与回归基线 |
 | [主题与字体](docs/THEME.md) | 明暗主题切换、令牌摘要与内嵌 Noto Sans SC 说明 |
 | [开发与自检](CONTRIBUTING.md) | 环境、常用命令、Showcase 与截图生成、测试清单、提交与版本约定 |
 | [更新日志与待办](CHANGELOG.md) | 版本变更记录与 Roadmap 待办 |
@@ -45,11 +45,12 @@
 
 ![开关与表单](docs/screenshots/form-light.png)
 
-全部 61 张截图与分组说明见 [截图画廊](docs/screenshots/README.md)。
+全部 65 张截图与分组说明见 [截图画廊](docs/screenshots/README.md)。
 
 ## 特性
 
 - **Reims 令牌单一来源**：所有颜色、间距、圆角、字号集中在 `theme/tokens.go`，组件与示例一律从 `theme.Token` 取色，无散落 hex。
+- **脚本控制台基础能力**：`LogView`（固定行高虚拟滚动、10 万行环形缓冲、级别过滤/搜索/跟随、导出）与 `TaskRunner` / `TaskPanel`（并发任务、stdout/stderr 流式收集、停止与进程树清理、重试、状态面板），配完整示例 `examples/console` 与性能记录 `docs/PERF.md`。
 - **浅/深两套主题**：`theme.New()` 跟随系统；`theme.Light()` / `theme.Dark()` / `theme.Forced(variant)` 强制指定变体，运行时可即时切换。
 - **自绘关键控件**：Button、IconButton、Input、SearchBox、Segmented、InputNumber、Select（多选/搜索/键盘导航/弹层高度自适应）、AutoComplete（键盘导航/高度自适应）、Cascader、TreeSelect、DatePicker（日期/月份/年份/范围）、RangePicker、TimePicker、ColorPicker、Calendar、Carousel、Anchor、Image、FloatButton、Tour、Mentions、Transfer、Rate、Watermark、QRCode、Switch、Slider、Tag、Badge（含 Soft 胶囊）、Avatar、Card、Alert、Table（列宽拖拽/列筛选/汇总行/树形数据/单元格编辑）、Tabs、Menu、Breadcrumb、Steps、Collapse、Pagination、Descriptions、Statistic、CircleProgress、Skeleton、Tooltip、Tree（半选/父节点回写/严格模式/搜索/懒加载）、Upload（异步队列/并发/取消/重试/拖放）、List、Timeline、Result、Form（纵向/横向/内联）与 FormList 等按 Reims 密度自绘，不套用 Fyne 默认的大圆角与宽松内边距。
 - **lucide 线性 SVG 图标**：`Icon` / `IconButton` 支持 45 个 24×24 网格、1.75 描边的线性图标（按名 + 色缓存为 `fyne.StaticResource`），按钮、徽标、空态、弹窗关闭、日期/时间、上传、轻提示、通知、面包屑、分页、步骤条与表格操作列统一使用。
@@ -155,11 +156,11 @@ func main() {
 | 通用 | 7 | Button、IconButton、Icon、Typography、Divider、Tag、Badge |
 | 布局 | 2 | Space / Row / Col / Grid、Card |
 | 数据录入 | 24 | Input、Select、DatePicker、TimePicker、Tree、Upload、Form、FormList、Transfer、Rate |
-| 数据显示 | 16 | Table、List、LogView、Statistic、Descriptions、Timeline、Result、Image、Carousel、Watermark、QRCode |
+| 数据显示 | 17 | Table、List、LogView、TaskPanel、Statistic、Descriptions、Timeline、Result、Image、Carousel、Watermark、QRCode |
 | 反馈 | 11 | Alert、Modal、Drawer、Popover、Popconfirm、Confirm、Message、Notification、Tooltip、Spin、FloatButton |
 | 导航 | 9 | Tabs、Menu、Dropdown、Breadcrumb、Steps、Pagination、Collapse、Anchor、Tour |
 
-完整 71 个组件的构造入口与能力要点见 [组件总表](docs/COMPONENTS.md)。
+完整 72 个组件的构造入口与能力要点见 [组件总表](docs/COMPONENTS.md)。
 
 ## 项目结构
 
@@ -169,9 +170,9 @@ fyne-ui-kit/
 ├── fyneui_test.go            # 根包公开门面冒烟测试
 ├── examples/
 │   ├── basic/               # 最小可运行示例与无窗口渲染测试（go run ./examples/basic）
-│   └── console/             # 脚本控制台示例：LogView + 真实子进程流式输出（go run ./examples/console）
+│   └── console/             # 脚本控制台示例：TaskRunner + TaskPanel + LogView 完整流程（go run ./examples/console）
 ├── internal/
-│   ├── fyneui/               # 组件实现与单元测试（92 个 Go 文件）
+│   ├── fyneui/               # 组件实现与单元测试（104 个 Go 文件）
 │   └── showcase/             # Showcase 页面与演示逻辑（模块内部包，不对外暴露）
 ├── theme/                    # 主题子包：Reims 令牌、明暗主题、字体与图标资源
 ├── cmd/
@@ -180,7 +181,7 @@ fyne-ui-kit/
 ├── docs/
 │   ├── GUIDE.md              # 使用指南（按场景归并的代码片段）
 │   ├── API.md                # 组件与主题 API 参考
-│   ├── COMPONENTS.md         # 71 个组件总表与 API 约定
+│   ├── COMPONENTS.md         # 72 个组件总表与 API 约定
 │   ├── PERF.md               # 性能基线、验收阈值与回归基线
 │   ├── THEME.md              # 主题接入、令牌摘要与字体说明
 │   ├── screenshots/          # 65 张 1280×800 预览截图与索引 README
