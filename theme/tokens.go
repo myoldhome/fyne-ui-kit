@@ -38,6 +38,7 @@ const (
 	FS14 float32 = 14
 	FS15 float32 = 15
 	FS16 float32 = 16
+	FS18 float32 = 18
 	FS20 float32 = 20
 	FS24 float32 = 24
 )
@@ -105,6 +106,7 @@ type Token struct {
 	ErrorSoft    color.Color
 	ErrorBorder  color.Color
 	ErrorText    color.Color
+	ErrorSolid   color.Color // 实心危险底（对应 --danger-solid），搭配 AccentText 白字
 	NoticeSoft   color.Color
 	NoticeBorder color.Color
 	Idle         color.Color
@@ -148,14 +150,15 @@ func TokenLight() Token {
 
 		Success:      hex("#28cd41"),
 		SuccessSoft:  rgba(40, 205, 65, 0.13),
-		SuccessText:  hex("#188c2c"),
+		SuccessText:  hex("#147426"),
 		Warning:      hex("#ff9f0a"),
 		WarningSoft:  rgba(255, 159, 10, 0.14),
-		WarningText:  hex("#a86200"),
+		WarningText:  hex("#965600"),
 		Error:        hex("#ff3b30"),
 		ErrorSoft:    rgba(255, 59, 48, 0.10),
 		ErrorBorder:  rgba(255, 59, 48, 0.28),
 		ErrorText:    hex("#d70015"),
+		ErrorSolid:   hex("#d70015"),
 		NoticeSoft:   rgba(255, 159, 10, 0.10),
 		NoticeBorder: rgba(255, 159, 10, 0.28),
 		Idle:         hex("#aeaeb2"),
@@ -208,6 +211,7 @@ func TokenDark() Token {
 		ErrorSoft:    rgba(255, 69, 58, 0.15),
 		ErrorBorder:  rgba(255, 69, 58, 0.34),
 		ErrorText:    hex("#ff8b83"),
+		ErrorSolid:   hex("#d70015"),
 		NoticeSoft:   rgba(255, 214, 10, 0.10),
 		NoticeBorder: rgba(255, 214, 10, 0.28),
 		Idle:         hex("#6e6e76"),

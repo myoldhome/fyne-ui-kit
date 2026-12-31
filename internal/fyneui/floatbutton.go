@@ -313,7 +313,7 @@ func (r *floatButtonRenderer) sync() {
 	}
 	badgeShown := cfg.Dot || cfg.Badge != ""
 	if badgeShown {
-		r.badgeBg.FillColor = p.Error
+		r.badgeBg.FillColor = p.ErrorSolid
 		r.badgeBg.Refresh()
 		r.badgeText.Color = p.AccentText
 		r.badgeText.Refresh()

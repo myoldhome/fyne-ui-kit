@@ -111,9 +111,9 @@ a.Settings().SetTheme(uikit.Forced(fyneTheme.VariantLight))
 | 边框 | `Border`、`BorderStrong` |
 | 文本 | `Text`、`Text2`、`Text3`、`TextCode`、`AccentText` |
 | 强调色（系统蓝） | `Accent`、`AccentHover`、`AccentSoft`、`AccentSoftText`、`FocusRing` |
-| 语义色 | `Success`、`SuccessSoft`、`SuccessText`、`Warning`、`WarningSoft`、`WarningText`、`Error`、`ErrorSoft`、`ErrorBorder`、`ErrorText`、`NoticeSoft`、`NoticeBorder`、`Idle` |
+| 语义色 | `Success`、`SuccessSoft`、`SuccessText`、`Warning`、`WarningSoft`、`WarningText`、`Error`、`ErrorSoft`、`ErrorBorder`、`ErrorText`、`ErrorSolid`、`NoticeSoft`、`NoticeBorder`、`Idle` |
 
-> 取色注意：`AccentText`（白色）仅用于实心 `Accent` 背景；`AccentSoft` 浅蓝背景必须搭配 `AccentSoftText`，否则在浅色/深色主题下对比度不足。
+> 取色注意：`AccentText`（白色）仅用于实心 `Accent` 背景；`AccentSoft` 浅蓝背景必须搭配 `AccentSoftText`，否则在浅色/深色主题下对比度不足。实心危险底（计数徽标、悬浮按钮角标）使用 `ErrorSolid`（对应 Reims `--danger-solid`，#d70015）搭配白字；`ErrorText` 用于浅底文字/描边。
 
 ### 主题常量
 
@@ -121,7 +121,7 @@ a.Settings().SetTheme(uikit.Forced(fyneTheme.VariantLight))
 | --- | --- |
 | 间距（4px 栅格） | `Spacing1=4`、`Spacing2=8`、`Spacing3=12`、`Spacing4=16`、`Spacing5=20`、`Spacing6=24`、`Spacing8=32` |
 | 圆角 | `RadiusSM=6`、`RadiusMD=8`、`RadiusLG=12`、`RadiusXL=16` |
-| 字号 | `FS11=11`、`FS12=12`、`FS13=13`、`FS14=14`、`FS15=15`、`FS16=16`、`FS20=20`、`FS24=24` |
+| 字号 | `FS11=11`、`FS12=12`、`FS13=13`、`FS14=14`、`FS15=15`、`FS16=16`、`FS18=18`、`FS20=20`、`FS24=24` |
 | 密度与布局 | `ControlHeightSM=28`、`ControlHeightMD=32`、`ControlHeightLG=40`、`TableRowHeight=34`、`TableHeadHeight=32`、`SidebarWidth=224`、`TitlebarHeight=40`、`StatusbarHeight=28` |
 
 ## 工具函数与布局辅助

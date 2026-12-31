@@ -77,6 +77,19 @@ func TestSoftBadgeAndAvatar(t *testing.T) {
 	}
 }
 
+func TestSolidRedBadgeUsesErrorSolid(t *testing.T) {
+	b := NewBadge(BadgeConfig{Text: "9", Preset: PresetRed})
+	b.CreateRenderer()
+	if b.render == nil || b.render.bg.FillColor != uikit.TokenLight().ErrorSolid {
+		t.Fatalf("实心红徽标底色应使用 ErrorSolid，实际 %v", b.render.bg.FillColor)
+	}
+	f := NewFloatButton(FloatButtonConfig{Icon: IconPlus, Badge: "3"})
+	f.CreateRenderer()
+	if f.render == nil || f.render.badgeBg.FillColor != uikit.TokenLight().ErrorSolid {
+		t.Fatalf("悬浮按钮角标底色应使用 ErrorSolid，实际 %v", f.render.badgeBg.FillColor)
+	}
+}
+
 func TestSegmentedTapAndSelect(t *testing.T) {
 	changed := -1
 	seg := NewSegmented(SegmentedConfig{

@@ -39,6 +39,7 @@
 
 #### Added
 
+- 主题令牌同步 reims-ui-skill 0.2.0：`theme.FS18` 字号常量（18px）与 `theme.Token.ErrorSolid`（实心危险底 `#d70015`，对应 `--danger-solid`，明暗同值）；实心红 `Badge` 与 `FloatButton` 角标改用 `ErrorSolid` 提升白字对比度；浅色 `SuccessText` / `WarningText` 分别由 `#188c2c` / `#a86200` 加深为 `#147426` / `#965600`，在软底上达到 WCAG AA 4.5:1；补充 `theme_test.go` 与 `TestSolidRedBadgeUsesErrorSolid` 回归测试，同步 `docs/API.md` / `docs/THEME.md` 并刷新 69 张预览截图。
 - 新增 Flex 弹性布局组件（根包 `NewFlex` / `FlexConfig` / `FlexDirection` / `FlexAlign` / `FlexJustify` 与 `FlexRow` / `FlexColumn` / `FlexAlignStretch` / `FlexAlignStart` / `FlexAlignCenter` / `FlexAlignEnd` / `FlexJustifyStart` / `FlexJustifyCenter` / `FlexJustifyEnd` / `FlexJustifySpaceBetween` / `FlexJustifySpaceAround`）：水平/垂直主轴、水平自动换行、主轴对齐与 SpaceBetween/SpaceAround、交叉轴拉伸/起止/居中、`Gap` 与独立 `RowGap`/`ColumnGap`，实现 `HeightForWidth` 可嵌套于 `Col`/`Grid`。
 - 新增响应式布局能力（根包 `Breakpoint` / `BreakpointXS` / `BreakpointSM` / `BreakpointMD` / `BreakpointLG` / `BreakpointXL`、`BreakpointWidth`、`BreakpointForWidth`、`ResponsiveGrid` / `ResponsiveGridConfig`、`ResponsiveLayout` / `ResponsiveLayoutConfig`）：断点阈值 0/576/768/992/1200；`ResponsiveGrid` 按断点切换列数并向下回退、`MinSize` 按 XS 列数计算且支持 `HeightForWidth`；`ResponsiveLayout` 在 `Wide`/`Narrow` 两套 `fyne.Layout` 间切换（默认阈值 768，默认单列 Grid / VBox）。
 - 新增 Splitter 分隔面板（根包 `NewSplitter` / `SplitterConfig` / `SplitDirection` 与 `SplitHorizontal` / `SplitVertical`）：左右或上下分栏、拖动分隔条调整占比、`Ratio`/`MinFirst`/`MinSecond` 约束夹取、`BarSize`、悬停/拖动高亮与 H/V 光标、`OnRatioChanged`；`Ratio` / `SetRatio` / `SetPanels` / `Dragging` / `Direction`。

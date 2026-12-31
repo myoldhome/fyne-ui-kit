@@ -93,7 +93,7 @@ func (b *Badge) apply() {
 		return
 	}
 
-	fg := p.Error
+	fg := p.ErrorSolid
 	switch cfg.Preset {
 	case PresetBlue:
 		fg = p.Accent

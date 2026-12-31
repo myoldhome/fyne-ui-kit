@@ -31,6 +31,19 @@ func TestTokenPalettes(t *testing.T) {
 	if sameColor(light.Canvas, dark.Canvas) || sameColor(light.Accent, dark.Accent) {
 		t.Fatal("浅色与深色令牌必须可区分")
 	}
+	if !sameColor(light.SuccessText, color.NRGBA{R: 0x14, G: 0x74, B: 0x26, A: 0xff}) {
+		t.Fatalf("浅色成功文字应为 #147426，实际 %v", light.SuccessText)
+	}
+	if !sameColor(light.WarningText, color.NRGBA{R: 0x96, G: 0x56, B: 0x00, A: 0xff}) {
+		t.Fatalf("浅色警告文字应为 #965600，实际 %v", light.WarningText)
+	}
+	solid := color.NRGBA{R: 0xd7, G: 0x00, B: 0x15, A: 0xff}
+	if !sameColor(light.ErrorSolid, solid) || !sameColor(dark.ErrorSolid, solid) {
+		t.Fatalf("实心危险底明暗主题均应为 #d70015，实际浅色 %v / 深色 %v", light.ErrorSolid, dark.ErrorSolid)
+	}
+	if FS18 != 18 {
+		t.Fatalf("FS18 应为 18，实际 %v", FS18)
+	}
 	if !sameColor(TokenFor(fyneTheme.VariantLight).Accent, light.Accent) {
 		t.Fatal("TokenFor(VariantLight) 应返回浅色令牌")
 	}
