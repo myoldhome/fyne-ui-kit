@@ -152,6 +152,13 @@ type (
 	TableRow             = impl.TableRow
 	Tabs                 = impl.Tabs
 	TabsConfig           = impl.TabsConfig
+	Task                 = impl.Task
+	TaskConfig           = impl.TaskConfig
+	TaskPanel            = impl.TaskPanel
+	TaskPanelConfig      = impl.TaskPanelConfig
+	TaskRunner           = impl.TaskRunner
+	TaskRunnerConfig     = impl.TaskRunnerConfig
+	TaskStatus           = impl.TaskStatus
 	Tag                  = impl.Tag
 	TagConfig            = impl.TagConfig
 	TextPreset           = impl.TextPreset
@@ -183,6 +190,12 @@ type (
 
 // 常量转发：枚举与图标常量保持原类型与取值。
 const (
+	// 后台任务状态
+	TaskPending   = impl.TaskPending
+	TaskRunning   = impl.TaskRunning
+	TaskSucceeded = impl.TaskSucceeded
+	TaskFailed    = impl.TaskFailed
+	TaskCanceled  = impl.TaskCanceled
 	// 日志级别与来源
 	LogDebug  = impl.LogDebug
 	LogInfo   = impl.LogInfo
@@ -594,6 +607,16 @@ func NewTable(cfg TableConfig) *Table {
 // NewTabs 创建页签容器。
 func NewTabs(cfg TabsConfig) *Tabs {
 	return impl.NewTabs(cfg)
+}
+
+// NewTaskRunner 创建后台任务运行器。
+func NewTaskRunner(cfg TaskRunnerConfig) *TaskRunner {
+	return impl.NewTaskRunner(cfg)
+}
+
+// NewTaskPanel 创建任务面板。
+func NewTaskPanel(cfg TaskPanelConfig) *TaskPanel {
+	return impl.NewTaskPanel(cfg)
 }
 
 // NewTag 创建标签。
