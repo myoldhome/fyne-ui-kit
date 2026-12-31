@@ -145,12 +145,11 @@ func (v *LogView) afterChange() {
 	if r == nil {
 		return
 	}
+	// sync 内部已完成样式更新与列表刷新；这里只补滚动，避免同一次数据变化触发多轮整表刷新。
 	r.sync()
-	r.list.Refresh()
 	if v.follow && r.list.Size().Height > 0 {
 		r.list.ScrollToBottom()
 	}
-	v.Refresh()
 }
 
 func (v *LogView) scrollToBottom() {
@@ -246,14 +245,16 @@ func (v *LogView) CreateRenderer() fyne.WidgetRenderer {
 }
 
 type logViewRenderer struct {
-	owner      *LogView
-	bg         *canvas.Rectangle
-	bannerBg   *canvas.Rectangle
-	bannerText *canvas.Text
-	list       *widget.List
-	empty      *Empty
-	noMatch    *Empty
-	jump       *Button
+	owner         *LogView
+	bg            *canvas.Rectangle
+	bannerBg      *canvas.Rectangle
+	bannerText    *canvas.Text
+	list          *widget.List
+	empty         *Empty
+	noMatch       *Empty
+	jump          *Button
+	bannerDropped int
+	bannerHidden  bool
 }
 
 // bannerHeight 返回丢弃提示条高度（可见时）。
@@ -278,17 +279,28 @@ func (r *logViewRenderer) sync() {
 	dropped := r.owner.buf.dropped
 	if dropped > 0 {
 		_, soft, _, text := statusColors(tok, StatusWarning)
+		changed := r.bannerDropped != dropped
 		r.bannerBg.FillColor = soft
-		r.bannerBg.Show()
-		r.bannerText.Text = fmt.Sprintf("已达缓冲区上限，已丢弃最早的 %d 条日志（保留最近 %d 条）", dropped, r.owner.buf.count)
 		r.bannerText.Color = text
-		r.bannerText.Show()
+		if changed {
+			r.bannerText.Text = fmt.Sprintf("已达缓冲区上限，已丢弃最早的 %d 条日志（保留最近 %d 条）", dropped, r.owner.buf.count)
+			r.bannerDropped = dropped
+		}
+		if r.bannerHidden {
+			r.bannerBg.Show()
+			r.bannerText.Show()
+			r.bannerHidden = false
+		}
+		r.bannerBg.Refresh()
+		r.bannerText.Refresh()
 	} else {
-		r.bannerBg.Hide()
-		r.bannerText.Hide()
+		if !r.bannerHidden {
+			r.bannerBg.Hide()
+			r.bannerText.Hide()
+			r.bannerHidden = true
+			r.bannerDropped = 0
+		}
 	}
-	r.bannerBg.Refresh()
-	r.bannerText.Refresh()
 
 	count := r.owner.buf.count
 	visible := r.owner.buf.visibleLen()
@@ -401,8 +413,6 @@ func (r *logRow) sync() {
 		return
 	}
 	tok := paletteOfWidget(r)
-	r.bg.FillColor = color.Transparent
-	r.bg.Refresh()
 	r.ts.Color = tok.Text3
 	r.ts.Refresh()
 	switch r.line.Level {
@@ -428,7 +438,6 @@ func (r *logRow) applyMessage() {
 		return
 	}
 	r.msg.Text = ellipsizeLogText(r.line.Text, r.msgW, uikit.FS12)
-	r.msg.Refresh()
 }
 
 func (r *logRow) Tapped(*fyne.PointEvent) {
@@ -459,6 +468,9 @@ func (r *logRowRenderer) Layout(size fyne.Size) {
 	r.owner.level.Move(fyne.NewPos(logPadX+tsW+uikit.Spacing2, y))
 	r.owner.msgW = msgW
 	r.owner.applyMessage()
+	if r.owner.msgW >= 0 {
+		r.owner.msg.Refresh()
+	}
 	lh := r.owner.msg.MinSize().Height
 	ly := (size.Height - lh) / 2
 	r.owner.msg.Resize(fyne.NewSize(msgW, lh))

@@ -122,6 +122,11 @@ type consoleApp struct {
 	mu         sync.Mutex
 	lastSubmit time.Time
 	root       fyne.CanvasObject
+
+	pendingMu      sync.Mutex
+	pendingTask    *fyneui.Task
+	pendingLines   []fyneui.LogLine
+	flushScheduled bool
 }
 
 func newConsoleApp() *consoleApp {
@@ -334,6 +339,7 @@ func (c *consoleApp) stopAll() {
 
 // shutdown 关闭窗口前停止运行中的任务并等待其退出（最多等待 2 秒）。
 func (c *consoleApp) shutdown() {
+	c.clearPendingLogs()
 	var waiting []*fyneui.Task
 	for _, t := range c.runner.Tasks() {
 		if !t.Status().IsTerminal() {
@@ -393,16 +399,61 @@ func (c *consoleApp) handleStateChange(task *fyneui.Task) {
 	sel := c.taskPanel.Selected()
 	if sel == task {
 		c.showResult(task)
+		c.clearPendingLogs()
 		c.logView.SetLines(task.Lines())
 		c.setStatus(c.taskSummary(task))
 	}
 }
 
-// handleLine 将选中任务的新增日志行追加到 LogView。
+// logFlushInterval 是示例层日志合帧间隔：高频输出时把多行合并为一次 LogView.AppendLines，
+// 避免逐行触发整表刷新导致 UI 线程积压与内存上涨。
+const logFlushInterval = 100 * time.Millisecond
+
+// handleLine 将选中任务的新增日志行暂存，按帧批量写入 LogView。
 func (c *consoleApp) handleLine(task *fyneui.Task, line fyneui.LogLine) {
-	if c.taskPanel.Selected() == task {
-		c.logView.Append(line)
+	if c.taskPanel.Selected() != task {
+		return
 	}
+	c.pendingMu.Lock()
+	if c.pendingTask != task {
+		c.pendingTask = task
+		c.pendingLines = c.pendingLines[:0]
+	}
+	c.pendingLines = append(c.pendingLines, line)
+	schedule := !c.flushScheduled
+	c.flushScheduled = true
+	c.pendingMu.Unlock()
+	if schedule {
+		time.AfterFunc(logFlushInterval, func() {
+			fyne.Do(c.flushPendingLogs)
+		})
+	}
+}
+
+// flushPendingLogs 在 UI 线程把暂存的日志行一次性追加到 LogView。
+func (c *consoleApp) flushPendingLogs() {
+	c.pendingMu.Lock()
+	task := c.pendingTask
+	lines := c.pendingLines
+	c.pendingTask = nil
+	c.pendingLines = nil
+	c.flushScheduled = false
+	c.pendingMu.Unlock()
+	if task == nil || len(lines) == 0 {
+		return
+	}
+	if c.taskPanel.Selected() != task {
+		return
+	}
+	c.logView.AppendLines(lines)
+}
+
+// clearPendingLogs 丢弃尚未刷新的暂存日志（切换任务或整表重置时避免重复追加）。
+func (c *consoleApp) clearPendingLogs() {
+	c.pendingMu.Lock()
+	c.pendingTask = nil
+	c.pendingLines = nil
+	c.pendingMu.Unlock()
 }
 
 // handleExit 在任务结束后刷新行、结果区与状态栏。
@@ -416,6 +467,7 @@ func (c *consoleApp) handleExit(task *fyneui.Task) {
 }
 
 func (c *consoleApp) onTaskSelected(task *fyneui.Task) {
+	c.clearPendingLogs()
 	if task == nil {
 		c.setResultPlaceholder()
 		c.logView.Clear()
