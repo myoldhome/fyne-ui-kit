@@ -20,6 +20,7 @@
 - [表格与树](#表格与树)
 - [上传](#上传)
 - [媒体与引导](#媒体与引导)
+- [日志视图](#日志视图)
 
 ## 浮层与反馈
 
@@ -559,4 +560,69 @@ tour := fyneui.NewTour(fyneui.TourConfig{
 	OnFinish: func() {},
 })
 tour.Open()
+```
+
+## 日志视图
+
+LogView 用于实时展示子进程或任务输出：固定行高虚拟滚动、环形缓冲上限、级别过滤、搜索与自动跟随。完整可运行示例见 [`examples/console`](../examples/console/main.go)（脚本控制台：真实子进程输出按约 25ms 合帧写入日志视图，支持过滤、搜索、跟随、复制与导出）。
+
+### 基础用法与过滤搜索
+
+```go
+logView := fyneui.NewLogView(fyneui.LogViewConfig{
+	MaxLines:  100000,
+	EmptyText: "暂无日志",
+})
+logView.AppendLines([]fyneui.LogLine{
+	{Time: time.Now(), Level: fyneui.LogInfo, Source: fyneui.LogStdout, Text: "build started"},
+	{Time: time.Now(), Level: fyneui.LogWarn, Source: fyneui.LogStderr, Text: "retry in 1s"},
+})
+// 仅看警告与错误；空参数恢复全部级别
+logView.SetLevelFilter(fyneui.LogWarn, fyneui.LogError)
+// 关键字搜索（大小写不敏感子串）；空串清除
+logView.SetSearch("retry")
+// 导出当前过滤结果
+var sb strings.Builder
+n, _ := logView.Export(&sb)
+```
+
+### 跟随、上翻暂停与回到最新
+
+默认跟随最新日志。用户上翻离开底部后自动暂停并显示右下角「回到最新」按钮，暂停期间追加不会强制滚底；点击按钮或手动滚回底部即恢复跟随，也可主动调用 `SetFollow`：
+
+```go
+logView.SetFollow(false) // 暂停跟随（从历史位置查看）
+logView.SetFollow(true)  // 恢复跟随并滚到底部
+```
+
+### 子进程输出接入（合帧 + fyne.Do）
+
+高频输出不要逐行刷新 UI：读 goroutine 先把行送入 channel，UI 侧约 25–33ms 合并一帧后经 `fyne.Do` 调用 `AppendLines`：
+
+```go
+go func() {
+	frame := make([]fyneui.LogLine, 0, 256)
+	ticker := time.NewTicker(25 * time.Millisecond)
+	defer ticker.Stop()
+	flush := func() {
+		if len(frame) == 0 {
+			return
+		}
+		batch := append([]fyneui.LogLine(nil), frame...)
+		frame = frame[:0]
+		fyne.Do(func() { logView.AppendLines(batch) })
+	}
+	for {
+		select {
+		case line, ok := <-lineCh:
+			if !ok {
+				flush()
+				return
+			}
+			frame = append(frame, line)
+		case <-ticker.C:
+			flush()
+		}
+	}
+}()
 ```

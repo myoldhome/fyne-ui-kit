@@ -1,6 +1,6 @@
 # 截图画廊
 
-全部截图由 `go run ./cmd/preview -out docs/screenshots`（`cmd/preview`，基于 Fyne 测试驱动离屏渲染）生成，分辨率 1280×800，共 61 张，无需真实显示器即可重新生成；单张可用 `-only <名称>` 刷新。
+全部截图由 `go run ./cmd/preview -out docs/screenshots`（`cmd/preview`，基于 Fyne 测试驱动离屏渲染）生成，分辨率 1280×800，共 62 张，无需真实显示器即可重新生成；单张可用 `-only <名称>` 刷新。
 
 > 返回 [README](../../README.md) · 按场景使用的代码片段见 [使用指南](../GUIDE.md) · 组件索引见 [组件总表](../COMPONENTS.md)
 
@@ -330,4 +330,12 @@ ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点�
 
 ![Tour 漫游引导](tour-open.png)
 
-`docs/screenshots/` 目录共 61 张，全部由 `cmd/preview` 重新生成。
+`docs/screenshots/` 目录共 62 张，全部由 `cmd/preview` 重新生成。
+
+## 日志与脚本控制台
+
+### 脚本控制台示例（浅色）
+
+`examples/console` 接入 `LogView`：真实子进程 stdout / stderr 按约 25ms 合帧写入日志视图，支持级别分段过滤、关键字搜索、跟随开关、复制与导出。
+
+![脚本控制台示例 · 浅色](console-console-light.png)

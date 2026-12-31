@@ -1,10 +1,10 @@
 # 组件总表
 
-本页是 70 个组件与入口的速查索引：分类、构造入口与能力要点。逐个配置字段与方法签名以 [API 参考](API.md) 为准；场景化组合示例见 [使用指南](GUIDE.md)。
+本页是 71 个组件与入口的速查索引：分类、构造入口与能力要点。逐个配置字段与方法签名以 [API 参考](API.md) 为准；场景化组合示例见 [使用指南](GUIDE.md)。
 
 > 返回 [README](../README.md) · 主题与字体见 [主题与字体](THEME.md) · 预览见 [截图画廊](screenshots/README.md)
 
-## 组件一览（70 个）
+## 组件一览（71 个）
 
 | 分类 | 组件 | 构造 / 入口 | 说明 |
 | --- | --- | --- | --- |
@@ -49,6 +49,7 @@
 | 数据录入 | Upload 上传 | `NewUpload(UploadConfig)` | 点击弹出 Windows 原生「打开文件」选择器（多选 + 扩展名过滤，其他平台回退 Fyne 对话框）、拖放选择（`AttachDrop`/`HandleDrop`）、`AddPath` 添加本地路径并填充 `UploadFile.Path` 与真实大小、`Accept` 扩展名过滤、异步队列与 `Concurrency` 并发、`UploadFunc` 进度回报、取消（`Cancel`）/重试（`Retry`）、`OnUploaded`/`OnFailed`、错误与取消态、`MaxCount`/`MaxSizeMB` |
 | 数据显示 | Table 表格 | `NewTable(TableConfig)` | 固定表头、虚拟滚动、列排序（数值/百分比按数值比较，`Column.Sorter` 可自定义）/多选、Tag 单元格、空态；列宽拖拽（`Resizable`/`Width`/`MinWidth`）、列筛选弹层（`Filterable`/`OpenColumnFilter`）、汇总行（`Summary`）、树形数据（`TreeChildrenKey`/`ExpandedKeys`/`DefaultExpandAll`）、单元格编辑（`Editable`/`OpenCellEditor`/`CommitEdit`/`CancelEdit`） |
 | 数据显示 | Avatar 头像 | `NewAvatar(AvatarConfig)` | 首字圆形头像或 `Square` 方形成员瓦片，支持自定义尺寸与配色 |
+| 数据显示 | LogView 日志视图 | `NewLogView(LogViewConfig)` | 实时日志：固定行高 24px 虚拟滚动、环形缓冲上限（默认 10 万行，Dropped() 计数）、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、丢弃提示条、超宽截断省略；Append/AppendLines/SetLines/Clear/SetLevelFilter/SetSearch/SetFollow/Lines/FilteredLines/Export/Dropped |
 | 数据显示 | Empty 空状态 | `NewEmpty(EmptyConfig)` | lucide inbox 图标 + 主文案 + 说明 |
 | 数据显示 | Progress 进度条 | `NewProgress(ProgressConfig)` | 线性进度、语义状态色、百分比文字 |
 | 数据显示 | CircleProgress 环形进度 | `NewCircleProgress(CircleProgressConfig)` | 抗锯齿环形（Raster 逐像素），百分比/自定义文字、语义状态色、`SetValue` |

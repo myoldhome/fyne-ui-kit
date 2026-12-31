@@ -58,7 +58,11 @@ go test ./... -count=1
 
 - `theme/theme_test.go`：令牌取值、主题映射、尺寸常量、内嵌字体资源与 `FontStatus`。
 - 根目录 `fyneui_test.go`：通过公开门面构造全部组件并完成一次布局与绘制（兜住 `fyneui.go` 的类型别名与构造函数转发）、Tour 状态方法、OverlayHost 的 Modal / Confirm / Message 开关、常量与排版辅助函数。
+- `examples/console/main_test.go`：脚本控制台示例无窗口渲染（设置 `EXAMPLE_SCREENSHOT=<绝对路径>` 另存 PNG）、命令行参数切分与工具栏过滤/搜索/复制联动。
 - `examples/basic/main_test.go`：无窗口渲染示例页面，设置 `EXAMPLE_SCREENSHOT=<绝对路径>` 时另存 PNG 便于检查布局。
+- `logbuf_test.go`：日志环形缓冲上限与丢弃计数、级别过滤、大小写不敏感搜索、零命中、过滤下丢旧后可见索引、rune 安全截断（1024 rune + `…`）、`SetLines`/`Clear` 重置、纯文本导出。
+- `logview_test.go` / `logview_pixel_test.go`：LogView 空态/零命中/丢弃提示条布局、行高 24px 与时间/级别/消息三列坐标、超宽截断省略、级别与令牌配色、点击回调、跟随/上翻暂停/回到最新/手动滚回恢复、`SetLines` 切换、过滤导出，以及深浅色切换像素与令牌一致性。
+- `logview_bench_test.go`：`BenchmarkLogViewAppendBatch5000` / `BenchmarkLogViewStream2000` / `BenchmarkLogViewFilterSearch100k` / `BenchmarkLogViewMemoryCurve`，数字记录在 `docs/PERF.md`。
 - 以下组件测试均位于 `internal/fyneui/`：
 - 布局与像素回归：`entry_align_test.go`（单行输入框/搜索框文字垂直居中）、`table_tag_test.go`（表格 Tag 单元格文字居中）、`tabpill_test.go`（胶囊页签与下划线页签文字/指示条居中）、`progress_gap_test.go`（进度条与百分比文字间距）、`tree_hover_test.go`（Tree 悬停原地更新）、`wrap_text_test.go`（受限宽度自动换行、英文单词不断词、宽度变化后重排）。
 - 交互回归：`interaction_test.go`（Input/SearchBox/InputNumber 聚焦蓝框跟踪画布焦点、Input 清除按钮可见且可点、InputNumber 步进按钮画布点击、Select 弹层关闭后重新打开、Modal 内 Select 可展开、DatePicker 外部关闭后重新打开）。

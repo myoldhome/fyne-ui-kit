@@ -1570,6 +1570,72 @@ Result 是结果反馈页，居中展示状态图标、标题、说明与操作�
 | `Extra` | `fyne.CanvasObject` | 操作区（通常是一排按钮） |
 | `Children` | `fyne.CanvasObject` | 底部附加内容（如说明卡片） |
 
+### LogView 实时日志视图
+
+LogView 面向脚本控制台类场景：固定行高虚拟滚动（仅渲染可见行）、环形缓冲上限、级别过滤、关键字搜索、自动跟随 / 上翻暂停 / 回到最新、丢弃提示条与空态。行内三列：时间（96px 固定宽，`Text3`）、级别（48px，Debug=`Text3` / Info=`Text2` / Warn=`Warning` / Error=`Error`）、消息（`Text`，超宽按 rune 安全截断并追加 `…`，不折行）；容器底色 `Surface0`、边框 `Border`，全部取当前主题令牌。
+
+**构造**
+
+- `NewLogView(cfg LogViewConfig) *LogView` — 创建日志视图；`MaxLines <= 0` 时取 `DefaultLogMaxLines`（100,000），`EmptyText` 为空时取「暂无日志」。
+
+**LogViewConfig**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `MaxLines` | `int` | 环形缓冲上限，默认 `DefaultLogMaxLines`（100,000）；达到上限后丢弃最旧日志并累计 `Dropped()` |
+| `Follow` | `bool` | 是否跟随最新日志，默认开启（见 `Paused`） |
+| `Paused` | `bool` | 初始暂停跟随（从历史日志开始浏览时使用） |
+| `LevelFilter` | `[]LogLevel` | 初始级别过滤；空表示显示全部级别 |
+| `EmptyText` | `string` | 无日志时的空态主文案，默认「暂无日志」 |
+| `OnLineTapped` | `func(LogLine, int)` | 点击某行回调；第二参数为该行在当前可见列表中的下标 |
+
+**类型**
+
+| 类型 | 取值 / 字段 | 说明 |
+| --- | --- | --- |
+| `LogLevel` | `LogDebug`、`LogInfo`、`LogWarn`、`LogError` | 日志级别，`String()` 返回 `DEBUG`/`INFO`/`WARN`/`ERROR` |
+| `LogSource` | `LogStdout`、`LogStderr` | 日志来源，`String()` 返回 `stdout`/`stderr` |
+| `LogLine` | `Time time.Time`、`Level LogLevel`、`Source LogSource`、`Text string` | 一条日志；`Text` 入缓冲时按 1024 rune 截断（尾部 `…`） |
+
+**常量**
+
+- `LogRowHeight`（`24`）：单行固定高度（4px 栅格）。
+- `DefaultLogMaxLines`（`100000`）：默认缓冲上限（内部包常量，配置默认值即为它）。
+
+**方法**
+
+- `Append(line LogLine)` — 追加一条日志并刷新（跟随中自动滚底）。
+- `AppendLines(lines []LogLine)` — 批量追加，只触发一次刷新与滚动；空切片为无操作。
+- `SetLines(lines []LogLine)` — 重置为给定日志（丢弃计数清零）。
+- `Clear()` — 清空日志与丢弃计数。
+- `SetLevelFilter(levels ...LogLevel)` — 设置级别过滤；不传参数显示全部级别。
+- `SetSearch(keyword string)` — 设置关键字搜索（大小写不敏感子串）；空串清除搜索。
+- `SetFollow(follow bool)` — `true` 立即恢复跟随并滚到底部；`false` 暂停跟随并显示「回到最新」悬浮按钮。
+- `Lines() []LogLine` — 返回缓冲中全部日志副本。
+- `FilteredLines() []LogLine` — 返回过滤/搜索后的日志副本。
+- `Dropped() int` — 返回因超出上限被丢弃的最旧日志条数。
+- `Export(w io.Writer) (int, error)` — 将当前过滤结果按纯文本写入 `w`（每行 `2006-01-02 15:04:05.000 [LEVEL] text`），返回写入行数。
+
+**跟随行为**
+
+- 跟随中用户上翻离开底部 → 自动暂停并在右下角显示「回到最新」按钮；暂停期间追加不会强制滚底。
+- 点击「回到最新」、手动滚回底部或调用 `SetFollow(true)` → 恢复跟随并滚底。
+- 缓冲发生丢弃时顶部显示提示条「已达缓冲区上限，已丢弃最早的 N 条日志（保留最近 M 条）」；`Clear()` 后隐藏。
+- 过滤/搜索后零命中显示「无匹配日志」空态；无任何日志显示 `EmptyText` 空态。
+
+**示例**
+
+```go
+logView := fyneui.NewLogView(fyneui.LogViewConfig{MaxLines: 50000, EmptyText: "暂无日志"})
+logView.AppendLines([]fyneui.LogLine{
+	{Time: time.Now(), Level: fyneui.LogInfo, Source: fyneui.LogStdout, Text: "build started"},
+	{Time: time.Now(), Level: fyneui.LogWarn, Source: fyneui.LogStderr, Text: "retry in 1s"},
+})
+logView.SetLevelFilter(fyneui.LogWarn, fyneui.LogError)
+logView.SetSearch("retry")
+```
+
+完整接入见 `examples/console`。
 ### Empty 空状态
 
 Empty 是空状态占位（对应 Ant Design Empty）。
