@@ -299,6 +299,9 @@ type taskRow struct {
 	dur      *canvas.Text
 	stopBtn  *Button
 	retryBtn *Button
+
+	rawName string
+	rawCmd  string
 }
 
 var (
@@ -380,16 +383,19 @@ func (r *taskRow) sync() {
 	r.badgeTxt.Refresh()
 
 	cfg := r.task.Config()
-	r.name.Text = summarizeTaskText(cfg.Name, 48)
-	r.name.Color = tok.Text
-	r.name.Refresh()
-	cmdLine := cfg.Command
+	r.rawName = summarizeTaskText(cfg.Name, 160)
+	r.rawCmd = summarizeTaskText(cfg.Command, 400)
 	if len(cfg.Args) > 0 {
-		cmdLine += " " + joinArgs(cfg.Args)
+		r.rawCmd = summarizeTaskText(cfg.Command+" "+joinArgs(cfg.Args), 400)
 	}
-	r.cmd.Text = summarizeTaskText(cmdLine, 80)
+	r.name.Color = tok.Text
 	r.cmd.Color = tok.Text3
-	r.cmd.Refresh()
+	width := r.Size().Width
+	if width <= 0 {
+		width = 360
+	}
+	nameW, _ := taskRowNameWidth(width)
+	r.applyTextWidths(nameW)
 
 	started := r.task.StartedAt()
 	if started.IsZero() {
@@ -412,6 +418,48 @@ func (r *taskRow) sync() {
 	} else {
 		r.retryBtn.Hide()
 	}
+}
+
+// applyTextWidths 按可用像素宽度截断名称与命令行，避免窄面板中文字溢出压到相邻列。
+func (r *taskRow) applyTextWidths(nameW float32) {
+	if r.name == nil || r.cmd == nil {
+		return
+	}
+	if nameW <= 0 {
+		r.name.Text = ""
+		r.cmd.Text = ""
+	} else {
+		r.name.Text = ellipsize(r.rawName, uikit.FS13, true, nameW)
+		r.cmd.Text = ellipsize(r.rawCmd, uikit.FS12, false, nameW)
+	}
+	r.name.Refresh()
+	r.cmd.Refresh()
+}
+
+// taskRowNameWidth 计算名称/命令行列的可用宽度，以及是否展示右侧的起始时间与耗时列。
+// 窄面板（<420px）隐藏起始时间与耗时，为名称留出空间；宽面板展示全部列。
+func taskRowNameWidth(width float32) (nameW float32, showMeta bool) {
+	left := uikit.Spacing3 + taskBadgeWidth + uikit.Spacing3
+	const (
+		btnW      float32 = 48
+		rightPad  float32 = 12
+		btnGap    float32 = 8
+		metaW     float32 = 64 + 8 + 60
+		colGap    float32 = 8
+		metaBreak float32 = 420
+	)
+	if width >= metaBreak {
+		metaStart := width - rightPad - btnW - btnGap - metaW
+		nameW = metaStart - colGap - left
+		showMeta = true
+	} else {
+		nameW = width - rightPad - btnW - btnGap - left
+		showMeta = false
+	}
+	if nameW < 0 {
+		nameW = 0
+	}
+	return nameW, showMeta
 }
 
 // summarizeTaskText 按 rune 截断过长展示文本并追加省略号。
@@ -469,32 +517,37 @@ func (r *taskRowRenderer) Layout(size fyne.Size) {
 	o.badgeTxt.Move(fyne.NewPos(bx, by+(bh-o.badgeTxt.MinSize().Height)/2))
 
 	left := bx + taskBadgeWidth + uikit.Spacing3
-	rightStart := size.Width - 12 - 64 - 60 - 56 - 112 // 起始列 + 耗时列 + 两个按钮位
-	if rightStart < left+40 {
-		rightStart = left + 40
-	}
-	nameW := rightStart - left - uikit.Spacing2
-	if nameW < 0 {
-		nameW = 0
-	}
+	nameW, showMeta := taskRowNameWidth(size.Width)
+	o.applyTextWidths(nameW)
 	nl := o.name.MinSize().Height
 	o.name.Resize(fyne.NewSize(nameW, nl))
 	o.name.Move(fyne.NewPos(left, 10))
 	o.cmd.Resize(fyne.NewSize(nameW, o.cmd.MinSize().Height))
 	o.cmd.Move(fyne.NewPos(left, 30))
 
-	startX := size.Width - 12 - 64 - 60 - 56 - 112 + 8
-	o.start.Resize(fyne.NewSize(64, o.start.MinSize().Height))
-	o.start.Move(fyne.NewPos(startX, (size.Height-o.start.MinSize().Height)/2))
-	durX := startX + 64 + uikit.Spacing2
-	o.dur.Resize(fyne.NewSize(60, o.dur.MinSize().Height))
-	o.dur.Move(fyne.NewPos(durX, (size.Height-o.dur.MinSize().Height)/2))
+	const btnW float32 = 48
+	if showMeta {
+		metaStart := size.Width - 12 - btnW - 8 - (64 + 8 + 60)
+		o.start.Show()
+		o.dur.Show()
+		o.start.Resize(fyne.NewSize(64, o.start.MinSize().Height))
+		o.start.Move(fyne.NewPos(metaStart, (size.Height-o.start.MinSize().Height)/2))
+		durX := metaStart + 64 + uikit.Spacing2
+		o.dur.Resize(fyne.NewSize(60, o.dur.MinSize().Height))
+		o.dur.Move(fyne.NewPos(durX, (size.Height-o.dur.MinSize().Height)/2))
+	} else {
+		o.start.Hide()
+		o.dur.Hide()
+	}
 
 	btnY := (size.Height - uikit.ControlHeightSM) / 2
 	retryW := uikit.ControlHeightSM + 16
 	stopW := uikit.ControlHeightSM + 16
 	retryX := size.Width - 12 - retryW
-	stopX := retryX - uikit.Spacing2 - stopW
+	stopX := retryX
+	if o.retryBtn.Visible() {
+		stopX = retryX - uikit.Spacing2 - stopW
+	}
 	if o.retryBtn.Visible() {
 		o.retryBtn.Resize(fyne.NewSize(retryW, uikit.ControlHeightSM))
 		o.retryBtn.Move(fyne.NewPos(retryX, btnY))
@@ -506,7 +559,7 @@ func (r *taskRowRenderer) Layout(size fyne.Size) {
 }
 
 func (r *taskRowRenderer) MinSize() fyne.Size {
-	return fyne.NewSize(420, taskRowHeight)
+	return fyne.NewSize(260, taskRowHeight)
 }
 
 func (r *taskRowRenderer) Refresh() {

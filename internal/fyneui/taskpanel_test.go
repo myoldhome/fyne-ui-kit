@@ -1,6 +1,7 @@
 package fyneui
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -274,6 +275,46 @@ func TestTaskPanelRowLayoutAndDefaults(t *testing.T) {
 	p.SetTasks([]*Task{task, task, task, task, task, task})
 	if p.render.box.MinSize().Height < 5*taskRowHeight {
 		t.Fatalf("6 行内容高度 %v 过小", p.render.box.MinSize().Height)
+	}
+}
+
+func TestTaskPanelNarrowRowLayout(t *testing.T) {
+	task := fakeTask(1, "一个很长很长的任务名称用于验证窄面板中的截断显示", TaskRunning, time.Now())
+	task.cfg = TaskConfig{
+		Name:    "一个很长很长的任务名称用于验证窄面板中的截断显示",
+		Command: "powershell.exe",
+		Args:    []string{"-NoProfile", "-Command", "1..200 | ForEach-Object { 'info: step ' + $_ }"},
+	}
+	p, win := newPanelInWindow(t, TaskPanelConfig{})
+	defer win.Close()
+	p.SetTasks([]*Task{task})
+	row := p.render.rows[0]
+	renderer := test.WidgetRenderer(row).(*taskRowRenderer)
+	renderer.Layout(fyne.NewSize(360, taskRowHeight))
+
+	if row.start.Visible() || row.dur.Visible() {
+		t.Fatal("窄面板（<420px）应隐藏起始时间与耗时列")
+	}
+	if row.name.Size().Width <= 0 {
+		t.Fatalf("窄面板名称列宽应大于 0，实际 %v", row.name.Size().Width)
+	}
+	if row.stopBtn.Position().X+row.stopBtn.Size().Width != 360-12 {
+		t.Fatalf("停止按钮右边缘 %v，期望 348", row.stopBtn.Position().X+row.stopBtn.Size().Width)
+	}
+	if strings.HasSuffix(row.name.Text, "…") == false {
+		t.Fatalf("超长名称应截断并追加省略号，实际 %q", row.name.Text)
+	}
+	if measure(row.name.Text, uikit.FS13, true).Width > row.name.Size().Width+1 {
+		t.Fatalf("名称截断后宽度 %v 超出列宽 %v", measure(row.name.Text, uikit.FS13, true).Width, row.name.Size().Width)
+	}
+	if measure(row.cmd.Text, uikit.FS12, false).Width > row.cmd.Size().Width+1 {
+		t.Fatalf("命令行截断后宽度 %v 超出列宽 %v", measure(row.cmd.Text, uikit.FS12, false).Width, row.cmd.Size().Width)
+	}
+
+	// 宽面板恢复完整列
+	renderer.Layout(fyne.NewSize(640, taskRowHeight))
+	if !row.start.Visible() || !row.dur.Visible() {
+		t.Fatal("宽面板应展示起始时间与耗时列")
 	}
 }
 
