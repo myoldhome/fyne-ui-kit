@@ -16,6 +16,9 @@
 ```text
 fyne-ui-kit/
 ├── fyneui.go                 # 根包 fyneui 公开门面（引导文件）：类型别名、常量与构造函数转发
+├── fyneui_test.go            # 根包公开门面冒烟测试：全部组件构造与渲染、浮层宿主、常量与辅助函数
+├── examples/
+│   └── basic/                # 最小可运行示例（go run ./examples/basic）与无窗口渲染测试
 ├── internal/
 │   ├── fyneui/               # 全部组件实现与单元测试（92 个 Go 文件）
 │   └── showcase/             # Showcase 页面与演示逻辑（模块内部包，不对外暴露）
@@ -26,8 +29,12 @@ fyne-ui-kit/
 ├── docs/
 │   ├── API.md                # 组件与主题 API 参考
 │   └── screenshots/          # 61 张 1280×800 预览截图
-├── .github/workflows/        # GitHub Actions CI
+├── .github/
+│   ├── workflows/ci.yml      # GitHub Actions CI（Linux / macOS / Windows）
+│   ├── ISSUE_TEMPLATE/       # 缺陷报告、功能建议模板与入口配置
+│   └── PULL_REQUEST_TEMPLATE.md
 ├── CHANGELOG.md              # 版本变更与待办事项
+├── CONTRIBUTING.md           # 开发环境、常用命令、测试与提交约定
 ├── README.md / NOTICE.md / LICENSE
 ├── go.mod / go.sum / .gitignore
 ```
@@ -410,6 +417,8 @@ replace github.com/myoldhome/fyne-ui-kit => ../fyne-ui-kit
 ```
 
 ### 2. 最小可运行示例
+
+仓库内的 [`examples/basic`](examples/basic/main.go) 是可直接运行的完整示例（`go run ./examples/basic`：表单校验、可排序/筛选表格、轻提示与明暗主题切换）；下面是最小代码片段。
 
 ```go
 package main
@@ -1059,6 +1068,8 @@ go test ./... -count=1
 ```
 
 - `theme/theme_test.go`：令牌取值、主题映射、尺寸常量、内嵌字体资源与 `FontStatus`。
+- 根目录 `fyneui_test.go`：通过公开门面构造全部组件并完成一次布局与绘制（兜住 `fyneui.go` 的类型别名与构造函数转发）、Tour 状态方法、OverlayHost 的 Modal / Confirm / Message 开关、常量与排版辅助函数。
+- `examples/basic/main_test.go`：无窗口渲染示例页面，设置 `EXAMPLE_SCREENSHOT=<绝对路径>` 时另存 PNG 便于检查布局。
 - 以下组件测试均位于 `internal/fyneui/`：
 - `widgets_test.go`：Button 点击/禁用/加载/尺寸/图标、Input 输入与清除、InputNumber 步进夹取、Select 弹层与回调、Switch 切换、Slider 取整与点击、Form 校验、Table 排序（数值/百分比/自定义 `Sorter`）/多选/空态、Tabs 切换与禁用、Menu 展开/选择与选中行蓝字主题色、Dropdown 弹层、基础展示组件渲染。
 - `upload_click_test.go`：Upload 行右侧移除图标通过画布坐标真实点击并清空文件。

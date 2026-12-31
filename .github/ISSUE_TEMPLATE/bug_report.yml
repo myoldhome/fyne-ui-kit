@@ -1,0 +1,73 @@
+name: 缺陷报告
+description: 报告组件渲染错误、交互异常、崩溃或文档与实际不符
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: 提交前请先搜索已有 Issue，并尽量提供最小复现代码与截图。
+  - type: input
+    id: component
+    attributes:
+      label: 涉及组件
+      placeholder: 如 Table、DatePicker、OverlayHost、主题令牌
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 一句话说明出了什么问题。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 运行 `go run ./examples/basic` 或贴出最小代码
+        2. 点击 / 输入 ...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 请附截图（UI 问题）或完整报错堆栈（崩溃）。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: fyne-ui-kit 版本或提交
+      placeholder: v0.3.17 / c716430
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Fyne 与 Go 版本
+      placeholder: Fyne v2.8.5 / go1.27.5
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他信息
+      description: 主题模式（浅色/深色/跟随系统）、DPI 缩放、最小复现代码等。

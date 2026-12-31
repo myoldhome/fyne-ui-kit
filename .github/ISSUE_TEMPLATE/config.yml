@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用文档与 API 参考
+    url: https://github.com/myoldhome/fyne-ui-kit/blob/main/docs/API.md
+    about: 组件配置、方法签名与示例，提问前请先查阅。
+  - name: 参与贡献说明
+    url: https://github.com/myoldhome/fyne-ui-kit/blob/main/CONTRIBUTING.md
+    about: 本地环境、常用命令、测试与提交约定。

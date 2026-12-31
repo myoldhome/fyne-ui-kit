@@ -31,8 +31,13 @@
 #### Added
 
 - 新增 API 参考文档 [docs/API.md](docs/API.md)：覆盖接入约定、主题包、工具函数、全部组件配置与方法、枚举类型及典型用法示例。
+- 新增最小可运行示例 `examples/basic`（表单校验、可排序/筛选表格、轻提示与明暗主题切换）及无窗口渲染测试 `main_test.go`。
+- 新增根包公开门面冒烟测试 `fyneui_test.go`：通过根包构造全部组件并完成布局与绘制，覆盖 OverlayHost、Tour、常量与排版辅助函数。
+- 新增 `CONTRIBUTING.md` 与 `.github/` 协作模板：缺陷报告、功能建议、Issue 入口配置与 Pull Request 模板。
 
 #### Changed
+
+- README 同步补充 `examples/basic`、`fyneui_test.go`、`CONTRIBUTING.md` 与 `.github/` 模板说明。
 
 - `API.md` 已完成，更新待办事项勾选状态。
 - 目录结构规范化：
