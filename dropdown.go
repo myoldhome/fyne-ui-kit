@@ -107,9 +107,15 @@ func (d *Dropdown) Tapped(*fyne.PointEvent) {
 	d.items = items
 	menu := fyne.NewMenu("", items...)
 	pop := widget.NewPopUpMenu(menu, c)
+	// 注意：Fyne 的 NewPopUpMenu 默认在 OnDismiss 中调用 Hide()。
+	// 覆盖 OnDismiss 时必须显式 Hide，否则点击外部或选中菜单项后
+	// 全屏 OverlayContainer 不会被移除，后续所有点击都会被它拦截。
 	pop.OnDismiss = func() {
 		d.open = false
-		d.popup = nil
+		if d.popup == pop {
+			d.popup = nil
+		}
+		pop.Hide()
 		d.Refresh()
 	}
 	d.popup = pop

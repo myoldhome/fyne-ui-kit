@@ -455,6 +455,36 @@ func TestDropdownPopupAction(t *testing.T) {
 	}
 }
 
+func TestDropdownDismissesOverlay(t *testing.T) {
+	d := NewDropdown(DropdownConfig{
+		Label: "项目操作",
+		Items: []DropdownItem{
+			{Key: "edit", Label: "编辑项目"},
+			{Key: "copy", Label: "复制项目"},
+		},
+	})
+	w := test.NewWindow(container.NewVBox(d))
+	w.Resize(fyne.NewSize(800, 600))
+	defer w.Close()
+
+	test.Tap(d)
+	_ = w.Canvas().Capture()
+	if !d.open || d.popup == nil {
+		t.Fatal("点击后应打开下拉菜单")
+	}
+	if w.Canvas().Overlays().Top() == nil {
+		t.Fatal("下拉菜单应添加到画布浮层")
+	}
+	// 点击菜单外部（例如左侧导航区域）应关闭菜单并移除全屏浮层。
+	test.TapCanvas(w.Canvas(), fyne.NewPos(20, 500))
+	if d.open || d.popup != nil {
+		t.Fatalf("点击外部后下拉应关闭：open=%v popup=%v", d.open, d.popup)
+	}
+	if top := w.Canvas().Overlays().Top(); top != nil {
+		t.Fatalf("点击外部后浮层应被移除，实际仍为 %T", top)
+	}
+}
+
 func TestBasicDisplayWidgets(t *testing.T) {
 	// Tag / Badge / Card / Alert / Empty / Progress 的最小尺寸与渲染路径
 	tag := NewTag(TagConfig{Text: "进行中", Preset: PresetBlue, Closable: true})
