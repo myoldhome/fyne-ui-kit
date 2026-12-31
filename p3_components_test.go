@@ -295,6 +295,58 @@ func TestCalendarSelectionAndNavigation(t *testing.T) {
 	w.Close()
 }
 
+func TestCalendarCanvasClicks(t *testing.T) {
+	fixed := time.Date(2026, 12, 10, 0, 0, 0, 0, time.Local)
+	cal := NewCalendar(CalendarConfig{Value: fixed})
+	w := test.NewWindow(container.NewCenter(cal))
+	defer w.Close()
+	w.Resize(fyne.NewSize(360, 380))
+	_ = w.Canvas().Capture()
+
+	pos := cal.Position()
+	tapLocal := func(local fyne.Position) {
+		test.TapCanvas(w.Canvas(), fyne.NewPos(pos.X+local.X, pos.Y+local.Y))
+	}
+	tapChild := func(obj fyne.CanvasObject) {
+		cp := obj.Position()
+		cs := obj.Size()
+		tapLocal(fyne.NewPos(cp.X+cs.Width/2, cp.Y+cs.Height/2))
+	}
+
+	// 点击日期格 12 日
+	days := cal.visibleDays()
+	idx := -1
+	for i, d := range days {
+		if d.Day() == 12 && d.Month() == time.December {
+			idx = i
+			break
+		}
+	}
+	col := idx % calendarCols
+	row := idx / calendarCols
+	tapLocal(fyne.NewPos(calendarPad+float32(col)*calendarCellW+calendarCellW/2,
+		calendarPad+calendarHeaderH+calendarWeekH+float32(row)*calendarCellH+calendarCellH/2))
+	if cal.Value().Day() != 12 {
+		t.Fatalf("画布点击 12 日未生效，value=%v", cal.Value())
+	}
+
+	// 点击上一月 / 下一月 / 今天
+	month := cal.Month()
+	tapChild(cal.render.next)
+	if !cal.Month().Equal(month.AddDate(0, 1, 0)) {
+		t.Fatalf("点击下一月未生效：month=%v", cal.Month())
+	}
+	tapChild(cal.render.prev)
+	if !cal.Month().Equal(month) {
+		t.Fatalf("点击上一月未生效：month=%v", cal.Month())
+	}
+	tapChild(cal.render.today)
+	now := time.Now()
+	if cal.Month().Month() != now.Month() || cal.Value().Day() != now.Day() {
+		t.Fatalf("点击今天未生效：month=%v value=%v", cal.Month(), cal.Value())
+	}
+}
+
 func TestCarouselNavigationAndItems(t *testing.T) {
 	labels := []fyne.CanvasObject{
 		widget.NewLabel("第一张"), widget.NewLabel("第二张"), widget.NewLabel("第三张"),

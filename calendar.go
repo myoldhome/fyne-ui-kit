@@ -211,6 +211,11 @@ func (c *Calendar) Tapped(ev *fyne.PointEvent) {
 	if ev == nil {
 		return
 	}
+	// Calendar 自身是 Tappable，点击会先落到这里而不是渲染器里的子按钮；
+	// 因此头部「今天 / 上下月」按布局矩形手动分发，保证可点击。
+	if c.tapHeaderControl(ev.Position) {
+		return
+	}
 	x, y := ev.Position.X, ev.Position.Y
 	gx := calendarPad
 	gy := calendarPad + calendarHeaderH + calendarWeekH
@@ -239,6 +244,34 @@ func (c *Calendar) Tapped(ev *fyne.PointEvent) {
 	if changed && cb != nil {
 		cb(dt)
 	}
+}
+
+// tapHeaderControl 处理日历头部控件的点击区域，命中时执行对应操作并返回 true。
+func (c *Calendar) tapHeaderControl(pos fyne.Position) bool {
+	r := c.render
+	if r == nil {
+		return false
+	}
+	hit := func(o fyne.CanvasObject) bool {
+		if o == nil {
+			return false
+		}
+		p := o.Position()
+		s := o.Size()
+		return pos.X >= p.X && pos.X <= p.X+s.Width && pos.Y >= p.Y && pos.Y <= p.Y+s.Height
+	}
+	switch {
+	case hit(r.next):
+		c.NextMonth()
+		return true
+	case hit(r.prev):
+		c.PrevMonth()
+		return true
+	case hit(r.today):
+		c.GoToday()
+		return true
+	}
+	return false
 }
 
 func (c *Calendar) dayIndexAt(pos fyne.Position) int {
@@ -422,17 +455,23 @@ func (r *calendarRenderer) Layout(size fyne.Size) {
 	r.title.Resize(fyne.NewSize(measure(r.title.Text, uikit.FS14, true).Width+2, lh))
 	r.title.Move(fyne.NewPos(calendarPad, calendarPad+(calendarHeaderH-lh)/2))
 	// right controls: today, prev, next
-	nextW := r.next.MinSize().Width
-	prevW := r.prev.MinSize().Width
-	todayW := r.today.MinSize().Width
+	nextSz := r.next.MinSize()
+	prevSz := r.prev.MinSize()
+	todaySz := r.today.MinSize()
+	r.next.Resize(nextSz)
+	r.prev.Resize(prevSz)
+	r.today.Resize(todaySz)
+	nextW := nextSz.Width
+	prevW := prevSz.Width
+	todayW := todaySz.Width
 	right := calendarPad + float32(calendarCols)*calendarCellW
 	nextX := right - nextW
 	prevX := nextX - prevW
 	todayX := prevX - todayW + 4
-	cy := calendarPad + (calendarHeaderH-r.next.MinSize().Height)/2
+	cy := calendarPad + (calendarHeaderH-nextSz.Height)/2
 	r.next.Move(fyne.NewPos(nextX, cy))
 	r.prev.Move(fyne.NewPos(prevX, cy))
-	r.today.Move(fyne.NewPos(todayX, calendarPad+(calendarHeaderH-r.today.MinSize().Height)/2))
+	r.today.Move(fyne.NewPos(todayX, calendarPad+(calendarHeaderH-todaySz.Height)/2))
 	// weekdays
 	wy := calendarPad + calendarHeaderH
 	for i := 0; i < calendarCols; i++ {
