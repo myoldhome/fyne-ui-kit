@@ -98,6 +98,7 @@ type progressRenderer struct {
 	txt        *canvas.Text
 }
 
+// textWidth 返回进度条右侧为百分比文字预留的总宽度（间隔 + 最大文字宽度）。
 func (r *progressRenderer) textWidth() float32 {
 	if !r.owner.cfg.ShowText {
 		return 0
@@ -106,7 +107,8 @@ func (r *progressRenderer) textWidth() float32 {
 }
 
 func (r *progressRenderer) Layout(size fyne.Size) {
-	barW := size.Width - r.textWidth()
+	reserved := r.textWidth()
+	barW := size.Width - reserved
 	r.track.Resize(fyne.NewSize(barW, r.owner.cfg.Height))
 	r.track.Move(fyne.NewPos(0, (size.Height-r.owner.cfg.Height)/2))
 	bw := barW
@@ -118,8 +120,10 @@ func (r *progressRenderer) Layout(size fyne.Size) {
 	r.bar.Resize(fyne.NewSize(bw, r.owner.cfg.Height))
 	r.bar.Move(fyne.NewPos(0, (size.Height-r.owner.cfg.Height)/2))
 	if r.owner.cfg.ShowText {
-		r.txt.Resize(fyne.NewSize(r.textWidth(), size.Height))
-		r.txt.Move(fyne.NewPos(barW, 0))
+		// 进度条与百分比之间留出 Spacing2 间隔，文字在预留区内右对齐到容器右边缘。
+		r.txt.Alignment = fyne.TextAlignTrailing
+		r.txt.Resize(fyne.NewSize(reserved-uikit.Spacing2, size.Height))
+		r.txt.Move(fyne.NewPos(barW+uikit.Spacing2, 0))
 	}
 }
 
