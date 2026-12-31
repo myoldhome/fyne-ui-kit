@@ -88,6 +88,11 @@ type (
 	List                 = impl.List
 	ListConfig           = impl.ListConfig
 	ListItem             = impl.ListItem
+	LogLevel             = impl.LogLevel
+	LogLine              = impl.LogLine
+	LogSource            = impl.LogSource
+	LogView              = impl.LogView
+	LogViewConfig        = impl.LogViewConfig
 	MentionOption        = impl.MentionOption
 	Mentions             = impl.Mentions
 	MentionsConfig       = impl.MentionsConfig
@@ -178,6 +183,15 @@ type (
 
 // 常量转发：枚举与图标常量保持原类型与取值。
 const (
+	// 日志级别与来源
+	LogDebug  = impl.LogDebug
+	LogInfo   = impl.LogInfo
+	LogWarn   = impl.LogWarn
+	LogError  = impl.LogError
+	LogStdout = impl.LogStdout
+	LogStderr = impl.LogStderr
+	// LogRowHeight 是 LogView 单行固定高度
+	LogRowHeight        = impl.LogRowHeight
 	ButtonPrimary       = impl.ButtonPrimary
 	ButtonDefault       = impl.ButtonDefault
 	ButtonDashed        = impl.ButtonDashed
@@ -465,6 +479,11 @@ func NewInputNumber(cfg InputNumberConfig) *InputNumber {
 // NewList 创建列表。
 func NewList(cfg ListConfig) *List {
 	return impl.NewList(cfg)
+}
+
+// NewLogView 创建实时日志视图。
+func NewLogView(cfg LogViewConfig) *LogView {
+	return impl.NewLogView(cfg)
 }
 
 // NewMentions 创建提及输入框。

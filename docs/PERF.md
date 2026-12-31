@@ -75,7 +75,25 @@
 
 ## 5. 回归基线（M1-5 起填写）
 
-待 M1-5 落地正式 `BenchmarkLogView*` 后回填实测数字与命令。
+正式基准文件：`internal/fyneui/logview_bench_test.go`（M0 的原型探针已完成使命并删除）。命令：
+
+```powershell
+go test ./internal/fyneui -run '^$' -bench 'BenchmarkLogView' -benchmem -count=3
+go test ./internal/fyneui -run '^$' -bench 'BenchmarkLogViewMemoryCurve' -benchmem -count=1 -benchtime=1x
+```
+
+2026-12-31 实测（960×640 视口、无窗口测试驱动；`-benchtime=10x -count=3` 取中位数）：
+
+| 基准 | 实测 | 对照阈值 |
+| --- | --- | --- |
+| `BenchmarkLogViewAppendBatch5000` | **0.57 ms/op**（0.57 / 0.50 / 0.57），1.68 MB/op、8,590 allocs/op | < 50 ms，达标（余量约 87 倍） |
+| `BenchmarkLogViewStream2000`（66 行/帧 = 2,000 行/秒） | **0.276 ms/帧**（0.259 / 0.283 / 0.276），折算 23–26 万行/秒；10 秒 303 帧约 84 ms CPU | < 16 ms/帧，达标 |
+| `BenchmarkLogViewFilterSearch100k/filter_warn` | **1.14 ms/op** | < 200 ms，达标 |
+| `BenchmarkLogViewFilterSearch100k/search_keyword` | **6.65 ms/op** | < 200 ms，达标 |
+| `BenchmarkLogViewFilterSearch100k/filter_and_search` | **6.37 ms/op** | < 200 ms，达标 |
+| `BenchmarkLogViewMemoryCurve`（heapAfter_MB） | 1,000 行 98.88 → 1 万行 99.76 → 5 万行 103.9 → 10 万行 111.9；10 万行相对 1,000 行净增 **13.0 MB** | ≤ 30 MB，达标 |
+
+说明：内存绝对值包含 Fyne 测试驱动与内嵌字体的固定占用；判定看同一进程内随行数增长的净增量。
 
 ## 6. 优化记录（M2-5 起填写）
 

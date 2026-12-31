@@ -61,6 +61,7 @@ func TestFacadeConstructors(t *testing.T) {
 		{"Input", fyneui.NewInput(fyneui.InputConfig{Placeholder: "请输入", AllowClear: true})},
 		{"InputNumber", fyneui.NewInputNumber(fyneui.InputNumberConfig{Value: 3, Min: 0, Max: 10})},
 		{"List", fyneui.NewList(fyneui.ListConfig{Items: []fyneui.ListItem{{Title: "一项", Description: "说明", Meta: "刚刚"}}, Bordered: true})},
+		{"LogView", fyneui.NewLogView(fyneui.LogViewConfig{Follow: true, EmptyText: "暂无日志"})},
 		{"Mentions", fyneui.NewMentions(fyneui.MentionsConfig{Options: []fyneui.MentionOption{{Label: "林晓", Value: "lin"}}})},
 		{"Menu", fyneui.NewMenu(fyneui.MenuConfig{Items: []fyneui.MenuItem{{Key: "home", Label: "概览"}, {Key: "settings", Label: "设置"}}, Selected: "home"})},
 		{"Pagination", fyneui.NewPagination(fyneui.PaginationConfig{Total: 120, PageSize: 10, Current: 1})},
@@ -171,6 +172,9 @@ func TestFacadeOverlayHost(t *testing.T) {
 
 // TestFacadeConstantsAndHelpers 验证门面转发的常量、图标与布局排版辅助函数。
 func TestFacadeConstantsAndHelpers(t *testing.T) {
+	if fyneui.LogDebug == fyneui.LogError || fyneui.LogStdout == fyneui.LogStderr || fyneui.LogRowHeight != 24 {
+		t.Fatal("日志级别/来源常量或行高不符")
+	}
 	if fyneui.ButtonPrimary == fyneui.ButtonDefault || fyneui.ButtonDashed == fyneui.ButtonText {
 		t.Fatal("按钮类型常量应互不相同")
 	}
