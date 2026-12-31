@@ -162,6 +162,22 @@ func (r *cardRenderer) MinSize() fyne.Size {
 	return fyne.NewSize(w, h)
 }
 
+func (c *Card) minHeightForWidth(width float32) float32 {
+	pad := c.cfg.Padding
+	innerW := width - pad*2
+	if innerW < 0 {
+		innerW = 0
+	}
+	h := pad * 2
+	if c.cfg.Title != "" || c.cfg.Extra != "" {
+		h += 22 + uikit.Spacing2 + 1 + uikit.Spacing3
+	}
+	if c.cfg.Content != nil {
+		h += HeightForWidth(c.cfg.Content, innerW)
+	}
+	return h
+}
+
 func (r *cardRenderer) Refresh() {
 	r.owner.apply()
 	r.bg.Refresh()

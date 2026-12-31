@@ -105,11 +105,13 @@ type richText struct {
 	widget.BaseWidget
 	text   string
 	preset TextPreset
+	render *richTextRenderer
 }
 
 func (t *richText) CreateRenderer() fyne.WidgetRenderer {
-	r := &richTextRenderer{owner: t, txt: textObj(t.text, uikit.FS13, color.Black, false)}
+	r := &richTextRenderer{owner: t, width: -1}
 	r.sync()
+	t.render = r
 	return r
 }
 
@@ -119,45 +121,116 @@ func (t *richText) SetText(s string) {
 	t.Refresh()
 }
 
+// MinSize 返回单行自然尺寸；受限宽度下的换行高度由 minHeightForWidth 与布局器协作计算。
+func (t *richText) MinSize() fyne.Size {
+	lines := wrapLines(t.text, uikit.FS13, 1e9)
+	w := float32(0)
+	for _, line := range lines {
+		if lw := measure(line, uikit.FS13, false).Width; lw > w {
+			w = lw
+		}
+	}
+	return fyne.NewSize(w+2, richTextHeight(len(lines)))
+}
+
+func richTextHeight(n int) float32 {
+	if n < 1 {
+		n = 1
+	}
+	lineH := measure("中", uikit.FS13, false).Height + 2
+	if n == 1 {
+		return lineH
+	}
+	return lineH + float32(n-1)*lineHeight(uikit.FS13)
+}
+
+func (t *richText) minHeightForWidth(width float32) float32 {
+	if width <= 0 {
+		return t.MinSize().Height
+	}
+	return richTextHeight(len(wrapLines(t.text, uikit.FS13, width)))
+}
+
 type richTextRenderer struct {
 	owner *richText
-	txt   *canvas.Text
+	lines []*canvas.Text
+	width float32
 }
 
 func (r *richTextRenderer) sync() {
 	p := paletteOfWidget(r.owner)
-	r.txt.Text = r.owner.text
-	r.txt.TextSize = uikit.FS13
+	var col color.Color = p.Text
 	switch r.owner.preset {
 	case TextSecondary:
-		r.txt.Color = p.Text2
+		col = p.Text2
 	case TextSuccess:
-		r.txt.Color = p.SuccessText
+		col = p.SuccessText
 	case TextWarning:
-		r.txt.Color = p.WarningText
+		col = p.WarningText
 	case TextDanger:
-		r.txt.Color = p.ErrorText
+		col = p.ErrorText
 	case TextDisabled:
-		r.txt.Color = p.Text3
-	default:
-		r.txt.Color = p.Text
+		col = p.Text3
 	}
-	r.txt.Refresh()
+	for _, l := range r.lines {
+		l.Color = col
+		l.Refresh()
+	}
+}
+
+func (r *richTextRenderer) ensureLines(width float32) {
+	if width < 1 {
+		width = 1
+	}
+	if r.width == width && len(r.lines) > 0 {
+		return
+	}
+	r.width = width
+	wrapped := wrapLines(r.owner.text, uikit.FS13, width)
+	for len(r.lines) < len(wrapped) {
+		r.lines = append(r.lines, textObj("", uikit.FS13, color.Black, false))
+	}
+	r.lines = r.lines[:len(wrapped)]
+	for i, line := range wrapped {
+		r.lines[i].Text = line
+		r.lines[i].TextSize = uikit.FS13
+	}
+	r.sync()
 }
 
 func (r *richTextRenderer) Layout(size fyne.Size) {
-	r.txt.Resize(fyne.NewSize(size.Width, r.MinSize().Height))
-	r.txt.Move(fyne.NewPos(0, 0))
+	r.ensureLines(size.Width)
+	lineH := measure("中", uikit.FS13, false).Height + 2
+	stride := lineH
+	if len(r.lines) > 1 {
+		stride = lineHeight(uikit.FS13)
+	}
+	for i, l := range r.lines {
+		l.Resize(fyne.NewSize(size.Width, lineH))
+		l.Move(fyne.NewPos(0, float32(i)*stride))
+	}
 }
 
 func (r *richTextRenderer) MinSize() fyne.Size {
-	m := measure(r.owner.text, uikit.FS13, false)
-	return fyne.NewSize(m.Width+2, m.Height+2)
+	return r.owner.MinSize()
 }
 
-func (r *richTextRenderer) Refresh() { r.sync() }
+func (r *richTextRenderer) Refresh() {
+	if r.owner.render == r && r.width >= 0 {
+		// 文本或主题变化时按当前宽度重新折行并刷新颜色。
+		cur := r.width
+		r.width = -1
+		r.ensureLines(cur)
+	}
+	r.sync()
+}
+
 func (r *richTextRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{r.txt}
+	out := make([]fyne.CanvasObject, len(r.lines))
+	for i, l := range r.lines {
+		out[i] = l
+	}
+	return out
 }
 func (r *richTextRenderer) Destroy() {}
 

@@ -17,6 +17,64 @@ type gapLayout struct {
 	gap      float32
 }
 
+// widthHeightAware 由需要按可用宽度折行的控件实现（如正文 Text、Card）。
+type widthHeightAware interface {
+	minHeightForWidth(width float32) float32
+}
+
+// widthHeightLayout 由能按给定宽度计算容器高度的布局实现。
+type widthHeightLayout interface {
+	HeightForWidth(objs []fyne.CanvasObject, width float32) float32
+}
+
+// HeightForWidth 按给定宽度计算对象所需高度，使自动换行文本在受限宽度下获得正确行高。
+// 无法感知宽度的对象回退到 MinSize().Height。
+func HeightForWidth(obj fyne.CanvasObject, width float32) float32 {
+	if obj == nil || !obj.Visible() {
+		return 0
+	}
+	if w, ok := obj.(widthHeightAware); ok {
+		return w.minHeightForWidth(width)
+	}
+	if c, ok := obj.(*fyne.Container); ok {
+		if l, ok := c.Layout.(widthHeightLayout); ok {
+			return l.HeightForWidth(c.Objects, width)
+		}
+	}
+	return obj.MinSize().Height
+}
+
+func (g gapLayout) HeightForWidth(objs []fyne.CanvasObject, width float32) float32 {
+	if len(objs) == 0 {
+		return 0
+	}
+	if !g.vertical {
+		h := float32(0)
+		for _, o := range objs {
+			if !o.Visible() {
+				continue
+			}
+			if oh := o.MinSize().Height; oh > h {
+				h = oh
+			}
+		}
+		return h
+	}
+	h := float32(0)
+	n := 0
+	for _, o := range objs {
+		if !o.Visible() {
+			continue
+		}
+		if n > 0 {
+			h += g.gap
+		}
+		h += HeightForWidth(o, width)
+		n++
+	}
+	return h
+}
+
 func (g gapLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 	if len(objs) == 0 {
 		return
@@ -27,7 +85,7 @@ func (g gapLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 			if !o.Visible() {
 				continue
 			}
-			h := o.MinSize().Height
+			h := HeightForWidth(o, size.Width)
 			o.Resize(fyne.NewSize(size.Width, h))
 			o.Move(fyne.NewPos(0, y))
 			y += h + g.gap
@@ -256,7 +314,7 @@ func (g gridLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 		}
 		rowH := float32(0)
 		for i := start; i < end; i++ {
-			if h := objs[i].MinSize().Height; h > rowH {
+			if h := HeightForWidth(objs[i], cellW); h > rowH {
 				rowH = h
 			}
 		}
@@ -267,6 +325,34 @@ func (g gridLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 		}
 		y += rowH + g.gap
 	}
+}
+
+func (g gridLayout) HeightForWidth(objs []fyne.CanvasObject, width float32) float32 {
+	if g.cols <= 0 || len(objs) == 0 {
+		return 0
+	}
+	cellW := (width - g.gap*float32(g.cols-1)) / float32(g.cols)
+	if cellW < 0 {
+		cellW = 0
+	}
+	totalH := float32(0)
+	for start := 0; start < len(objs); start += g.cols {
+		end := start + g.cols
+		if end > len(objs) {
+			end = len(objs)
+		}
+		rowH := float32(0)
+		for i := start; i < end; i++ {
+			if h := HeightForWidth(objs[i], cellW); h > rowH {
+				rowH = h
+			}
+		}
+		totalH += rowH
+		if end < len(objs) {
+			totalH += g.gap
+		}
+	}
+	return totalH
 }
 
 func (g gridLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {

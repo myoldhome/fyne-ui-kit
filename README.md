@@ -870,7 +870,7 @@ tour.Open()
 | 通用 | Button 按钮 | `NewButton(ButtonConfig)` | Primary/Default/Dashed/Text/Link 及 `ButtonDangerOutline`，支持 `IconName`、danger/loading/disabled/block |
 | 通用 | IconButton 图标按钮 | `NewIconButton(IconButtonConfig)` | 透明点击区 + lucide 线性图标，支持 Danger、禁用、动态换图标 |
 | 通用 | Icon 图标 | `NewIcon(IconConfig)` `IconResource(name, color)` | 按名取 SVG 图标（`IconSearch` 等常量），按名 + 色缓存资源 |
-| 通用 | Typography 排版 | `Title` `Text` `DividerText` `Link` `Code` | 分级标题、次要/语义文字、文本链接、代码块 |
+| 通用 | Typography 排版 | `Title` `Text` `DividerText` `Link` `Code` | 分级标题、次要/语义文字（在 `Col`/`Grid`/`Card` 受限宽度下自动按宽度换行并撑开高度，`HeightForWidth` 供自定义布局协作）、文本链接、代码块 |
 | 通用 | Divider 分割线 | `Divider()` `DividerText(s)` | 1px 分隔线 / 带文字分隔线 |
 | 通用 | Tag 标签 | `NewTag(TagConfig)` | 6 种预设色、可关闭，关闭按钮使用 lucide X |
 | 通用 | Badge 徽标 | `NewBadge(BadgeConfig)` | 实心数字/文本徽标，或 `Soft` 浅底胶囊（可选 `DotBefore` 前置圆点） |

@@ -790,6 +790,17 @@ func (p padLayout) MinSize(objs []fyne.CanvasObject) fyne.Size {
 	return fyne.NewSize(ms.Width+p.l+p.r, ms.Height+p.t+p.b)
 }
 
+func (p padLayout) HeightForWidth(objs []fyne.CanvasObject, width float32) float32 {
+	if len(objs) == 0 {
+		return 0
+	}
+	inner := width - p.l - p.r
+	if inner < 0 {
+		inner = 0
+	}
+	return fyneui.HeightForWidth(objs[0], inner) + p.t + p.b
+}
+
 func padded(l, t, r, b float32, o fyne.CanvasObject) *fyne.Container {
 	return container.New(padLayout{l: l, t: t, r: r, b: b}, o)
 }
@@ -834,6 +845,7 @@ func (r *boxSizeRenderer) Destroy()                     {}
 type pageWidth struct {
 	widget.BaseWidget
 	maxW    float32
+	lastW   float32
 	content fyne.CanvasObject
 }
 
@@ -853,13 +865,19 @@ func (r *pageWidthRenderer) Layout(size fyne.Size) {
 	if w > size.Width {
 		w = size.Width
 	}
-	ch := o.content.MinSize().Height
+	o.lastW = w
+	ch := fyneui.HeightForWidth(o.content, w)
 	o.content.Resize(fyne.NewSize(w, ch))
 	o.content.Move(fyne.NewPos((size.Width-w)/2, 0))
 }
 
 func (r *pageWidthRenderer) MinSize() fyne.Size {
-	return fyne.NewSize(r.owner.maxW, r.owner.content.MinSize().Height)
+	o := r.owner
+	w := o.maxW
+	if o.lastW > 0 && o.lastW < w {
+		w = o.lastW
+	}
+	return fyne.NewSize(w, fyneui.HeightForWidth(o.content, w))
 }
 func (r *pageWidthRenderer) Refresh() { r.owner.content.Refresh() }
 func (r *pageWidthRenderer) Objects() []fyne.CanvasObject {
