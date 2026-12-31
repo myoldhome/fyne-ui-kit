@@ -19,22 +19,49 @@ type EmptyConfig struct {
 // Empty 是空状态占位（对应 Ant Design Empty）。
 type Empty struct {
 	widget.BaseWidget
-	cfg    EmptyConfig
-	render *emptyRenderer
+	cfg       EmptyConfig
+	textSet   bool
+	render    *emptyRenderer
+	localeSub *localeSubscription
 }
 
-// NewEmpty 创建空状态。
+// NewEmpty 创建空状态。Text 为空时使用当前 locale 的 empty.default 文案。
 func NewEmpty(cfg EmptyConfig) *Empty {
-	if cfg.Text == "" {
-		cfg.Text = "暂无数据"
+	textSet := cfg.Text != ""
+	if !textSet {
+		cfg.Text = LocaleText(LocaleKeyEmptyDefault)
 	}
-	e := &Empty{cfg: cfg}
+	e := &Empty{cfg: cfg, textSet: textSet}
 	e.ExtendBaseWidget(e)
 	return e
 }
 
+// SetText 更新空状态主文案。
+func (e *Empty) SetText(text string) {
+	e.textSet = text != ""
+	e.cfg.Text = text
+	e.apply()
+	if e.render != nil {
+		e.render.title.Text = text
+		e.render.title.Refresh()
+		e.Refresh()
+	}
+}
+
+// SetDetail 更新空状态辅助说明。
+func (e *Empty) SetDetail(detail string) {
+	e.cfg.Detail = detail
+	e.Refresh()
+}
+
+// Text 返回当前主文案。
+func (e *Empty) Text() string { return e.cfg.Text }
+
 func (e *Empty) CreateRenderer() fyne.WidgetRenderer {
 	if e.render == nil {
+		if !e.textSet {
+			e.cfg.Text = LocaleText(LocaleKeyEmptyDefault)
+		}
 		r := &emptyRenderer{owner: e}
 		r.mark = canvas.NewImageFromResource(nil)
 		r.mark.FillMode = canvas.ImageFillContain
@@ -44,6 +71,16 @@ func (e *Empty) CreateRenderer() fyne.WidgetRenderer {
 		r.detail.Alignment = fyne.TextAlignCenter
 		e.render = r
 		e.apply()
+		e.localeSub = subscribeLocaleChange(func() {
+			if e.textSet {
+				return
+			}
+			e.cfg.Text = LocaleText(LocaleKeyEmptyDefault)
+			if e.render != nil {
+				e.render.title.Text = e.cfg.Text
+				e.render.title.Refresh()
+			}
+		})
 	}
 	return e.render
 }
@@ -109,4 +146,9 @@ func (r *emptyRenderer) Objects() []fyne.CanvasObject {
 	return []fyne.CanvasObject{r.mark, r.title, r.detail}
 }
 
-func (r *emptyRenderer) Destroy() {}
+func (r *emptyRenderer) Destroy() {
+	if r.owner != nil && r.owner.localeSub != nil {
+		r.owner.localeSub.stop()
+		r.owner.localeSub = nil
+	}
+}

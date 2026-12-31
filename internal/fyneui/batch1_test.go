@@ -469,8 +469,9 @@ func TestRangePickerSelectOrderAndDisabled(t *testing.T) {
 	if start.Day() != 10 || end.Day() != 20 || rp.Start().Day() != 10 || rp.End().Day() != 20 {
 		t.Fatalf("反向选择应自动排序，start=%v end=%v rp=%v~%v", start, end, rp.Start(), rp.End())
 	}
-	if rp.displayText() != "2026-12-10 ~ 2026-12-20" {
-		t.Fatalf("选择后显示文案不符：%q", rp.displayText())
+	want := panel.days[idx10].date.Format("2006-01-02") + " ~ " + panel.days[idx20].date.Format("2006-01-02")
+	if rp.displayText() != want {
+		t.Fatalf("选择后显示文案不符：got %q want %q", rp.displayText(), want)
 	}
 
 	// 禁用日期

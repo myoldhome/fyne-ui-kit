@@ -45,6 +45,7 @@ var ComponentPages = []PageInfo{
 	{"more", "协作与展示", "协作与展示", "评分 Rate、提及 Mentions、穿梭框 Transfer、水印 Watermark 与二维码 QRCode。"},
 	{"extra", "引导与媒体", "引导与媒体", "颜色选择 ColorPicker、日历 Calendar、走马灯 Carousel、锚点 Anchor、图片 Image、悬浮按钮 FloatButton 与漫游引导 Tour。"},
 	{"console", "脚本控制台", "脚本控制台", "TaskPanel 任务列表与 LogView 实时日志：运行中、失败、级别过滤/搜索与上拉暂停状态。"},
+	{"layout", "布局与国际化", "布局与国际化", "Flex 弹性布局、响应式栅格与布局切换、Splitter 分隔面板、ConfigProvider/locale 国际化，以及 Table 展开行、固定列与列宽持久化。"},
 }
 
 // Pages 是全部可导航页（顺序即测试覆盖顺序）。
@@ -56,6 +57,7 @@ var Pages = []PageInfo{
 	ComponentPages[0], ComponentPages[1], ComponentPages[2], ComponentPages[3],
 	ComponentPages[4], ComponentPages[5], ComponentPages[6], ComponentPages[7], ComponentPages[8], ComponentPages[9],
 	ComponentPages[10], ComponentPages[11], ComponentPages[12], ComponentPages[13],
+	ComponentPages[14],
 	{"settings", "设置", "设置", ""},
 }
 
@@ -116,6 +118,13 @@ type App struct {
 	consoleFilterSeg    *fyneui.Segmented
 	consoleFilterSearch *fyneui.SearchBox
 	consoleTasks        []*fyneui.Task
+
+	// 布局与国际化页演示控件（供测试与截图脚本访问）
+	layoutProvider     *fyneui.ConfigProvider
+	layoutLocaleSeg    *fyneui.Segmented
+	layoutSplitterDemo *fyneui.Splitter
+	layoutTableDemo    *fyneui.Table
+	layoutEmptyDemo    *fyneui.Empty
 
 	// 工作台数据（内存态）
 	tasks         []Task
@@ -183,6 +192,8 @@ func New(v fyne.ThemeVariant) *App {
 			a.pages[p.Key] = buildExtra(a)
 		case "console":
 			a.pages[p.Key] = buildConsole(a)
+		case "layout":
+			a.pages[p.Key] = buildLayout(a)
 		}
 	}
 

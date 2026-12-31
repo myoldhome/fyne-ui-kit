@@ -36,6 +36,15 @@ type Cell struct {
 // TableRow 是一行数据（列 Key → 值）。
 type TableRow map[string]any
 
+// ColumnFixed 是列的固定（冻结）位置：左右固定列在列宽分配与展示顺序中贴住表格两侧。
+type ColumnFixed int
+
+const (
+	ColumnFixedNone ColumnFixed = iota
+	ColumnFixedLeft
+	ColumnFixedRight
+)
+
 // Column 是列定义。Weight 为相对宽度权重（<=0 按 1 处理）；Width > 0 时作为初始固定列宽。
 type Column struct {
 	Key        string
@@ -48,81 +57,109 @@ type Column struct {
 	Sortable   bool
 	Filterable bool                    // 是否允许在表头打开列筛选面板
 	Editable   bool                    // 是否允许双击编辑（纯文本单元格）
+	Fixed      ColumnFixed             // 固定列位置；Left 恒贴左、Right 恒贴右，不参与弹性缩放
 	Render     func(TableRow) Cell     // 可选：自定义单元格文本/标签
 	Sorter     func(a, b TableRow) int // 可选：自定义排序比较器（对应 Ant Design 列 sorter）
 }
 
 // TableConfig 是表格配置。
 type TableConfig struct {
-	Columns            []Column
-	Rows               []TableRow
-	RowKey             string // 行唯一键字段名，默认 "id"
-	Selection          SelectionMode
-	EmptyText          string
-	TreeChildrenKey    string // 非空时按该字段（[]TableRow）渲染为树形表格
-	ExpandedKeys       []string
-	DefaultExpandAll   bool
-	Summary            func(rows []TableRow) TableRow // 非空时在底部显示汇总行（rows 为当前过滤/排序后的行）
-	OnRowTapped        func(index int, row TableRow)
-	OnSelectionChanged func(keys []string)
-	OnExpand           func(key string, expanded bool)
-	OnCellEdited       func(rowKey, colKey, value string) bool // 返回 false 拒绝修改
+	Columns               []Column
+	Rows                  []TableRow
+	RowKey                string // 行唯一键字段名，默认 "id"
+	Selection             SelectionMode
+	EmptyText             string
+	TreeChildrenKey       string // 非空时按该字段（[]TableRow）渲染为树形表格
+	ExpandedKeys          []string
+	DefaultExpandAll      bool
+	ExpandedRowRender     func(row TableRow, index int) fyne.CanvasObject // 非空时启用可展开行，返回行下方详情内容
+	RowExpandable         func(row TableRow) bool                         // 可选：控制某行是否允许展开
+	ExpandedRowKeys       []string                                        // 初始展开的行键
+	OnRowExpand           func(key string, expanded bool)                 // 行展开/收起回调
+	Summary               func(rows []TableRow) TableRow                  // 非空时在底部显示汇总行（rows 为当前过滤/排序后的行）
+	OnRowTapped           func(index int, row TableRow)
+	OnSelectionChanged    func(keys []string)
+	OnExpand              func(key string, expanded bool)
+	OnCellEdited          func(rowKey, colKey, value string) bool // 返回 false 拒绝修改
+	TableKey              string                                  // 列宽持久化键（配合 WidthStore）
+	ColumnWidths          map[string]float32                      // 初始列宽（列 Key → 像素），优先级低于 WidthStore 中已存记录
+	WidthStore            ColumnWidthStore                        // 可选：列宽持久化存储
+	OnColumnWidthsChanged func(widths map[string]float32)         // 列宽变化回调（拖拽/SetColumnWidth(s)/Reset）
 }
 
 type tableEntry struct {
-	key         string
-	row         TableRow
-	depth       int
-	hasChildren bool
-	expanded    bool
-	parentKey   string
+	key           string
+	row           TableRow
+	depth         int
+	hasChildren   bool
+	expanded      bool
+	parentKey     string
+	srcIndex      int
+	rowExpandable bool
+	rowExpanded   bool
+	detail        bool
+	detailObj     fyne.CanvasObject
 }
 
 // Table 是数据表格（对应 Ant Design Table）：固定表头、虚拟滚动行、排序、行选择、空状态、
-// 列宽拖拽、列筛选、汇总行、树形数据与可编辑单元格。
+// 列宽拖拽、列筛选、汇总行、树形数据、可展开行、固定列、列宽持久化与可编辑单元格。
 type Table struct {
 	widget.BaseWidget
-	cfg        TableConfig
-	entries    []tableEntry
-	selected   map[string]bool
-	sortCol    int
-	sortAsc    bool
-	widths     map[int]float32
-	filters    map[string]map[string]bool
-	expanded   map[string]bool
-	summaryRow TableRow
-	hasSummary bool
-	filterPop  *widget.PopUp
-	filterPane *tableFilterPanel
-	filterCol  int
-	editPop    *widget.PopUp
-	editInput  *Input
-	editKey    string
-	editCol    string
-	header     *tableHeader
-	render     *tableRenderer
+	cfg          TableConfig
+	entries      []tableEntry
+	selected     map[string]bool
+	sortCol      int
+	sortAsc      bool
+	widths       map[int]float32
+	filters      map[string]map[string]bool
+	expanded     map[string]bool
+	rowExpanded  map[string]bool
+	summaryRow   TableRow
+	hasSummary   bool
+	filterPop    *widget.PopUp
+	filterPane   *tableFilterPanel
+	filterCol    int
+	editPop      *widget.PopUp
+	editInput    *Input
+	editKey      string
+	editCol      string
+	header       *tableHeader
+	render       *tableRenderer
+	emptyTextSet bool
+	localeSub    *localeSubscription
 }
 
-// NewTable 创建表格。
+// NewTable 创建表格。EmptyText 为空时使用当前 locale 的 table.empty 文案。
 func NewTable(cfg TableConfig) *Table {
 	if cfg.RowKey == "" {
 		cfg.RowKey = "id"
 	}
-	if cfg.EmptyText == "" {
-		cfg.EmptyText = "暂无数据"
+	textSet := cfg.EmptyText != ""
+	if !textSet {
+		cfg.EmptyText = LocaleText(LocaleKeyTableEmpty)
 	}
 	t := &Table{cfg: cfg, selected: map[string]bool{}, sortCol: -1, sortAsc: true,
-		widths: map[int]float32{}, filters: map[string]map[string]bool{}, expanded: map[string]bool{}}
+		widths: map[int]float32{}, filters: map[string]map[string]bool{}, expanded: map[string]bool{},
+		rowExpanded: map[string]bool{}, emptyTextSet: textSet}
 	for i, c := range cfg.Columns {
 		if c.Width > 0 {
 			t.widths[i] = c.Width
 		}
+	}
+	t.applyColumnWidthMap(cfg.ColumnWidths)
+	if cfg.WidthStore != nil && cfg.TableKey != "" {
+		t.applyColumnWidthMap(cfg.WidthStore.LoadWidths(cfg.TableKey))
 	}
 	for _, k := range cfg.ExpandedKeys {
 		t.expanded[k] = true
 	}
 	if cfg.DefaultExpandAll && cfg.TreeChildrenKey != "" {
 		t.expandAllKeys(cfg.Rows)
+	}
+	if cfg.ExpandedRowRender != nil {
+		for _, k := range cfg.ExpandedRowKeys {
+			t.rowExpanded[k] = true
+		}
 	}
 	t.header = newTableHeader(t)
 	t.rebuild()
@@ -238,12 +275,34 @@ func (t *Table) filterTree(rows []TableRow) []TableRow {
 	return out
 }
 
-// rebuild 按当前筛选、树展开与排序状态重算可见行。
+func (t *Table) rowCanExpand(row TableRow) bool {
+	if t.cfg.ExpandedRowRender == nil {
+		return false
+	}
+	if t.cfg.RowExpandable != nil {
+		return t.cfg.RowExpandable(row)
+	}
+	return true
+}
+
+func (t *Table) appendDetailEntry(parent tableEntry, srcIndex int) {
+	var obj fyne.CanvasObject
+	if t.cfg.ExpandedRowRender != nil {
+		obj = t.cfg.ExpandedRowRender(parent.row, srcIndex)
+	}
+	t.entries = append(t.entries, tableEntry{
+		key: parent.key + "\x00detail", row: parent.row, depth: parent.depth,
+		parentKey: parent.key, srcIndex: srcIndex, detail: true, detailObj: obj,
+	})
+}
+
+// rebuild 按当前筛选、树展开、排序与行展开状态重算可见行。
 func (t *Table) rebuild() {
 	t.entries = make([]tableEntry, 0, len(t.cfg.Rows))
 	if t.cfg.TreeChildrenKey != "" {
 		filterActive := t.hasActiveFilters()
 		roots := t.filterTree(t.cfg.Rows)
+		rowIdx := 0
 		var walk func(rows []TableRow, depth int, parent, prefix string)
 		walk = func(rows []TableRow, depth int, parent, prefix string) {
 			for i, r := range rows {
@@ -257,8 +316,16 @@ func (t *Table) rebuild() {
 				if filterActive && hasKids {
 					exp = true
 				}
-				t.entries = append(t.entries, tableEntry{key: key, row: r, depth: depth, hasChildren: hasKids,
-					expanded: exp && hasKids, parentKey: parent})
+				srcIdx := rowIdx
+				rowIdx++
+				e := tableEntry{key: key, row: r, depth: depth, hasChildren: hasKids,
+					expanded: exp && hasKids, parentKey: parent, srcIndex: srcIdx}
+				e.rowExpandable = t.rowCanExpand(r)
+				e.rowExpanded = e.rowExpandable && t.rowExpanded[key]
+				t.entries = append(t.entries, e)
+				if e.rowExpanded {
+					t.appendDetailEntry(e, srcIdx)
+				}
 				if hasKids && exp {
 					childPrefix := key
 					if prefix != "" {
@@ -272,24 +339,63 @@ func (t *Table) rebuild() {
 		t.updateSummary()
 		return
 	}
+	base := make([]tableEntry, 0, len(t.cfg.Rows))
+	filterActive := t.hasActiveFilters()
 	for i, r := range t.cfg.Rows {
-		if t.hasActiveFilters() && !t.rowMatchesFilters(r) {
+		if filterActive && !t.rowMatchesFilters(r) {
 			continue
 		}
-		t.entries = append(t.entries, tableEntry{key: t.rowKey(r, i), row: r})
+		key := t.rowKey(r, i)
+		e := tableEntry{key: key, row: r, srcIndex: i}
+		e.rowExpandable = t.rowCanExpand(r)
+		e.rowExpanded = e.rowExpandable && t.rowExpanded[key]
+		base = append(base, e)
 	}
 	if t.sortCol >= 0 && t.sortCol < len(t.cfg.Columns) {
 		col := t.cfg.Columns[t.sortCol]
 		asc := t.sortAsc
-		sort.SliceStable(t.entries, func(i, j int) bool {
-			cmp := tableCellCompare(col, t.entries[i].row, t.entries[j].row)
+		sort.SliceStable(base, func(i, j int) bool {
+			cmp := tableCellCompare(col, base[i].row, base[j].row)
 			if asc {
 				return cmp < 0
 			}
 			return cmp > 0
 		})
 	}
+	for _, e := range base {
+		t.entries = append(t.entries, e)
+		if e.rowExpanded {
+			t.appendDetailEntry(e, e.srcIndex)
+		}
+	}
 	t.updateSummary()
+}
+
+func (t *Table) findRowByKey(key string) (TableRow, int, bool) {
+	var walk func(rows []TableRow, prefix string) (TableRow, int, bool)
+	walk = func(rows []TableRow, prefix string) (TableRow, int, bool) {
+		for i, r := range rows {
+			k := t.rowKey(r, i)
+			full := k
+			if _, ok := r[t.cfg.RowKey]; !ok && prefix != "" {
+				full = prefix + "/" + k
+			}
+			if full == key {
+				return r, i, true
+			}
+			if kids := tableChildren(r, t.cfg.TreeChildrenKey); len(kids) > 0 {
+				childPrefix := full
+				if prefix != "" {
+					childPrefix = prefix + "/" + full
+				}
+				if row, idx, ok := walk(kids, childPrefix); ok {
+					return row, idx, true
+				}
+			}
+		}
+		return nil, 0, false
+	}
+	return walk(t.cfg.Rows, "")
 }
 
 func (t *Table) updateSummary() {
@@ -300,6 +406,9 @@ func (t *Table) updateSummary() {
 	}
 	rows := make([]TableRow, 0, len(t.entries))
 	for _, e := range t.entries {
+		if e.detail {
+			continue
+		}
 		rows = append(rows, e.row)
 	}
 	t.summaryRow = t.cfg.Summary(rows)
@@ -337,6 +446,9 @@ func (t *Table) Rows() []TableRow { return t.cfg.Rows }
 func (t *Table) SelectedKeys() []string {
 	out := make([]string, 0, len(t.selected))
 	for _, e := range t.entries {
+		if e.detail {
+			continue
+		}
 		if t.selected[e.key] {
 			out = append(out, e.key)
 		}
@@ -398,9 +510,12 @@ func (t *Table) sortBy(colIdx int) {
 }
 
 func (t *Table) rowTapped(e tableEntry) {
+	if e.detail {
+		return
+	}
 	idx := -1
 	for i, x := range t.entries {
-		if x.key == e.key {
+		if !x.detail && x.key == e.key {
 			idx = i
 			break
 		}
@@ -504,6 +619,82 @@ func (t *Table) ExpandedKeys() []string {
 	out := make([]string, 0, len(t.expanded))
 	for k, v := range t.expanded {
 		if v {
+			out = append(out, k)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ── 展开行（Ant Design expandable rows）──────────────────────────────
+
+// rowExpandAllowed 判断指定行当前是否允许展开。
+func (t *Table) rowExpandAllowed(key string) bool {
+	if t.cfg.ExpandedRowRender == nil {
+		return false
+	}
+	row, _, ok := t.findRowByKey(key)
+	return ok && t.rowCanExpand(row)
+}
+
+// ExpandRow 展开指定数据行的详情区域（独立于树形节点的展开状态）。
+func (t *Table) ExpandRow(key string) {
+	if !t.rowExpandAllowed(key) || t.rowExpanded[key] {
+		return
+	}
+	t.rowExpanded[key] = true
+	t.rebuild()
+	t.refreshView()
+	if t.cfg.OnRowExpand != nil {
+		t.cfg.OnRowExpand(key, true)
+	}
+}
+
+// CollapseRow 收起指定数据行的详情区域。
+func (t *Table) CollapseRow(key string) {
+	if !t.rowExpanded[key] {
+		return
+	}
+	delete(t.rowExpanded, key)
+	t.rebuild()
+	t.refreshView()
+	if t.cfg.OnRowExpand != nil {
+		t.cfg.OnRowExpand(key, false)
+	}
+}
+
+// ToggleRowExpanded 切换指定数据行的展开状态。
+func (t *Table) ToggleRowExpanded(key string) {
+	if !t.rowExpandAllowed(key) {
+		return
+	}
+	if t.rowExpanded[key] {
+		t.CollapseRow(key)
+		return
+	}
+	t.ExpandRow(key)
+}
+
+// IsRowExpanded 返回指定行是否展开。
+func (t *Table) IsRowExpanded(key string) bool { return t.rowExpanded[key] }
+
+// SetExpandedRowKeys 设置展开的行键（不触发 OnRowExpand）。
+func (t *Table) SetExpandedRowKeys(keys []string) {
+	t.rowExpanded = map[string]bool{}
+	if t.cfg.ExpandedRowRender != nil {
+		for _, k := range keys {
+			t.rowExpanded[k] = true
+		}
+	}
+	t.rebuild()
+	t.refreshView()
+}
+
+// ExpandedRowKeys 返回当前展开的行键（按字典序）。
+func (t *Table) ExpandedRowKeys() []string {
+	out := make([]string, 0, len(t.rowExpanded))
+	for k, v := range t.rowExpanded {
+		if v && t.rowExpandAllowed(k) {
 			out = append(out, k)
 		}
 	}
@@ -686,8 +877,8 @@ func (t *Table) OpenCellEditor(rowKey, colKey string) bool {
 		}
 		return false
 	})
-	cancel := NewButton(ButtonConfig{Text: "取消", Size: SizeSmall, OnTapped: func() { t.CancelEdit() }})
-	ok := NewButton(ButtonConfig{Text: "确定", Type: ButtonPrimary, Size: SizeSmall, OnTapped: func() { t.CommitEdit() }})
+	cancel := NewButton(ButtonConfig{Text: LocaleText(LocaleKeyCommonCancel), Size: SizeSmall, OnTapped: func() { t.CancelEdit() }})
+	ok := NewButton(ButtonConfig{Text: LocaleText(LocaleKeyCommonOK), Type: ButtonPrimary, Size: SizeSmall, OnTapped: func() { t.CommitEdit() }})
 	buttons := container.NewHBox(layout.NewSpacer(), cancel, ok)
 	body := Col(8, in, buttons)
 	pm := widget.NewPopUp(body, canvas)
@@ -792,6 +983,9 @@ func (t *Table) resizeColumnBy(colIdx int, dx float32) {
 		if fw <= 0 {
 			fw = c.Width
 		}
+		if c.Fixed != ColumnFixedNone && fw <= 0 {
+			fw = 140
+		}
 		if fw > 0 {
 			otherFixed += fw
 		} else {
@@ -809,6 +1003,7 @@ func (t *Table) resizeColumnBy(colIdx int, dx float32) {
 		nw = maxW
 	}
 	t.widths[colIdx] = nw
+	t.persistColumnWidths()
 	t.refreshView()
 }
 
@@ -823,6 +1018,7 @@ func (t *Table) tableWidth() float32 {
 }
 
 // colWidths 计算各列像素宽度：显式/拖拽列宽优先，剩余宽度按 Weight 分配。
+// Fixed 列（Left/Right）即使未配置 Width 也按固定列宽（默认 140）处理，不参与弹性缩放。
 func (t *Table) colWidths(total float32) []float32 {
 	n := len(t.cfg.Columns)
 	if n == 0 {
@@ -834,10 +1030,17 @@ func (t *Table) colWidths(total float32) []float32 {
 	out := make([]float32, n)
 	fixed := make([]bool, n)
 	fixedSum := float32(0)
+	hasFixed := false
 	for i, c := range t.cfg.Columns {
 		w := t.widths[i]
 		if w <= 0 {
 			w = c.Width
+		}
+		if c.Fixed != ColumnFixedNone {
+			hasFixed = true
+			if w <= 0 {
+				w = 140
+			}
 		}
 		if w > 0 {
 			out[i] = w
@@ -903,6 +1106,9 @@ func (t *Table) colWidths(total float32) []float32 {
 			}
 			if i == lastFlex {
 				out[i] = rem - used
+				if out[i] < 0 {
+					out[i] = 0
+				}
 			} else {
 				out[i] = float32(int(rem*w/flexSum + 0.5))
 				used += out[i]
@@ -910,7 +1116,11 @@ func (t *Table) colWidths(total float32) []float32 {
 		}
 		return out
 	}
-	// 全部为固定列：总宽不足时按比例缩放，总宽富余时补给最后一列。
+	// 全部为固定列：显式 Fixed 列保持配置宽度（不足时允许溢出、富余时贴边留白）；
+	// 未声明 Fixed 的纯固定宽列表保持历史行为（按比例缩放或在总宽富余时补给最后一列）。
+	if hasFixed {
+		return out
+	}
 	if fixedSum > total && total > 0 {
 		scale := total / fixedSum
 		for i := range out {
@@ -918,6 +1128,59 @@ func (t *Table) colWidths(total float32) []float32 {
 		}
 	} else if fixedSum < total {
 		out[n-1] += total - fixedSum
+	}
+	return out
+}
+
+// tableColLayout 是某列在表格宽度内的最终位置；colIdx 指向原始列下标。
+type tableColLayout struct {
+	colIdx int
+	x      float32
+	width  float32
+}
+
+// columnLayout 计算展示顺序与位置：左固定列贴左、普通列居中、右固定列贴右。
+// 返回顺序即绘制顺序；固定列按其原始顺序排列，普通列保持相对顺序。
+func (t *Table) columnLayout(total float32) []tableColLayout {
+	n := len(t.cfg.Columns)
+	if n == 0 {
+		return nil
+	}
+	widths := t.colWidths(total)
+	left := make([]int, 0, n)
+	mid := make([]int, 0, n)
+	right := make([]int, 0, n)
+	for i, c := range t.cfg.Columns {
+		switch c.Fixed {
+		case ColumnFixedLeft:
+			left = append(left, i)
+		case ColumnFixedRight:
+			right = append(right, i)
+		default:
+			mid = append(mid, i)
+		}
+	}
+	out := make([]tableColLayout, 0, n)
+	x := float32(0)
+	for _, i := range left {
+		out = append(out, tableColLayout{colIdx: i, x: x, width: widths[i]})
+		x += widths[i]
+	}
+	for _, i := range mid {
+		out = append(out, tableColLayout{colIdx: i, x: x, width: widths[i]})
+		x += widths[i]
+	}
+	rightSum := float32(0)
+	for _, i := range right {
+		rightSum += widths[i]
+	}
+	rx := total - rightSum
+	if rx < 0 {
+		rx = 0
+	}
+	for _, i := range right {
+		out = append(out, tableColLayout{colIdx: i, x: rx, width: widths[i]})
+		rx += widths[i]
 	}
 	return out
 }
@@ -949,7 +1212,18 @@ func (t *Table) CreateRenderer() fyne.WidgetRenderer {
 			},
 		)
 		r.list.HideSeparators = true
+		if !t.emptyTextSet {
+			t.cfg.EmptyText = LocaleText(LocaleKeyTableEmpty)
+		}
 		r.empty = NewEmpty(EmptyConfig{Text: t.cfg.EmptyText})
+		t.localeSub = subscribeLocaleChange(func() {
+			if t.emptyTextSet || t.render == nil || t.render.empty == nil {
+				return
+			}
+			text := LocaleText(LocaleKeyTableEmpty)
+			t.cfg.EmptyText = text
+			t.render.empty.SetText(text)
+		})
 		r.summary = newTableSummary(t)
 		t.render = r
 		r.sync()
@@ -958,13 +1232,41 @@ func (t *Table) CreateRenderer() fyne.WidgetRenderer {
 }
 
 type tableRenderer struct {
-	owner   *Table
-	list    *widget.List
-	empty   *Empty
-	summary *tableSummary
+	owner     *Table
+	list      *widget.List
+	empty     *Empty
+	summary   *tableSummary
+	lastWidth float32
 }
 
 const tableSummaryH float32 = uikit.TableRowHeight
+
+func (t *Table) entryHeight(e tableEntry, width float32) float32 {
+	if !e.detail {
+		return uikit.TableRowHeight
+	}
+	inner := width - uikit.Spacing4*2
+	if inner < 0 {
+		inner = 0
+	}
+	h := float32(48)
+	if e.detailObj != nil {
+		h = HeightForWidth(e.detailObj, inner) + uikit.Spacing3*2
+	}
+	if h < 48 {
+		h = 48
+	}
+	return h
+}
+
+func (r *tableRenderer) syncItemHeights(width float32) {
+	if r.list == nil || r.owner == nil {
+		return
+	}
+	for i := range r.owner.entries {
+		r.list.SetItemHeight(i, r.owner.entryHeight(r.owner.entries[i], width))
+	}
+}
 
 func (r *tableRenderer) bodyTop() float32 { return uikit.TableHeadHeight }
 
@@ -979,6 +1281,10 @@ func (r *tableRenderer) Layout(size fyne.Size) {
 	// 表头高度固定，主体填满剩余区域；汇总行固定在底部。
 	r.owner.header.Resize(fyne.NewSize(size.Width, uikit.TableHeadHeight))
 	r.owner.header.Move(fyne.NewPos(0, 0))
+	if size.Width != r.lastWidth {
+		r.lastWidth = size.Width
+		r.syncItemHeights(size.Width)
+	}
 	by := r.bodyTop()
 	bottom := r.bodyBottom(size)
 	bh := bottom - by
@@ -1041,13 +1347,19 @@ func (r *tableRenderer) sync() {
 	if r.summary != nil {
 		r.summary.sync()
 	}
+	r.syncItemHeights(r.owner.tableWidth())
 }
 
 func (r *tableRenderer) Objects() []fyne.CanvasObject {
 	return []fyne.CanvasObject{r.owner.header, r.list, r.empty, r.summary}
 }
 
-func (r *tableRenderer) Destroy() {}
+func (r *tableRenderer) Destroy() {
+	if r.owner != nil && r.owner.localeSub != nil {
+		r.owner.localeSub.stop()
+		r.owner.localeSub = nil
+	}
+}
 
 // ── 汇总行 ──────────────────────────────────────────────────────────
 
@@ -1124,17 +1436,15 @@ func (r *tableSummaryRenderer) Layout(size fyne.Size) {
 	r.bg.Move(fyne.NewPos(0, 0))
 	r.line.Resize(fyne.NewSize(size.Width, 1))
 	r.line.Move(fyne.NewPos(0, 0))
-	widths := r.owner.table.colWidths(size.Width)
-	x := float32(0)
-	for i, txt := range r.texts {
-		w := float32(0)
-		if i < len(widths) {
-			w = widths[i]
+	layout := r.owner.table.columnLayout(size.Width)
+	for _, col := range layout {
+		if col.colIdx < 0 || col.colIdx >= len(r.texts) {
+			continue
 		}
+		txt := r.texts[col.colIdx]
 		pad := uikit.Spacing3
-		txt.Resize(fyne.NewSize(maxFloat(0, w-pad*2), size.Height))
-		txt.Move(fyne.NewPos(x+pad, 0))
-		x += w
+		txt.Resize(fyne.NewSize(maxFloat(0, col.width-pad*2), size.Height))
+		txt.Move(fyne.NewPos(col.x+pad, 0))
 	}
 }
 
@@ -1211,16 +1521,13 @@ func (r *tableHeaderRenderer) Layout(size fyne.Size) {
 	h.bg.Move(fyne.NewPos(0, 0))
 	h.line.Resize(fyne.NewSize(size.Width, 1))
 	h.line.Move(fyne.NewPos(0, uikit.TableHeadHeight-1))
-	widths := h.table.colWidths(size.Width)
-	x := float32(0)
-	for i, c := range h.cells {
-		w := float32(0)
-		if i < len(widths) {
-			w = widths[i]
+	for _, col := range h.table.columnLayout(size.Width) {
+		if col.colIdx < 0 || col.colIdx >= len(h.cells) {
+			continue
 		}
-		c.Resize(fyne.NewSize(w, uikit.TableHeadHeight-1))
-		c.Move(fyne.NewPos(x, 0))
-		x += w
+		c := h.cells[col.colIdx]
+		c.Resize(fyne.NewSize(col.width, uikit.TableHeadHeight-1))
+		c.Move(fyne.NewPos(col.x, 0))
 	}
 }
 
@@ -1499,13 +1806,15 @@ func (r *tableResizeGripRenderer) Destroy() {}
 
 type tableRow struct {
 	widget.BaseWidget
-	table    *Table
-	entry    tableEntry
-	cells    []*tableCell
-	hover    bool
-	selected bool
-	bg       *canvas.Rectangle
-	line     *canvas.Rectangle
+	table      *Table
+	entry      tableEntry
+	cells      []*tableCell
+	hover      bool
+	selected   bool
+	bg         *canvas.Rectangle
+	line       *canvas.Rectangle
+	detailHost *fyne.Container
+	render     *tableRowRenderer
 }
 
 var (
@@ -1525,20 +1834,54 @@ func newTableRow(t *Table) *tableRow {
 func (r *tableRow) CreateRenderer() fyne.WidgetRenderer {
 	r.bg = newRoundRect(color.Transparent, color.Transparent, 0, 0)
 	r.line = canvas.NewRectangle(color.Black)
+	r.detailHost = container.NewStack()
+	r.detailHost.Hide()
 	r.sync()
-	return &tableRowRenderer{owner: r}
+	r.render = &tableRowRenderer{owner: r}
+	return r.render
 }
 
 func (r *tableRow) setEntry(e tableEntry) {
+	if r.detailHost == nil {
+		r.detailHost = container.NewStack()
+	}
 	r.entry = e
 	r.hover = false
-	r.selected = r.table.selected[e.key]
+	r.selected = !e.detail && r.table.selected[e.key]
+	if e.detail {
+		for _, c := range r.cells {
+			c.Hide()
+		}
+		if e.detailObj != nil {
+			r.detailHost.Objects = []fyne.CanvasObject{e.detailObj}
+		} else {
+			r.detailHost.Objects = nil
+		}
+		r.detailHost.Show()
+		r.detailHost.Refresh()
+		r.sync()
+		r.relayout()
+		return
+	}
+	r.detailHost.Hide()
+	r.detailHost.Objects = nil
 	for i, c := range r.cells {
+		c.rowExpand = i == 0 && e.rowExpandable
+		c.rowExpanded = i == 0 && e.rowExpanded
+		c.Show()
 		if i < len(r.table.cfg.Columns) {
 			c.setEntry(cellData(r.table.cfg.Columns[i], e.row), e, i == 0 && r.table.cfg.TreeChildrenKey != "")
 		}
 	}
 	r.sync()
+	r.relayout()
+}
+
+// relayout 在控件复用更新内容后立即按当前尺寸重排，避免详情文本以旧宽度/零宽度折行。
+func (r *tableRow) relayout() {
+	if r.render != nil && r.Size().Width > 0 {
+		r.render.Layout(r.Size())
+	}
 }
 
 func (r *tableRow) sync() {
@@ -1546,6 +1889,13 @@ func (r *tableRow) sync() {
 		return
 	}
 	p := paletteOfWidget(r)
+	if r.entry.detail {
+		r.bg.FillColor = p.Surface1
+		r.line.FillColor = p.Border
+		r.bg.Refresh()
+		r.line.Refresh()
+		return
+	}
 	switch {
 	case r.selected:
 		r.bg.FillColor = p.AccentSoft
@@ -1563,11 +1913,23 @@ func (r *tableRow) sync() {
 }
 
 func (r *tableRow) Tapped(*fyne.PointEvent) {
+	if r.entry.detail {
+		return
+	}
 	r.table.rowTapped(r.entry)
 }
-func (r *tableRow) MouseIn(*desktop.MouseEvent)    { r.hover = true; r.sync() }
+func (r *tableRow) MouseIn(*desktop.MouseEvent) {
+	if r.entry.detail {
+		return
+	}
+	r.hover = true
+	r.sync()
+}
 func (r *tableRow) MouseMoved(*desktop.MouseEvent) {}
-func (r *tableRow) MouseOut()                      { r.hover = false; r.sync() }
+func (r *tableRow) MouseOut() {
+	r.hover = false
+	r.sync()
+}
 
 type tableRowRenderer struct {
 	owner *tableRow
@@ -1579,16 +1941,26 @@ func (r *tableRowRenderer) Layout(size fyne.Size) {
 	row.bg.Move(fyne.NewPos(0, 0))
 	row.line.Resize(fyne.NewSize(size.Width, 1))
 	row.line.Move(fyne.NewPos(0, size.Height-1))
-	widths := row.table.colWidths(size.Width)
-	x := float32(0)
-	for i, c := range row.cells {
-		w := float32(0)
-		if i < len(widths) {
-			w = widths[i]
+	if row.entry.detail {
+		if row.detailHost != nil {
+			innerW := maxFloat(0, size.Width-uikit.Spacing4*2)
+			innerH := maxFloat(0, size.Height-uikit.Spacing3*2)
+			row.detailHost.Resize(fyne.NewSize(innerW, innerH))
+			row.detailHost.Move(fyne.NewPos(uikit.Spacing4, uikit.Spacing3))
+			row.detailHost.Layout.Layout(row.detailHost.Objects, row.detailHost.Size())
 		}
-		c.Resize(fyne.NewSize(w, size.Height-1))
-		c.Move(fyne.NewPos(x, 0))
-		x += w
+		return
+	}
+	if row.detailHost != nil {
+		row.detailHost.Hide()
+	}
+	for _, col := range row.table.columnLayout(size.Width) {
+		if col.colIdx < 0 || col.colIdx >= len(row.cells) {
+			continue
+		}
+		c := row.cells[col.colIdx]
+		c.Resize(fyne.NewSize(col.width, size.Height-1))
+		c.Move(fyne.NewPos(col.x, 0))
 	}
 }
 
@@ -1609,26 +1981,33 @@ func (r *tableRowRenderer) Objects() []fyne.CanvasObject {
 	for _, c := range r.owner.cells {
 		objs = append(objs, c)
 	}
+	if r.owner.detailHost != nil {
+		objs = append(objs, r.owner.detailHost)
+	}
 	return objs
 }
 
 func (r *tableRowRenderer) Destroy() {}
 
-// tableCell 是表格内的单元格：纯文本或标签，支持树形缩进/展开与双击编辑。
+// tableCell 是表格内的单元格：纯文本或标签，支持树形缩进/展开、行展开箭头与双击编辑。
 type tableCell struct {
 	widget.BaseWidget
-	table      *Table
-	colIdx     int
-	col        Column
-	cell       Cell
-	entry      tableEntry
-	tree       bool
-	editable   bool
-	toggle     *canvas.Image
-	toggleRect rectBox
-	bg         *canvas.Rectangle
-	txt        *canvas.Text
-	render     *tableCellRenderer
+	table         *Table
+	colIdx        int
+	col           Column
+	cell          Cell
+	entry         tableEntry
+	tree          bool
+	editable      bool
+	rowExpand     bool
+	rowExpanded   bool
+	rowToggle     *canvas.Image
+	rowToggleRect rectBox
+	toggle        *canvas.Image
+	toggleRect    rectBox
+	bg            *canvas.Rectangle
+	txt           *canvas.Text
+	render        *tableCellRenderer
 }
 
 var (
@@ -1645,6 +2024,8 @@ func newTableCell(t *Table, idx int, col Column) *tableCell {
 func (c *tableCell) CreateRenderer() fyne.WidgetRenderer {
 	c.bg = newRoundRect(color.Transparent, color.Transparent, 1, uikit.RadiusSM)
 	c.txt = textObj("", uikit.FS13, color.Black, false)
+	c.rowToggle = canvas.NewImageFromResource(nil)
+	c.rowToggle.FillMode = canvas.ImageFillContain
 	c.toggle = canvas.NewImageFromResource(nil)
 	c.toggle.FillMode = canvas.ImageFillContain
 	c.render = &tableCellRenderer{owner: c}
@@ -1691,6 +2072,17 @@ func (c *tableCell) sync() {
 	c.txt.TextSize = uikit.FS13
 	// 标签单元格的文字始终在胶囊内水平居中；普通单元格才使用列对齐方式。
 	c.txt.Alignment = c.col.Align
+	if c.colIdx == 0 && c.rowExpand {
+		c.rowToggle.Show()
+		ic := IconChevronRight
+		if c.rowExpanded {
+			ic = IconChevronDown
+		}
+		c.rowToggle.Resource = IconResource(ic, p.Text3)
+		c.rowToggle.Refresh()
+	} else {
+		c.rowToggle.Hide()
+	}
 	if c.tree && c.colIdx == 0 && c.entry.hasChildren {
 		c.toggle.Show()
 		ic := IconChevronRight
@@ -1722,6 +2114,13 @@ func (c *tableCell) sync() {
 }
 
 func (c *tableCell) Tapped(ev *fyne.PointEvent) {
+	if c.colIdx == 0 && c.rowExpand && ev != nil && c.rowToggleRect.w > 0 {
+		r := c.rowToggleRect
+		if ev.Position.X >= r.x && ev.Position.X <= r.x+r.w && ev.Position.Y >= r.y && ev.Position.Y <= r.y+r.h {
+			c.table.ToggleRowExpanded(c.entry.key)
+			return
+		}
+	}
 	if c.tree && c.colIdx == 0 && c.entry.hasChildren && ev != nil && c.toggleRect.w > 0 {
 		r := c.toggleRect
 		if ev.Position.X >= r.x && ev.Position.X <= r.x+r.w && ev.Position.Y >= r.y && ev.Position.Y <= r.y+r.h {
@@ -1748,10 +2147,21 @@ func (r *tableCellRenderer) Layout(size fyne.Size) {
 	c := r.owner
 	pad := uikit.Spacing3
 	rowH := size.Height
-	indent := c.treeIndent()
+	expandExtra := float32(0)
+	if c.colIdx == 0 && c.rowExpand {
+		expandExtra = 18
+		ts := float32(14)
+		tx := pad
+		c.rowToggleRect = rectBox{x: tx - 2, y: (rowH - 18) / 2, w: ts + 4, h: 18}
+		c.rowToggle.Resize(fyne.NewSize(ts, ts))
+		c.rowToggle.Move(fyne.NewPos(tx, (rowH-ts)/2))
+	} else {
+		c.rowToggleRect = rectBox{}
+	}
+	indent := c.treeIndent() + expandExtra
 	if c.tree && c.colIdx == 0 && c.entry.hasChildren {
 		ts := float32(14)
-		tx := pad + float32(c.entry.depth)*tableTreeIndent
+		tx := pad + expandExtra + float32(c.entry.depth)*tableTreeIndent
 		c.toggleRect = rectBox{x: tx - 2, y: (rowH - 18) / 2, w: ts + 4, h: 18}
 		c.toggle.Resize(fyne.NewSize(ts, ts))
 		c.toggle.Move(fyne.NewPos(tx, (rowH-ts)/2))
@@ -1786,6 +2196,6 @@ func (r *tableCellRenderer) Refresh() {
 	r.Layout(r.owner.Size())
 }
 func (r *tableCellRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{r.owner.bg, r.owner.toggle, r.owner.txt}
+	return []fyne.CanvasObject{r.owner.bg, r.owner.rowToggle, r.owner.toggle, r.owner.txt}
 }
 func (r *tableCellRenderer) Destroy() {}

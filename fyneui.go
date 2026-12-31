@@ -16,176 +16,193 @@ import (
 
 // 类型别名：内部类型与根包类型完全等价，方法集保持一致。
 type (
-	Alert                = impl.Alert
-	AlertConfig          = impl.AlertConfig
-	Anchor               = impl.Anchor
-	AnchorConfig         = impl.AnchorConfig
-	AnchorItem           = impl.AnchorItem
-	AutoComplete         = impl.AutoComplete
-	AutoCompleteConfig   = impl.AutoCompleteConfig
-	Avatar               = impl.Avatar
-	AvatarConfig         = impl.AvatarConfig
-	Badge                = impl.Badge
-	BadgeConfig          = impl.BadgeConfig
-	Breadcrumb           = impl.Breadcrumb
-	BreadcrumbConfig     = impl.BreadcrumbConfig
-	BreadcrumbItem       = impl.BreadcrumbItem
-	Button               = impl.Button
-	ButtonConfig         = impl.ButtonConfig
-	ButtonType           = impl.ButtonType
-	Calendar             = impl.Calendar
-	CalendarConfig       = impl.CalendarConfig
-	Card                 = impl.Card
-	CardConfig           = impl.CardConfig
-	Carousel             = impl.Carousel
-	CarouselConfig       = impl.CarouselConfig
-	Cascader             = impl.Cascader
-	CascaderConfig       = impl.CascaderConfig
-	CascaderOption       = impl.CascaderOption
-	Cell                 = impl.Cell
-	CheckboxConfig       = impl.CheckboxConfig
-	CircleProgress       = impl.CircleProgress
-	CircleProgressConfig = impl.CircleProgressConfig
-	Collapse             = impl.Collapse
-	CollapseConfig       = impl.CollapseConfig
-	CollapseItem         = impl.CollapseItem
-	ColorPicker          = impl.ColorPicker
-	ColorPickerConfig    = impl.ColorPickerConfig
-	Column               = impl.Column
-	ConfirmConfig        = impl.ConfirmConfig
-	DatePicker           = impl.DatePicker
-	DatePickerConfig     = impl.DatePickerConfig
-	DescriptionItem      = impl.DescriptionItem
-	Descriptions         = impl.Descriptions
-	DescriptionsConfig   = impl.DescriptionsConfig
-	Drawer               = impl.Drawer
-	DrawerConfig         = impl.DrawerConfig
-	Dropdown             = impl.Dropdown
-	DropdownConfig       = impl.DropdownConfig
-	DropdownItem         = impl.DropdownItem
-	Empty                = impl.Empty
-	EmptyConfig          = impl.EmptyConfig
-	FloatButton          = impl.FloatButton
-	FloatButtonConfig    = impl.FloatButtonConfig
-	FloatButtonType      = impl.FloatButtonType
-	Form                 = impl.Form
-	FormItem             = impl.FormItem
-	FormLayout           = impl.FormLayout
-	FormList             = impl.FormList
-	FormListConfig       = impl.FormListConfig
-	Icon                 = impl.Icon
-	IconButton           = impl.IconButton
-	IconButtonConfig     = impl.IconButtonConfig
-	IconConfig           = impl.IconConfig
-	IconName             = impl.IconName
-	Image                = impl.Image
-	ImageConfig          = impl.ImageConfig
-	ImageFit             = impl.ImageFit
-	Input                = impl.Input
-	InputConfig          = impl.InputConfig
-	InputNumber          = impl.InputNumber
-	InputNumberConfig    = impl.InputNumberConfig
-	List                 = impl.List
-	ListConfig           = impl.ListConfig
-	ListItem             = impl.ListItem
-	LogLevel             = impl.LogLevel
-	LogLine              = impl.LogLine
-	LogSource            = impl.LogSource
-	LogView              = impl.LogView
-	LogViewConfig        = impl.LogViewConfig
-	MentionOption        = impl.MentionOption
-	Mentions             = impl.Mentions
-	MentionsConfig       = impl.MentionsConfig
-	Menu                 = impl.Menu
-	MenuConfig           = impl.MenuConfig
-	MenuItem             = impl.MenuItem
-	Message              = impl.Message
-	MessageConfig        = impl.MessageConfig
-	Modal                = impl.Modal
-	ModalConfig          = impl.ModalConfig
-	Notification         = impl.Notification
-	NotificationConfig   = impl.NotificationConfig
-	OverlayHost          = impl.OverlayHost
-	Pagination           = impl.Pagination
-	PaginationConfig     = impl.PaginationConfig
-	PopconfirmConfig     = impl.PopconfirmConfig
-	Popover              = impl.Popover
-	PopoverConfig        = impl.PopoverConfig
-	Preset               = impl.Preset
-	Progress             = impl.Progress
-	ProgressConfig       = impl.ProgressConfig
-	QRCode               = impl.QRCode
-	QRCodeConfig         = impl.QRCodeConfig
-	RadioConfig          = impl.RadioConfig
-	RangePicker          = impl.RangePicker
-	RangePickerConfig    = impl.RangePickerConfig
-	Rate                 = impl.Rate
-	RateConfig           = impl.RateConfig
-	Result               = impl.Result
-	ResultConfig         = impl.ResultConfig
-	SearchBox            = impl.SearchBox
-	SearchBoxConfig      = impl.SearchBoxConfig
-	Segmented            = impl.Segmented
-	SegmentedConfig      = impl.SegmentedConfig
-	Select               = impl.Select
-	SelectConfig         = impl.SelectConfig
-	SelectOption         = impl.SelectOption
-	SelectionMode        = impl.SelectionMode
-	Size                 = impl.Size
-	Skeleton             = impl.Skeleton
-	SkeletonConfig       = impl.SkeletonConfig
-	Slider               = impl.Slider
-	SliderConfig         = impl.SliderConfig
-	Spin                 = impl.Spin
-	Statistic            = impl.Statistic
-	StatisticConfig      = impl.StatisticConfig
-	Status               = impl.Status
-	StepItem             = impl.StepItem
-	Steps                = impl.Steps
-	StepsConfig          = impl.StepsConfig
-	Switch               = impl.Switch
-	SwitchConfig         = impl.SwitchConfig
-	TabItem              = impl.TabItem
-	TabType              = impl.TabType
-	Table                = impl.Table
-	TableConfig          = impl.TableConfig
-	TableRow             = impl.TableRow
-	Tabs                 = impl.Tabs
-	TabsConfig           = impl.TabsConfig
-	Task                 = impl.Task
-	TaskConfig           = impl.TaskConfig
-	TaskPanel            = impl.TaskPanel
-	TaskPanelConfig      = impl.TaskPanelConfig
-	TaskRunner           = impl.TaskRunner
-	TaskRunnerConfig     = impl.TaskRunnerConfig
-	TaskStatus           = impl.TaskStatus
-	Tag                  = impl.Tag
-	TagConfig            = impl.TagConfig
-	TextPreset           = impl.TextPreset
-	TimePicker           = impl.TimePicker
-	TimePickerConfig     = impl.TimePickerConfig
-	Timeline             = impl.Timeline
-	TimelineConfig       = impl.TimelineConfig
-	TimelineItem         = impl.TimelineItem
-	Tooltip              = impl.Tooltip
-	TooltipConfig        = impl.TooltipConfig
-	Tour                 = impl.Tour
-	TourConfig           = impl.TourConfig
-	TourStep             = impl.TourStep
-	Transfer             = impl.Transfer
-	TransferConfig       = impl.TransferConfig
-	TransferItem         = impl.TransferItem
-	Tree                 = impl.Tree
-	TreeConfig           = impl.TreeConfig
-	TreeNode             = impl.TreeNode
-	TreeSelect           = impl.TreeSelect
-	TreeSelectConfig     = impl.TreeSelectConfig
-	Upload               = impl.Upload
-	UploadConfig         = impl.UploadConfig
-	UploadFile           = impl.UploadFile
-	UploadStatus         = impl.UploadStatus
-	Watermark            = impl.Watermark
-	WatermarkConfig      = impl.WatermarkConfig
+	Alert                  = impl.Alert
+	AlertConfig            = impl.AlertConfig
+	Breakpoint             = impl.Breakpoint
+	ColumnFixed            = impl.ColumnFixed
+	ColumnWidthStore       = impl.ColumnWidthStore
+	ColumnWidths           = impl.ColumnWidths
+	ConfigProvider         = impl.ConfigProvider
+	ConfigProviderConfig   = impl.ConfigProviderConfig
+	FileColumnWidthStore   = impl.FileColumnWidthStore
+	FlexAlign              = impl.FlexAlign
+	FlexConfig             = impl.FlexConfig
+	FlexDirection          = impl.FlexDirection
+	FlexJustify            = impl.FlexJustify
+	MemoryColumnWidthStore = impl.MemoryColumnWidthStore
+	ResponsiveGridConfig   = impl.ResponsiveGridConfig
+	ResponsiveLayoutConfig = impl.ResponsiveLayoutConfig
+	SplitDirection         = impl.SplitDirection
+	Splitter               = impl.Splitter
+	SplitterConfig         = impl.SplitterConfig
+	Anchor                 = impl.Anchor
+	AnchorConfig           = impl.AnchorConfig
+	AnchorItem             = impl.AnchorItem
+	AutoComplete           = impl.AutoComplete
+	AutoCompleteConfig     = impl.AutoCompleteConfig
+	Avatar                 = impl.Avatar
+	AvatarConfig           = impl.AvatarConfig
+	Badge                  = impl.Badge
+	BadgeConfig            = impl.BadgeConfig
+	Breadcrumb             = impl.Breadcrumb
+	BreadcrumbConfig       = impl.BreadcrumbConfig
+	BreadcrumbItem         = impl.BreadcrumbItem
+	Button                 = impl.Button
+	ButtonConfig           = impl.ButtonConfig
+	ButtonType             = impl.ButtonType
+	Calendar               = impl.Calendar
+	CalendarConfig         = impl.CalendarConfig
+	Card                   = impl.Card
+	CardConfig             = impl.CardConfig
+	Carousel               = impl.Carousel
+	CarouselConfig         = impl.CarouselConfig
+	Cascader               = impl.Cascader
+	CascaderConfig         = impl.CascaderConfig
+	CascaderOption         = impl.CascaderOption
+	Cell                   = impl.Cell
+	CheckboxConfig         = impl.CheckboxConfig
+	CircleProgress         = impl.CircleProgress
+	CircleProgressConfig   = impl.CircleProgressConfig
+	Collapse               = impl.Collapse
+	CollapseConfig         = impl.CollapseConfig
+	CollapseItem           = impl.CollapseItem
+	ColorPicker            = impl.ColorPicker
+	ColorPickerConfig      = impl.ColorPickerConfig
+	Column                 = impl.Column
+	ConfirmConfig          = impl.ConfirmConfig
+	DatePicker             = impl.DatePicker
+	DatePickerConfig       = impl.DatePickerConfig
+	DescriptionItem        = impl.DescriptionItem
+	Descriptions           = impl.Descriptions
+	DescriptionsConfig     = impl.DescriptionsConfig
+	Drawer                 = impl.Drawer
+	DrawerConfig           = impl.DrawerConfig
+	Dropdown               = impl.Dropdown
+	DropdownConfig         = impl.DropdownConfig
+	DropdownItem           = impl.DropdownItem
+	Empty                  = impl.Empty
+	EmptyConfig            = impl.EmptyConfig
+	FloatButton            = impl.FloatButton
+	FloatButtonConfig      = impl.FloatButtonConfig
+	FloatButtonType        = impl.FloatButtonType
+	Form                   = impl.Form
+	FormItem               = impl.FormItem
+	FormLayout             = impl.FormLayout
+	FormList               = impl.FormList
+	FormListConfig         = impl.FormListConfig
+	Icon                   = impl.Icon
+	IconButton             = impl.IconButton
+	IconButtonConfig       = impl.IconButtonConfig
+	IconConfig             = impl.IconConfig
+	IconName               = impl.IconName
+	Image                  = impl.Image
+	ImageConfig            = impl.ImageConfig
+	ImageFit               = impl.ImageFit
+	Input                  = impl.Input
+	InputConfig            = impl.InputConfig
+	InputNumber            = impl.InputNumber
+	InputNumberConfig      = impl.InputNumberConfig
+	List                   = impl.List
+	ListConfig             = impl.ListConfig
+	ListItem               = impl.ListItem
+	LogLevel               = impl.LogLevel
+	LogLine                = impl.LogLine
+	LogSource              = impl.LogSource
+	LogView                = impl.LogView
+	LogViewConfig          = impl.LogViewConfig
+	MentionOption          = impl.MentionOption
+	Mentions               = impl.Mentions
+	MentionsConfig         = impl.MentionsConfig
+	Menu                   = impl.Menu
+	MenuConfig             = impl.MenuConfig
+	MenuItem               = impl.MenuItem
+	Message                = impl.Message
+	MessageConfig          = impl.MessageConfig
+	Modal                  = impl.Modal
+	ModalConfig            = impl.ModalConfig
+	Notification           = impl.Notification
+	NotificationConfig     = impl.NotificationConfig
+	OverlayHost            = impl.OverlayHost
+	Pagination             = impl.Pagination
+	PaginationConfig       = impl.PaginationConfig
+	PopconfirmConfig       = impl.PopconfirmConfig
+	Popover                = impl.Popover
+	PopoverConfig          = impl.PopoverConfig
+	Preset                 = impl.Preset
+	Progress               = impl.Progress
+	ProgressConfig         = impl.ProgressConfig
+	QRCode                 = impl.QRCode
+	QRCodeConfig           = impl.QRCodeConfig
+	RadioConfig            = impl.RadioConfig
+	RangePicker            = impl.RangePicker
+	RangePickerConfig      = impl.RangePickerConfig
+	Rate                   = impl.Rate
+	RateConfig             = impl.RateConfig
+	Result                 = impl.Result
+	ResultConfig           = impl.ResultConfig
+	SearchBox              = impl.SearchBox
+	SearchBoxConfig        = impl.SearchBoxConfig
+	Segmented              = impl.Segmented
+	SegmentedConfig        = impl.SegmentedConfig
+	Select                 = impl.Select
+	SelectConfig           = impl.SelectConfig
+	SelectOption           = impl.SelectOption
+	SelectionMode          = impl.SelectionMode
+	Size                   = impl.Size
+	Skeleton               = impl.Skeleton
+	SkeletonConfig         = impl.SkeletonConfig
+	Slider                 = impl.Slider
+	SliderConfig           = impl.SliderConfig
+	Spin                   = impl.Spin
+	Statistic              = impl.Statistic
+	StatisticConfig        = impl.StatisticConfig
+	Status                 = impl.Status
+	StepItem               = impl.StepItem
+	Steps                  = impl.Steps
+	StepsConfig            = impl.StepsConfig
+	Switch                 = impl.Switch
+	SwitchConfig           = impl.SwitchConfig
+	TabItem                = impl.TabItem
+	TabType                = impl.TabType
+	Table                  = impl.Table
+	TableConfig            = impl.TableConfig
+	TableRow               = impl.TableRow
+	Tabs                   = impl.Tabs
+	TabsConfig             = impl.TabsConfig
+	Task                   = impl.Task
+	TaskConfig             = impl.TaskConfig
+	TaskPanel              = impl.TaskPanel
+	TaskPanelConfig        = impl.TaskPanelConfig
+	TaskRunner             = impl.TaskRunner
+	TaskRunnerConfig       = impl.TaskRunnerConfig
+	TaskStatus             = impl.TaskStatus
+	Tag                    = impl.Tag
+	TagConfig              = impl.TagConfig
+	TextPreset             = impl.TextPreset
+	TimePicker             = impl.TimePicker
+	TimePickerConfig       = impl.TimePickerConfig
+	Timeline               = impl.Timeline
+	TimelineConfig         = impl.TimelineConfig
+	TimelineItem           = impl.TimelineItem
+	Tooltip                = impl.Tooltip
+	TooltipConfig          = impl.TooltipConfig
+	Tour                   = impl.Tour
+	TourConfig             = impl.TourConfig
+	TourStep               = impl.TourStep
+	Transfer               = impl.Transfer
+	TransferConfig         = impl.TransferConfig
+	TransferItem           = impl.TransferItem
+	Tree                   = impl.Tree
+	TreeConfig             = impl.TreeConfig
+	TreeNode               = impl.TreeNode
+	TreeSelect             = impl.TreeSelect
+	TreeSelectConfig       = impl.TreeSelectConfig
+	Upload                 = impl.Upload
+	UploadConfig           = impl.UploadConfig
+	UploadFile             = impl.UploadFile
+	UploadStatus           = impl.UploadStatus
+	Watermark              = impl.Watermark
+	WatermarkConfig        = impl.WatermarkConfig
 )
 
 // 常量转发：枚举与图标常量保持原类型与取值。
@@ -301,6 +318,43 @@ const (
 	UploadDone      = impl.UploadDone
 	UploadError     = impl.UploadError
 	UploadCanceled  = impl.UploadCanceled
+	// Flex 方向 / 对齐 / 主轴排列
+	FlexRow                 = impl.FlexRow
+	FlexColumn              = impl.FlexColumn
+	FlexAlignStretch        = impl.FlexAlignStretch
+	FlexAlignStart          = impl.FlexAlignStart
+	FlexAlignCenter         = impl.FlexAlignCenter
+	FlexAlignEnd            = impl.FlexAlignEnd
+	FlexJustifyStart        = impl.FlexJustifyStart
+	FlexJustifyCenter       = impl.FlexJustifyCenter
+	FlexJustifyEnd          = impl.FlexJustifyEnd
+	FlexJustifySpaceBetween = impl.FlexJustifySpaceBetween
+	FlexJustifySpaceAround  = impl.FlexJustifySpaceAround
+	// 响应式断点
+	BreakpointXS = impl.BreakpointXS
+	BreakpointSM = impl.BreakpointSM
+	BreakpointMD = impl.BreakpointMD
+	BreakpointLG = impl.BreakpointLG
+	BreakpointXL = impl.BreakpointXL
+	// Splitter 方向
+	SplitHorizontal = impl.SplitHorizontal
+	SplitVertical   = impl.SplitVertical
+	// 表格固定列位置
+	ColumnFixedNone  = impl.ColumnFixedNone
+	ColumnFixedLeft  = impl.ColumnFixedLeft
+	ColumnFixedRight = impl.ColumnFixedRight
+	// 内置 locale 与文案键
+	LocaleZhCN                    = impl.LocaleZhCN
+	LocaleEnUS                    = impl.LocaleEnUS
+	LocaleKeyTableEmpty           = impl.LocaleKeyTableEmpty
+	LocaleKeyEmptyDefault         = impl.LocaleKeyEmptyDefault
+	LocaleKeyLogViewEmpty         = impl.LocaleKeyLogViewEmpty
+	LocaleKeyLogViewNoMatch       = impl.LocaleKeyLogViewNoMatch
+	LocaleKeyLogViewNoMatchDetail = impl.LocaleKeyLogViewNoMatchDetail
+	LocaleKeyTaskPanelEmpty       = impl.LocaleKeyTaskPanelEmpty
+	LocaleKeyTransferEmpty        = impl.LocaleKeyTransferEmpty
+	LocaleKeyCommonOK             = impl.LocaleKeyCommonOK
+	LocaleKeyCommonCancel         = impl.LocaleKeyCommonCancel
 )
 
 // 函数与构造函数转发：签名中的类型均指向根包别名。
@@ -342,6 +396,56 @@ func HSpace(w float32) fyne.CanvasObject {
 // HeightForWidth 按给定宽度计算对象所需高度，使自动换行文本在受限宽度下获得正确行高。 无法感知宽度的对象回退到 MinSize().Height。
 func HeightForWidth(obj fyne.CanvasObject, width float32) float32 {
 	return impl.HeightForWidth(obj, width)
+}
+
+// BreakpointForWidth 返回给定宽度命中的最大断点。
+func BreakpointForWidth(width float32) Breakpoint { return impl.BreakpointForWidth(width) }
+
+// BreakpointWidth 返回断点的起始宽度（px）。
+func BreakpointWidth(bp Breakpoint) float32 { return impl.BreakpointWidth(bp) }
+
+// ActiveLocale 返回当前生效的 locale 标识。
+func ActiveLocale() string { return impl.ActiveLocale() }
+
+// LocaleText 返回当前生效 locale 下某个文案键的文案。
+func LocaleText(key string) string { return impl.LocaleText(key) }
+
+// SetLocale 切换全局默认 locale 并通知已订阅组件。
+func SetLocale(locale string) { impl.SetLocale(locale) }
+
+// NewFileColumnWidthStore 创建基于本地 JSON 文件的列宽存储。
+func NewFileColumnWidthStore(path string) (*FileColumnWidthStore, error) {
+	return impl.NewFileColumnWidthStore(path)
+}
+
+// NewMemoryColumnWidthStore 创建内存列宽存储。
+func NewMemoryColumnWidthStore() *MemoryColumnWidthStore {
+	return impl.NewMemoryColumnWidthStore()
+}
+
+// NewConfigProvider 创建配置提供者并激活其 locale。
+func NewConfigProvider(cfg ConfigProviderConfig, child fyne.CanvasObject) *ConfigProvider {
+	return impl.NewConfigProvider(cfg, child)
+}
+
+// NewFlex 创建弹性布局容器。
+func NewFlex(cfg FlexConfig, items ...fyne.CanvasObject) *fyne.Container {
+	return impl.NewFlex(cfg, items...)
+}
+
+// NewSplitter 创建可拖动的分隔面板。
+func NewSplitter(cfg SplitterConfig) *Splitter {
+	return impl.NewSplitter(cfg)
+}
+
+// ResponsiveGrid 创建随可用宽度自动切换列数的栅格容器。
+func ResponsiveGrid(cfg ResponsiveGridConfig, items ...fyne.CanvasObject) *fyne.Container {
+	return impl.ResponsiveGrid(cfg, items...)
+}
+
+// ResponsiveLayout 创建按可用宽度在 Wide / Narrow 两套布局间切换的容器。
+func ResponsiveLayout(cfg ResponsiveLayoutConfig, items ...fyne.CanvasObject) *fyne.Container {
+	return impl.ResponsiveLayout(cfg, items...)
 }
 
 // IconResource 按图标名与颜色生成可被 canvas.Image 渲染的 SVG 资源（按名+色缓存）。

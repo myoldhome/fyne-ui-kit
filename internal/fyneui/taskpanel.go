@@ -32,18 +32,21 @@ type TaskPanelConfig struct {
 // 停止/重试操作与选中高亮（AccentSoft）。
 type TaskPanel struct {
 	widget.BaseWidget
-	cfg      TaskPanelConfig
-	tasks    []*Task
-	selected *Task
-	render   *taskPanelRenderer
+	cfg          TaskPanelConfig
+	tasks        []*Task
+	selected     *Task
+	render       *taskPanelRenderer
+	emptyTextSet bool
+	localeSub    *localeSubscription
 }
 
-// NewTaskPanel 创建任务面板。
+// NewTaskPanel 创建任务面板。EmptyText 为空时使用当前 locale 的 taskpanel.empty 文案。
 func NewTaskPanel(cfg TaskPanelConfig) *TaskPanel {
-	if cfg.EmptyText == "" {
-		cfg.EmptyText = "暂无任务"
+	textSet := cfg.EmptyText != ""
+	if !textSet {
+		cfg.EmptyText = LocaleText(LocaleKeyTaskPanelEmpty)
 	}
-	p := &TaskPanel{cfg: cfg}
+	p := &TaskPanel{cfg: cfg, emptyTextSet: textSet}
 	p.ExtendBaseWidget(p)
 	return p
 }
@@ -105,7 +108,18 @@ func (p *TaskPanel) CreateRenderer() fyne.WidgetRenderer {
 		r.bg = newRoundRect(color.Transparent, color.Transparent, 1, uikit.RadiusMD)
 		r.box = container.NewVBox()
 		r.scroll = container.NewVScroll(r.box)
+		if !p.emptyTextSet {
+			p.cfg.EmptyText = LocaleText(LocaleKeyTaskPanelEmpty)
+		}
 		r.empty = NewEmpty(EmptyConfig{Text: p.cfg.EmptyText})
+		p.localeSub = subscribeLocaleChange(func() {
+			if p.emptyTextSet || p.render == nil || p.render.empty == nil {
+				return
+			}
+			text := LocaleText(LocaleKeyTaskPanelEmpty)
+			p.cfg.EmptyText = text
+			p.render.empty.SetText(text)
+		})
 		p.render = r
 		r.rebuild()
 		r.startTicker()
@@ -216,6 +230,10 @@ func (r *taskPanelRenderer) Destroy() {
 	if r.stop != nil {
 		close(r.stop)
 		r.stop = nil
+	}
+	if r.owner != nil && r.owner.localeSub != nil {
+		r.owner.localeSub.stop()
+		r.owner.localeSub = nil
 	}
 }
 

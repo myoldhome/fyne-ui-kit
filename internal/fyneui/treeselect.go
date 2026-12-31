@@ -221,7 +221,7 @@ func (t *TreeSelect) Open() {
 	totalH := viewH + 8
 	if cfg.Multiple {
 		done := NewButton(ButtonConfig{
-			Text:     "确定",
+			Text:     LocaleText(LocaleKeyCommonOK),
 			Type:     ButtonPrimary,
 			Size:     SizeSmall,
 			OnTapped: func() { t.Close() },

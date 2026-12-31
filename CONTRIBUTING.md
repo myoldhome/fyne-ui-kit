@@ -32,7 +32,7 @@
 # 启动真实窗口演示（1280×800）
 go run ./cmd/showcase
 
-# 离屏渲染 65 张截图到 docs/screenshots/（可加 -out 指定目录）
+# 离屏渲染 69 张截图到 docs/screenshots/（可加 -out 指定目录）
 go run ./cmd/preview -out docs/screenshots
 
 # 只重生成某一张
@@ -43,7 +43,7 @@ Showcase 是一个完整的「项目工作台」：
 
 - **外壳**：40px 标题栏（折叠侧栏按钮 + 蓝色 R 品牌标 + 「项目工作台」+ 居中命令式搜索框「搜索任务 Ctrl K」+ 主题切换），224px 侧栏可折叠，底部 28px 状态栏显示进行中/已逾期/本周截止计数、进度条与同步时间。
 - **项目工作台页面**：任务看板（三列，可切换显示已完成列）、任务列表（搜索 + 状态筛选 Segmented + 自绘表格 + 真实分页，每页 8 条）、里程碑、成员、设置（主题模式、显示已完成列、导出 JSON、清空已完成确认）。
-- **组件库页面（14 页）**：组件总览（72 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）、引导与媒体（ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片预览、FloatButton 悬浮按钮、Tour 漫游引导）、脚本控制台（TaskPanel 五种任务状态与 LogView 实时日志联动，级别过滤/搜索与上拉暂停/缓冲上限）。
+- **组件库页面（15 页）**：组件总览（76 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）、引导与媒体（ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片预览、FloatButton 悬浮按钮、Tour 漫游引导）、脚本控制台（TaskPanel 五种任务状态与 LogView 实时日志联动，级别过滤/搜索与上拉暂停/缓冲上限）、布局与国际化（Flex 换行与对齐、响应式 Grid/Layout、Splitter、ConfigProvider/locale 切换，以及 Table 展开行、固定列与列宽持久化）。
 - **交互**：项目筛选、状态筛选、关键字搜索、任务列表分页、完成任务（可撤回为待办）、删除确认、新建任务（标题/日期校验 + 优先级分段选择）、清空已完成二次确认、导出任务清单、侧栏折叠、浅/深/跟随系统主题切换、右下角轻提示、右上角通知提醒、悬停文字提示。
 
 `internal/showcase/data.go` 为内存种子数据（10 个任务、4 个成员、3 个项目、3 个里程碑），逾期与本周截止按当天日期动态计算，退出不持久化。截图的分组说明与配文索引见 [docs/screenshots/README.md](docs/screenshots/README.md)。
@@ -58,6 +58,7 @@ go test ./... -count=1
 
 - `theme/theme_test.go`：令牌取值、主题映射、尺寸常量、内嵌字体资源与 `FontStatus`。
 - 根目录 `fyneui_test.go`：通过公开门面构造全部组件并完成一次布局与绘制（兜住 `fyneui.go` 的类型别名与构造函数转发）、Tour 状态方法、OverlayHost 的 Modal / Confirm / Message 开关、常量与排版辅助函数。
+- 根目录 `fyneui_p2_test.go`：第五批公开门面冒烟测试 `TestFacadeP2LayoutLocaleAndTable`，确认 Flex / 响应式 / Splitter / ConfigProvider / Table 增强的类型别名、常量与构造函数转发可用。
 - `examples/console/main_test.go`：脚本控制台示例无窗口渲染（设置 `EXAMPLE_SCREENSHOT=<绝对路径>` 另存 PNG）、脚本预设切换、空命令校验与防重复点击、自定义命令运行成功 / 坏命令失败 / 运行中任务联动日志与结果区、关闭窗口停止运行中任务、命令行参数切分与工具栏过滤/搜索/复制联动。
 - `examples/basic/main_test.go`：无窗口渲染示例页面，设置 `EXAMPLE_SCREENSHOT=<绝对路径>` 时另存 PNG 便于检查布局。
 - `logbuf_test.go`：日志环形缓冲上限与丢弃计数、级别过滤、大小写不敏感搜索、零命中、过滤下丢旧后可见索引、rune 安全截断（1024 rune + `…`）、`SetLines`/`Clear` 重置、纯文本导出。
@@ -78,8 +79,9 @@ go test ./... -count=1
 - `batch1_test.go`：Select 多选搜索/取消勾选/清空与 Tag 折叠、AutoComplete 输入过滤/选择/禁用、Cascader 展开/叶子提交/`ChangeOnSelect`、TreeSelect 单选与多选、DatePicker 禁用日期/月份/年份翻页、RangePicker 两次点击/反向排序/禁用/SetRange/Clear、Form 横排/内联/校验与增删项、FormList 增删与 MinItems/MaxItems 限制。
 - `p1_test.go`：第二批能力测试——Select/AutoComplete 键盘导航与过滤后弹层高度自适应、RangePicker 关闭时清理未提交草稿、FormList 增删行外层重排、Table 列筛选与汇总行、树形表格/列宽拖拽/单元格编辑、Tree 半选/父节点回写/严格模式/搜索/懒加载、Upload 异步队列并发/取消/重试/Accept 与拖放。
 - `p2_components_test.go`：第三批组件测试——Rate 半星点击/清除/悬停预览/禁用/整星取整、Mentions `@` 触发/过滤/回车插入/Esc 关闭/选项更新/禁用、Transfer 勾选移动/行点击/禁用项/搜索全选/`SetTargetKeys`/`SetDataSource`/按钮禁用态、QRCode 矩阵生成/尺寸/级别/空内容、Watermark tile 生成与内容撑满、Input 文本与占位符实际绘制回归。
+- `p2_test.go`：第五批（P2 剩余）组件测试——Flex 换行/对齐/垂直、响应式断点与容器、Splitter 水平/垂直拖动与最小尺寸夹取/回调、ConfigProvider en-US/覆盖/运行时切换/显式文案保护/Modal 默认按钮、Table 展开行 API 与详情渲染/树展开共存、固定列布局、列宽持久化 Memory/File/Reset/优先级。
 - `p3_components_test.go`：第四批组件测试——FloatButton 圆形/胶囊/角标/禁用、Anchor 点击切换与 `SetItems` 回退、ColorPicker 十六进制解析/预设点击/应用/清除/禁用、Calendar 日期点击/禁用日/翻月/今天、Carousel 切换/回绕/指示点/SetItems/隐藏控件、Image 占位/资源/文件/已解码图像/全屏预览/自定义点击、Tour 打开/上一步/下一步/完成/关闭/无目标居中。
-- `internal/showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、脚本控制台页的 5 种任务状态/选中联动日志/过滤搜索/上拉暂停与缓冲上限丢弃提示（`TestConsoleDemos`），以及切换页面后滚动位置归零。
+- `internal/showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、脚本控制台页的 5 种任务状态/选中联动日志/过滤搜索/上拉暂停与缓冲上限丢弃提示（`TestConsoleDemos`）、布局与国际化页的 Flex/响应式/Splitter/ConfigProvider locale 切换与 Table 展开行/固定列/列宽持久化（`TestLayoutDemos`），以及切换页面后滚动位置归零。
 
 首次 `go test` 需要链接 Fyne 的 CGO 依赖，耗时可能数分钟；后续会命中构建缓存。
 
@@ -95,7 +97,7 @@ go test ./... -count=1
 
 ## 测试要求
 
-- 行为修复与新增能力都要有对应单元测试：组件测试放在 `internal/fyneui/`，根包公开门面覆盖放在根目录 `fyneui_test.go`。
+- 行为修复与新增能力都要有对应单元测试：组件测试放在 `internal/fyneui/`，根包公开门面覆盖放在根目录 `fyneui_test.go` / `fyneui_p2_test.go`。
 - 测试须能在无显示器环境运行（CI 在 Linux 上通过 `xvfb-run` 执行），不要依赖真实窗口或人工操作。
 - 像素级回归（居中、间距、重绘时机）优先断言布局数值，可参考 `progress_gap_test.go`、`entry_align_test.go`。
 

@@ -92,6 +92,10 @@ var shots = []shot{
 	{"console-light", "console", false, "", 0},
 	{"console-dark", "console", true, "", 0},
 	{"console-states-light", "console", false, "", 360},
+	{"layout-light", "layout", false, "", 0},
+	{"layout-dark", "layout", true, "", 0},
+	{"layout-en-light", "layout", false, "layoutlocale", 620},
+	{"layout-table-light", "layout", false, "", 850},
 }
 
 func main() {
@@ -176,6 +180,8 @@ func main() {
 			sc.OpenDemoImagePreview()
 		case "tour":
 			sc.OpenDemoTour()
+		case "layoutlocale":
+			sc.SetDemoLocale(fyneui.LocaleEnUS)
 		}
 
 		time.Sleep(60 * time.Millisecond)

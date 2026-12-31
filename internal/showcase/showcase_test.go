@@ -3,6 +3,7 @@ package showcase
 import (
 	"os"
 	"testing"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
@@ -71,6 +72,8 @@ func TestShowcaseBuildsAllPages(t *testing.T) {
 
 func TestWorkbenchFlows(t *testing.T) {
 	app := New(fyneTheme.VariantLight)
+	// 演示数据固定在 2026-12-30 前后，测试固定“今天”避免随时间漂移。
+	app.today = dateOnly(time.Date(2026, 12, 30, 0, 0, 0, 0, time.Local))
 	w := test.NewWindow(app.Root())
 	defer w.Close()
 	w.Resize(fyne.NewSize(1280, 800))
@@ -601,5 +604,48 @@ func TestSetPageResetsScrollTop(t *testing.T) {
 	app.SetPage("pickers")
 	if app.scroll.Offset.Y != 0 {
 		t.Fatalf("切换页面后滚动偏移应归零，实际 %v", app.scroll.Offset)
+	}
+}
+
+func TestLayoutDemos(t *testing.T) {
+	app := New(fyneTheme.VariantLight)
+	defer fyneui.SetLocale(fyneui.LocaleZhCN)
+	w := test.NewWindow(app.Root())
+	defer w.Close()
+	w.Resize(fyne.NewSize(1280, 800))
+	app.SetPage("layout")
+	_ = w.Canvas().Capture()
+	if app.Active() != "layout" {
+		t.Fatalf("应切换到布局与国际化页，实际 %q", app.Active())
+	}
+	if app.layoutProvider == nil || app.layoutTableDemo == nil || app.layoutSplitterDemo == nil || app.layoutEmptyDemo == nil {
+		t.Fatal("布局页演示控件不应为 nil")
+	}
+	if app.layoutProvider.Locale() != fyneui.LocaleZhCN {
+		t.Fatalf("初始 locale 应为 zh-CN，实际 %q", app.layoutProvider.Locale())
+	}
+	if !app.layoutTableDemo.IsRowExpanded("t1") {
+		t.Fatal("演示表格应默认展开 t1 行详情")
+	}
+	if !app.layoutTableDemo.SetColumnWidth("name", 160) || app.layoutTableDemo.ColumnWidths()["name"] != 160 {
+		t.Fatalf("演示表格应支持列宽持久化，实际 %v", app.layoutTableDemo.ColumnWidths())
+	}
+	app.layoutTableDemo.ResetColumnWidths()
+	app.layoutSplitterDemo.SetRatio(0.6)
+	if got := app.layoutSplitterDemo.Ratio(); got < 0.59 || got > 0.61 {
+		t.Fatalf("Splitter SetRatio(0.6) 后比例异常：%v", got)
+	}
+	app.SetDemoLocale(fyneui.LocaleEnUS)
+	_ = w.Canvas().Capture()
+	if app.layoutEmptyDemo.Text() != "No data" {
+		t.Fatalf("英文 locale 下空状态应为 No data，实际 %q", app.layoutEmptyDemo.Text())
+	}
+	if app.layoutLocaleSeg.Selected() != 1 {
+		t.Fatalf("locale 分段控件应同步选中 English，实际 %d", app.layoutLocaleSeg.Selected())
+	}
+	app.SetDemoLocale(fyneui.LocaleZhCN)
+	_ = w.Canvas().Capture()
+	if app.layoutEmptyDemo.Text() != "暂无数据" {
+		t.Fatalf("切回中文后空状态应为暂无数据，实际 %q", app.layoutEmptyDemo.Text())
 	}
 }

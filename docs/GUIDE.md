@@ -187,6 +187,36 @@ table := fyneui.NewTable(fyneui.TableConfig{
 })
 ```
 
+### 表格展开行、固定列与列宽持久化
+
+```go
+store := fyneui.NewMemoryColumnWidthStore()
+
+table = fyneui.NewTable(fyneui.TableConfig{
+	RowKey:     "id",
+	TableKey:   "orders",
+	WidthStore: store, // 也可用 NewFileColumnWidthStore("data/column-widths.json")
+	Columns: []fyneui.Column{
+		{Key: "id", Title: "单号", Width: 120, Fixed: fyneui.ColumnFixedLeft, Resizable: true},
+		{Key: "customer", Title: "客户", Weight: 1},
+		{Key: "status", Title: "状态", Weight: 1},
+		{Key: "action", Title: "操作", Width: 76, Fixed: fyneui.ColumnFixedRight},
+	},
+	Rows:              rows,
+	ExpandedRowKeys:   []string{"1"},
+	ExpandedRowRender: func(row fyneui.TableRow, index int) fyne.CanvasObject {
+		return fyneui.Text(fmt.Sprintf("详情：%v（索引 %d）", row["customer"], index), fyneui.TextSecondary)
+	},
+	RowExpandable: func(row fyneui.TableRow) bool { return true },
+	OnRowExpand:   func(key string, expanded bool) { /* 展开/收起 */ },
+})
+
+table.ExpandRow("2")           // 展开行 2
+table.ToggleRowExpanded("2")   // 切换行 2
+table.SetColumnWidth("id", 160) // 写入 WidthStore 并回填 ColumnWidths
+table.ResetColumnWidths()       // 恢复 Column.Width，清空 Store 记录
+```
+
 ### 展示、统计与分页
 
 面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板与分页。
@@ -694,3 +724,72 @@ panel.Select(task)
 - 回调线程：所有回调经 `fyne.Do` 投递到 UI 线程，可在回调里安全操作 `TaskPanel` / `LogView`；`OnLine` 每批（33ms）逐行回调，接入 `LogView` 时请按帧合批写入以降低重绘压力。
 
 完整实现（脚本预设、参数解析、结果区、关闭窗口清理）见 [`examples/console`](../examples/console/main.go)；API 字段与签名见 [docs/API.md](API.md#taskrunner-后台任务运行器) 与 [docs/API.md](API.md#taskpanel-任务面板)。
+
+## 布局与国际化
+
+### Flex 与响应式布局
+
+```go
+// 水平弹性布局：自动换行 + 间距 + 交叉轴居中
+tags := fyneui.NewFlex(fyneui.FlexConfig{
+	Direction: fyneui.FlexRow,
+	Wrap:      true,
+	Gap:       8,
+	Align:     fyneui.FlexAlignCenter,
+	Justify:   fyneui.FlexJustifyStart,
+},
+	fyneui.NewTag(fyneui.TagConfig{Text: "MES", Preset: fyneui.PresetBlue}),
+	fyneui.NewTag(fyneui.TagConfig{Text: "质量追溯", Preset: fyneui.PresetOrange}),
+)
+
+// 响应式栅格：XS 1 列、SM/MD 2 列、LG 4 列（更低断点未配置时自动回退）
+grid := fyneui.ResponsiveGrid(fyneui.ResponsiveGridConfig{
+	Columns: map[fyneui.Breakpoint]int{
+		fyneui.BreakpointXS: 1,
+		fyneui.BreakpointSM: 2,
+		fyneui.BreakpointLG: 4,
+	},
+	Gap: 12,
+}, cards...)
+
+// 响应式布局切换：宽屏并排、窄屏单列（默认阈值 768px）
+layout := fyneui.ResponsiveLayout(fyneui.ResponsiveLayoutConfig{
+	Breakpoint: 768,
+	Wide:       layout.NewGridLayoutWithColumns(2),
+	Narrow:     layout.NewVBoxLayout(),
+}, leftPane, rightPane)
+```
+
+### Splitter 分隔面板
+
+```go
+splitter := fyneui.NewSplitter(fyneui.SplitterConfig{
+	Direction:      fyneui.SplitHorizontal, // 或 SplitVertical
+	First:          listPane,
+	Second:         detailPane,
+	Ratio:          0.4,
+	MinFirst:       180,
+	MinSecond:      220,
+	BarSize:        8,
+	OnRatioChanged: func(ratio float32) { /* 持久化比例 */ },
+})
+splitter.SetRatio(0.5)
+splitter.SetPanels(newListPane, detailPane)
+```
+
+### ConfigProvider 与 locale
+
+```go
+provider := fyneui.NewConfigProvider(fyneui.ConfigProviderConfig{
+	Locale: fyneui.LocaleZhCN,
+	Overrides: map[string]string{
+		fyneui.LocaleKeyTableEmpty: "还没有工单",
+	},
+}, pageContent) // 构造后立即激活为当前 locale 文案
+
+provider.SetLocale(fyneui.LocaleEnUS) // 保留 Overrides，已挂载组件默认文案即时更新
+provider.SetOverride(fyneui.LocaleKeyCommonOK, "Confirm")
+provider.ClearOverride(fyneui.LocaleKeyCommonOK)
+
+fyneui.SetLocale(fyneui.LocaleZhCN) // 切换全局默认 locale（清除 provider 覆盖）
+```

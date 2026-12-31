@@ -61,10 +61,10 @@ func (h *OverlayHost) ShowModal(cfg ModalConfig) *Modal {
 		cfg.Width = 440
 	}
 	if cfg.OKText == "" {
-		cfg.OKText = "确定"
+		cfg.OKText = LocaleText(LocaleKeyCommonOK)
 	}
 	if cfg.CancelText == "" {
-		cfg.CancelText = "取消"
+		cfg.CancelText = LocaleText(LocaleKeyCommonCancel)
 	}
 	m := &Modal{host: h, cfg: cfg}
 	m.layer = &modalLayer{host: h, modal: m}

@@ -421,7 +421,7 @@ func newTimePickerPanel(hour, minute, step int, onCommit func(h, m int)) *timePi
 			p.onCommit(p.hour, p.minute)
 		}
 	}})
-	p.btnOK = NewButton(ButtonConfig{Text: "确定", Type: ButtonPrimary, Size: SizeSmall, OnTapped: func() {
+	p.btnOK = NewButton(ButtonConfig{Text: LocaleText(LocaleKeyCommonOK), Type: ButtonPrimary, Size: SizeSmall, OnTapped: func() {
 		if p.onCommit != nil {
 			p.onCommit(p.hour, p.minute)
 		}

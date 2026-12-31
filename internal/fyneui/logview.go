@@ -37,21 +37,24 @@ type LogViewConfig struct {
 // 自动跟随/上翻暂停/回到最新、丢弃提示。
 type LogView struct {
 	widget.BaseWidget
-	cfg    LogViewConfig
-	buf    *logBuf
-	follow bool
-	render *logViewRenderer
+	cfg          LogViewConfig
+	buf          *logBuf
+	follow       bool
+	render       *logViewRenderer
+	emptyTextSet bool
+	localeSub    *localeSubscription
 }
 
-// NewLogView 创建日志视图。
+// NewLogView 创建日志视图。EmptyText 为空时使用当前 locale 的 logview.empty 文案。
 func NewLogView(cfg LogViewConfig) *LogView {
 	if cfg.MaxLines <= 0 {
 		cfg.MaxLines = DefaultLogMaxLines
 	}
-	if cfg.EmptyText == "" {
-		cfg.EmptyText = "暂无日志"
+	textSet := cfg.EmptyText != ""
+	if !textSet {
+		cfg.EmptyText = LocaleText(LocaleKeyLogViewEmpty)
 	}
-	v := &LogView{cfg: cfg, buf: newLogBuf(cfg.MaxLines), follow: !cfg.Paused}
+	v := &LogView{cfg: cfg, buf: newLogBuf(cfg.MaxLines), follow: !cfg.Paused, emptyTextSet: textSet}
 	if len(cfg.LevelFilter) > 0 {
 		v.buf.setLevelFilter(cfg.LevelFilter...)
 	}
@@ -229,8 +232,25 @@ func (v *LogView) CreateRenderer() fyne.WidgetRenderer {
 			},
 		)
 		r.list.HideSeparators = true
+		if !v.emptyTextSet {
+			v.cfg.EmptyText = LocaleText(LocaleKeyLogViewEmpty)
+		}
 		r.empty = NewEmpty(EmptyConfig{Text: v.cfg.EmptyText})
-		r.noMatch = NewEmpty(EmptyConfig{Text: "无匹配日志", Detail: "调整级别过滤或搜索关键字"})
+		r.noMatch = NewEmpty(EmptyConfig{Text: LocaleText(LocaleKeyLogViewNoMatch), Detail: LocaleText(LocaleKeyLogViewNoMatchDetail)})
+		v.localeSub = subscribeLocaleChange(func() {
+			if v.render == nil {
+				return
+			}
+			if !v.emptyTextSet && v.render.empty != nil {
+				text := LocaleText(LocaleKeyLogViewEmpty)
+				v.cfg.EmptyText = text
+				v.render.empty.SetText(text)
+			}
+			if v.render.noMatch != nil {
+				v.render.noMatch.SetText(LocaleText(LocaleKeyLogViewNoMatch))
+				v.render.noMatch.SetDetail(LocaleText(LocaleKeyLogViewNoMatchDetail))
+			}
+		})
 		r.jump = NewButton(ButtonConfig{
 			Text: "回到最新",
 			Size: SizeSmall,
@@ -364,7 +384,12 @@ func (r *logViewRenderer) Objects() []fyne.CanvasObject {
 	return []fyne.CanvasObject{r.bg, r.bannerBg, r.bannerText, r.list, r.empty, r.noMatch, r.jump}
 }
 
-func (r *logViewRenderer) Destroy() {}
+func (r *logViewRenderer) Destroy() {
+	if r.owner != nil && r.owner.localeSub != nil {
+		r.owner.localeSub.stop()
+		r.owner.localeSub = nil
+	}
+}
 
 // logRow 是日志视图的单行（固定行高 24px）。
 type logRow struct {

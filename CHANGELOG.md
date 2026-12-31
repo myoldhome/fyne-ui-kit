@@ -15,13 +15,13 @@
 
 ### 组件能力（P2 剩余）
 
-- [ ] Flex 布局组件
-- [ ] 响应式 Grid 与 Layout
-- [ ] Splitter 分隔面板
-- [ ] ConfigProvider 与 locale 国际化
-- [ ] Table 展开行
-- [ ] Table 固定列
-- [ ] Table 虚拟列宽持久化
+- [x] Flex 布局组件
+- [x] 响应式 Grid 与 Layout
+- [x] Splitter 分隔面板
+- [x] ConfigProvider 与 locale 国际化
+- [x] Table 展开行
+- [x] Table 固定列
+- [x] Table 虚拟列宽持久化
 
 ### 文档与工程
 
@@ -39,6 +39,15 @@
 
 #### Added
 
+- 新增 Flex 弹性布局组件（根包 `NewFlex` / `FlexConfig` / `FlexDirection` / `FlexAlign` / `FlexJustify` 与 `FlexRow` / `FlexColumn` / `FlexAlignStretch` / `FlexAlignStart` / `FlexAlignCenter` / `FlexAlignEnd` / `FlexJustifyStart` / `FlexJustifyCenter` / `FlexJustifyEnd` / `FlexJustifySpaceBetween` / `FlexJustifySpaceAround`）：水平/垂直主轴、水平自动换行、主轴对齐与 SpaceBetween/SpaceAround、交叉轴拉伸/起止/居中、`Gap` 与独立 `RowGap`/`ColumnGap`，实现 `HeightForWidth` 可嵌套于 `Col`/`Grid`。
+- 新增响应式布局能力（根包 `Breakpoint` / `BreakpointXS` / `BreakpointSM` / `BreakpointMD` / `BreakpointLG` / `BreakpointXL`、`BreakpointWidth`、`BreakpointForWidth`、`ResponsiveGrid` / `ResponsiveGridConfig`、`ResponsiveLayout` / `ResponsiveLayoutConfig`）：断点阈值 0/576/768/992/1200；`ResponsiveGrid` 按断点切换列数并向下回退、`MinSize` 按 XS 列数计算且支持 `HeightForWidth`；`ResponsiveLayout` 在 `Wide`/`Narrow` 两套 `fyne.Layout` 间切换（默认阈值 768，默认单列 Grid / VBox）。
+- 新增 Splitter 分隔面板（根包 `NewSplitter` / `SplitterConfig` / `SplitDirection` 与 `SplitHorizontal` / `SplitVertical`）：左右或上下分栏、拖动分隔条调整占比、`Ratio`/`MinFirst`/`MinSecond` 约束夹取、`BarSize`、悬停/拖动高亮与 H/V 光标、`OnRatioChanged`；`Ratio` / `SetRatio` / `SetPanels` / `Dragging` / `Direction`。
+- 新增 ConfigProvider 与 locale 国际化（根包 `LocaleZhCN` / `LocaleEnUS`、`LocaleKey*` 文案键常量、`ActiveLocale` / `LocaleText` / `SetLocale`、`NewConfigProvider` / `ConfigProviderConfig` 及 `Locale` / `Text` / `SetLocale` / `SetOverride` / `ClearOverride` / `SetChild` / `Child`）：内置 `zh-CN` / `en-US` 两套默认文案，支持 `Overrides` 覆盖任意文案键与 `zh`/`en` 简写、未知值回退 `zh-CN`；`Empty`、`Table`（空态+编辑按钮）、`LogView`（空态+无匹配）、`TaskPanel`、`Transfer`、`Modal` / `Popconfirm` 默认按钮、`TimePicker` / `TreeSelect` 确定按钮已接入并随已挂载组件即时更新，显式设置的文案不被覆盖。
+- Table 新增展开行：`TableConfig` 增 `ExpandedRowRender` / `RowExpandable` / `ExpandedRowKeys` / `OnRowExpand`，`Table` 增 `ExpandRow` / `CollapseRow` / `ToggleRowExpanded` / `IsRowExpanded` / `SetExpandedRowKeys` / `ExpandedRowKeys`；详情行作为独立条目插入虚拟列表并按内容 `HeightForWidth` 动态设高，不计入汇总/选择；首列新增独立展开箭头与点击区，可与树形展开箭头共存。
+- Table 新增固定列：`Column.Fixed`（`ColumnFixedNone` / `ColumnFixedLeft` / `ColumnFixedRight`），展示顺序按「左固定列 → 普通列 → 右固定列」归位并恒贴两侧；固定列保留显式宽度（未配置 `Width` 默认 140px），不参与弹性缩放、不被窄宽度压缩，表头/数据行/汇总行统一使用同一列布局。
+- Table 新增列宽持久化：`TableConfig` 增 `TableKey` / `ColumnWidths` / `WidthStore` / `OnColumnWidthsChanged`，`Table` 增 `ColumnWidths` / `SetColumnWidths` / `SetColumnWidth` / `ResetColumnWidths`；提供 `ColumnWidths`、`ColumnWidthStore` 接口与内置 `MemoryColumnWidthStore`（`NewMemoryColumnWidthStore`）及 `FileColumnWidthStore`（`NewFileColumnWidthStore`，JSON 原子写入、`LastError`、`Clear`）；`NewTable` 按 `Width` → `ColumnWidths` → Store 优先级应用，拖拽/列宽方法与重置均写回 Store 并回调。
+- 新增 Showcase「布局与国际化」页（第 15 个组件库页面）：Flex、响应式 Grid、Splitter、ConfigProvider/locale（简体中文/English 切换，Empty 与 Table 空态即时更新）、Table 展开行/固定列/内存列宽存储演示；新增 `cmd/preview` 4 张截图定义 `layout-light` / `layout-dark` / `layout-en-light` / `layout-table-light`，截图画廊更新为 69 张，并新增 `TestLayoutDemos` 与根包门面测试 `TestFacadeP2LayoutLocaleAndTable`。
+- 新增 `internal/fyneui/p2_test.go` 覆盖 P2 七项能力（Flex 换行/对齐/垂直、断点与响应式容器、Splitter 水平/垂直拖动/夹取/回调、ConfigProvider 切换/覆盖/显式文案保护/Modal 默认按钮、Table 展开行/固定列/列宽持久化）。
 - 新增 `LogView` 日志视图组件（根包门面 `NewLogView` / `LogViewConfig` / `LogLine` / `LogLevel` / `LogSource` 与 `LogDebug` / `LogInfo` / `LogWarn` / `LogError` / `LogStdout` / `LogStderr` / `LogRowHeight`）：固定行高 24px 虚拟滚动、默认 10 万行环形缓冲与丢弃提示条、级别过滤、大小写不敏感搜索、跟随/上翻暂停/回到最新、空态与零命中态、rune 安全截断省略、`Lines` / `FilteredLines` / `Export`。
 - 新增 `TaskRunner` 后台任务模型（根包门面 `NewTaskRunner` / `TaskRunnerConfig` / `TaskConfig` / `Task` / `TaskStatus` 与 `TaskPending` / `TaskRunning` / `TaskSucceeded` / `TaskFailed` / `TaskCanceled`）：并发上限调度（默认 4）、每任务独立 10 万行环形日志缓冲、stdout/stderr 按行扫描（单行上限 1 MB）并经 33ms 合帧与 `fyne.Do` 投递 UI 线程；`Run` / `Tasks` / `MaxConcurrent` / `StopAll`；`Task` 提供 `ID` / `Config` / `Status` / `StartedAt` / `EndedAt` / `Duration` / `ExitCode` / `ErrorMessage` / `LineCount` / `Dropped` / `Lines` / `ForceKilled` / `Done` / `Stop` / `Retry`；停止时立即置已取消、300ms 宽限后仍未退出则强杀进程树（Windows `taskkill /T /F`，其他平台进程组 `SIGKILL`），启动失败归为失败并记录原因。
 - 新增 `TaskPanel` 任务面板组件（根包门面 `NewTaskPanel` / `TaskPanelConfig`）：56px 任务行（状态徽标、名称/命令、开始时间、耗时，运行中每秒刷新），运行中/等待中可停止、失败/已取消可重试（未提供 `OnStop` / `OnRetry` 时默认调用 `Task.Stop` / `Task.Retry`），选中高亮与 `OnSelect` 联动，窄面板（<420px）自动隐藏时间列并按像素截断文本，空态「暂无任务」；`SetTasks` / `RefreshTask` / `Tasks` / `Selected` / `Select`。
@@ -58,6 +67,7 @@
 
 #### Changed
 
+- 文档同步（P2 剩余完成）：`README.md` 组件数更新为 76、截图数 69、结构树更新 `internal/fyneui`（110 个 Go 文件）与根包 P2 测试，特性与 Roadmap 标注第五批 P2 能力已完成；`docs/API.md` 补充 Flex / 响应式 Grid 与 Layout / Splitter / ConfigProvider 与 locale、Table 展开行/固定列/列宽持久化 API；`docs/COMPONENTS.md` 新增 ConfigProvider、Flex、响应式 Grid 与 Layout、Splitter 条目并更新组件总数为 76；`docs/GUIDE.md` 新增「布局与国际化」与表格增强用法；`CONTRIBUTING.md` 同步 15 个组件页、76 个组件、69 张截图与 P2 测试清单；`docs/screenshots/README.md` 新增「布局与国际化」分组。
 - 脚本控制台示例层日志改为按帧合批追加（`AppendLines`，100ms 合批），`LogView` 内部刷新去重（`afterChange` 单次 `sync`、丢弃提示条按需刷新、行文本去除重复刷新）；10 万行突发峰值工作集由 30s 627MB 且持续增长降至 359MB 平台，长任务 90s 平台约 416MB；不改变公开 API 与视觉。
 - 文档同步：`README.md` 组件数更新为 72、截图数 65、结构树补充 `TaskRunner` / `TaskPanel` 与 `examples/console` 完整流程；`docs/API.md` 补 `TaskRunner` / `TaskPanel` API；`docs/COMPONENTS.md` 新增 `TaskPanel`；`docs/GUIDE.md` 新增「任务运行与任务面板」；`CONTRIBUTING.md` 测试清单补齐 `TaskRunner` / `TaskPanel` / Showcase 控制台测试；清理 `CHANGELOG.md` 历史版本中重复的 `LogView` / `examples/console` / `PERF` / 截图条目。
 - 修复 `internal/fyneui/taskrunner_test.go` 初始化重置全局主题导致同包后续字体度量测试（`TestInputTextAndClear`、`TestWrapLinesKeepsEnglishWordsTogether`）偶发失败的问题，初始化时保持与 `TestMain` 一致的 Reims 主题。
@@ -72,6 +82,11 @@
   - `cmd/preview` 默认输出目录改为 `docs/screenshots`，README 中的截图链接与命令同步更新；
   - README 增加「项目结构」说明。
 - 源码目录规范化：根目录原来平铺的 92 个 Go 文件（74 个实现 + 18 个测试）全部移入 `internal/fyneui/`；根目录只保留入口门面 `fyneui.go`、配置文件与文档。`fyneui.go` 通过类型别名、常量转发和函数包装保持根包 `github.com/myoldhome/fyne-ui-kit` 的导入路径与公开 API 兼容。
+
+#### Fixed
+
+- 修复 Table 展开行在虚拟列表复用后详情内容未按当前宽度重排、文字按零宽度逐字竖排的问题：行控件在内容更新后立即按当前尺寸重排。
+- 修复两项时间敏感测试随当前日期漂移导致的失败：`RangePicker` 显示文案改为按实际点击日期断言；Showcase 工作台流程测试固定 `today` 为演示数据对应的 2026-12-30。
 
 ### [0.3.17] - 2026-12-31
 

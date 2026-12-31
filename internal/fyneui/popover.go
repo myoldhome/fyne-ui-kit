@@ -280,10 +280,10 @@ const popconfirmW float32 = 260
 // ShowPopconfirm 在锚点旁打开气泡确认框。
 func (h *OverlayHost) ShowPopconfirm(anchor fyne.CanvasObject, cfg PopconfirmConfig) *Popover {
 	if cfg.OKText == "" {
-		cfg.OKText = "确定"
+		cfg.OKText = LocaleText(LocaleKeyCommonOK)
 	}
 	if cfg.CancelText == "" {
-		cfg.CancelText = "取消"
+		cfg.CancelText = LocaleText(LocaleKeyCommonCancel)
 	}
 	if cfg.Title == "" {
 		cfg.Title = "确认操作？"

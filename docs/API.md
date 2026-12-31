@@ -6,7 +6,7 @@
 - 根包：`fyneui`（`import "github.com/myoldhome/fyne-ui-kit"`）
 - 主题子包：`theme`（`import "github.com/myoldhome/fyne-ui-kit/theme"`）
 - 适用版本：`v0.3.17` 及之后（含本地 CHANGELOG 提交）
-- 文档生成日期：2026-12-31
+- 文档生成日期：2027-01-01
 
 ## 目录
 
@@ -136,6 +136,91 @@ a.Settings().SetTheme(uikit.Forced(fyneTheme.VariantLight))
 | `Col(gap float32, items ...fyne.CanvasObject) *fyne.Container` | 按固定间距垂直排列子元素（撑满宽度） |
 | `Grid(cols int, gap float32, items ...fyne.CanvasObject) *fyne.Container` | 等宽 `cols` 列栅格布局 |
 | `HeightForWidth(obj fyne.CanvasObject, width float32) float32` | 按给定宽度计算对象所需高度，供自动换行文本的自定义布局协作 |
+
+### Flex 弹性布局
+
+`NewFlex(cfg FlexConfig, items ...fyne.CanvasObject) *fyne.Container` — 创建弹性布局容器；实现 `HeightForWidth`，可嵌套在 `Col` / `Grid` 等受限宽度容器中。
+
+**FlexConfig**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `Direction` | `FlexDirection` | 主轴方向，`FlexRow`（默认，水平）或 `FlexColumn`（垂直） |
+| `Wrap` | `bool` | 水平主轴时是否自动换行；垂直主轴忽略 |
+| `Justify` | `FlexJustify` | 主轴排列：`FlexJustifyStart`（默认）/`Center`/`End`/`SpaceBetween`/`SpaceAround` |
+| `Align` | `FlexAlign` | 交叉轴对齐：`FlexAlignStretch`（默认）/`Start`/`Center`/`End` |
+| `Gap` | `float32` | 主轴与交叉轴间距简写，`<=0` 按 0 |
+| `RowGap` | `float32` | 多行之间的垂直间距；`>0` 时覆盖 `Gap` |
+| `ColumnGap` | `float32` | 主轴方向的水平间距；`>0` 时覆盖 `Gap` |
+
+### 响应式 Grid 与 Layout
+
+| 函数 / 类型 | 说明 |
+| --- | --- |
+| `BreakpointWidth(bp Breakpoint) float32` | 返回断点起始宽度：`BreakpointXS=0`、`SM=576`、`MD=768`、`LG=992`、`XL=1200` |
+| `BreakpointForWidth(width float32) Breakpoint` | 返回给定宽度命中的最大断点 |
+| `ResponsiveGrid(cfg ResponsiveGridConfig, items ...fyne.CanvasObject) *fyne.Container` | 按可用宽度切换列数的栅格；未配置的断点向下回退，全部缺失时为 1 列；`MinSize` 按 XS 列数计算，避免窄窗口撑破 |
+| `ResponsiveLayout(cfg ResponsiveLayoutConfig, items ...fyne.CanvasObject) *fyne.Container` | 按可用宽度在 `Wide` / `Narrow` 两套 `fyne.Layout` 之间切换 |
+
+**ResponsiveGridConfig**：`Columns map[Breakpoint]int`（各断点列数）、`Gap float32`。
+
+**ResponsiveLayoutConfig**：`Breakpoint float32`（阈值 px，`<=0` 默认 768）、`Wide fyne.Layout`（宽度 `>= Breakpoint` 时使用，nil 回退单列 `layout.NewGridLayout(1)`）、`Narrow fyne.Layout`（宽度 `< Breakpoint` 时使用，nil 回退 `layout.NewVBoxLayout()`）。
+
+### Splitter 分隔面板
+
+`NewSplitter(cfg SplitterConfig) *Splitter` — 创建可拖动分隔面板（对应 Ant Design Splitter）；分隔条支持悬停/拖动高亮、水平/垂直拖动、最小尺寸夹取与 `OnRatioChanged` 回调。
+
+**方法**
+
+| 方法 | 说明 |
+| --- | --- |
+| `Direction() SplitDirection` | 返回分隔方向。 |
+| `Ratio() float32` | 返回第一面板当前占比。 |
+| `SetRatio(ratio float32)` | 设置第一面板占比（夹取到 0..1），按最小尺寸约束生效并触发 `OnRatioChanged`。 |
+| `Dragging() bool` | 分隔条是否正在拖动。 |
+| `SetPanels(first, second fyne.CanvasObject)` | 替换两侧（或上下）面板内容。 |
+
+**SplitterConfig**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `Direction` | `SplitDirection` | `SplitHorizontal`（默认，左右分栏）或 `SplitVertical`（上下分栏） |
+| `First` / `Second` | `fyne.CanvasObject` | 左侧/上方与右侧/下方面板 |
+| `Ratio` | `float32` | 第一面板占比 `(0,1)`，`<=0` 默认 0.5 |
+| `MinFirst` / `MinSecond` | `float32` | 两侧最小尺寸（px），默认 0 |
+| `BarSize` | `float32` | 分隔条厚度（px），`<=0` 默认 8 |
+| `OnRatioChanged` | `func(ratio float32)` | 占比变化回调（拖拽中与 `SetRatio` 触发） |
+
+### ConfigProvider 与 locale 国际化
+
+ConfigProvider 包裹内容并激活 locale 文案上下文；已挂载的 `Empty`、`Table`（空态与编辑按钮）、`LogView`（空态与零命中）、`TaskPanel`、`Transfer` 空态、`Modal` / `Popconfirm` 默认按钮、`TimePicker` / `TreeSelect` 确定按钮会随 locale 切换即时更新默认文案；显式设置的 `EmptyText` / `Text` 不会被覆盖。
+
+**常量**
+
+| 常量 | 值 / 说明 |
+| --- | --- |
+| `LocaleZhCN` / `LocaleEnUS` | `"zh-CN"` / `"en-US"`；`SetLocale` 与配置也接受 `zh` / `zh-CN` / `en` / `en-US` 等简写，未知值回退 `zh-CN` |
+| `LocaleKeyTableEmpty` | `"table.empty"` |
+| `LocaleKeyEmptyDefault` | `"empty.default"` |
+| `LocaleKeyLogViewEmpty` / `LocaleKeyLogViewNoMatch` / `LocaleKeyLogViewNoMatchDetail` | `"logview.empty"` / `"logview.noMatch"` / `"logview.noMatchDetail"` |
+| `LocaleKeyTaskPanelEmpty` | `"taskpanel.empty"` |
+| `LocaleKeyTransferEmpty` | `"transfer.empty"` |
+| `LocaleKeyCommonOK` / `LocaleKeyCommonCancel` | `"common.ok"` / `"common.cancel"` |
+
+**包级函数**
+
+| 函数 | 说明 |
+| --- | --- |
+| `ActiveLocale() string` | 返回当前生效的 locale 标识。 |
+| `LocaleText(key string) string` | 返回当前 locale 下某文案键的文案；未命中回退 `zh-CN` 内置文案，仍缺失返回 key。 |
+| `SetLocale(locale string)` | 切换全局默认 locale 并通知已订阅组件（清除当前 provider 覆盖）。 |
+
+**构造与方法**
+
+- `NewConfigProvider(cfg ConfigProviderConfig, child fyne.CanvasObject) *ConfigProvider` — 创建并立即激活其 locale。
+- 方法：`Locale() string`、`Text(key string) string`、`SetLocale(locale string)`（保留 `Overrides` 并激活）、`SetOverride(key, value string)`、`ClearOverride(key string)`、`SetChild(fyne.CanvasObject)`、`Child() fyne.CanvasObject`。
+
+**ConfigProviderConfig**：`Locale string`（locale 标识）、`Overrides map[string]string`（按文案键覆盖当前 locale 内置文案）、`Child fyne.CanvasObject`（被包裹内容，可为 nil 仅设置上下文）。
 
 ### 排版
 
@@ -1164,7 +1249,7 @@ Upload 是点击选择 / 拖拽上传区域与文件列表（对应 Ant Design U
 
 ### Table 表格
 
-Table 是数据表格（对应 Ant Design Table）：固定表头、虚拟滚动行、排序、行选择、空状态、 列宽拖拽、列筛选、汇总行、树形数据与可编辑单元格。
+Table 是数据表格（对应 Ant Design Table）：固定表头、虚拟滚动行、排序、行选择、空状态、列宽拖拽、列筛选、汇总行、树形数据、可展开行、左右固定列、列宽持久化与可编辑单元格。
 
 **构造**
 
@@ -1182,21 +1267,31 @@ Table 是数据表格（对应 Ant Design Table）：固定表头、虚拟滚动
 | `CloseColumnFilter()` | 关闭列筛选面板。 |
 | `Collapse(key string)` | 收起指定节点。 |
 | `CollapseAll()` | 收起所有节点。 |
+| `CollapseRow(key string)` | 收起指定行的展开详情。 |
+| `ColumnWidths() map[string]float32` | 返回当前显式列宽（列 Key → 像素）副本。 |
 | `CommitEdit() bool` | 确认编辑弹层中的值；被 OnCellEdited 拒绝时返回 false 并保持弹层打开。 |
 | `EditPopupOpen() bool` | 返回单元格编辑弹层是否打开。 |
 | `Expand(key string)` | 展开指定节点。 |
 | `ExpandAll()` | 展开所有含子节点的节点。 |
+| `ExpandRow(key string)` | 展开指定行的详情内容，触发 `OnRowExpand`。 |
 | `ExpandedKeys() []string` | 返回当前展开的节点键（按字典序）。 |
+| `ExpandedRowKeys() []string` | 返回当前展开详情行的行键（按字典序）。 |
 | `FilterOptions(colKey string) []string` | 返回某列所有不重复的可选值（按展示文本排序）。 |
+| `IsRowExpanded(key string) bool` | 指定行是否展开详情。 |
 | `OpenCellEditor(rowKey, colKey string) bool` | 打开单元格编辑弹层；列未开启 Editable 或行不存在时返回 false。 |
 | `OpenColumnFilter(colKey string) bool` | 打开指定列的筛选面板；列未开启 Filterable 或表格未渲染时返回 false。 |
+| `ResetColumnWidths()` | 清除拖拽/持久化的列宽，恢复 `Column.Width` 初始配置并清空 Store 记录。 |
 | `Rows() []TableRow` | 返回当前数据（原始顺序）。 |
 | `SelectedKeys() []string` | 返回当前选中的行键。 |
+| `SetColumnWidth(colKey string, width float32) bool` | 设置指定列宽（夹取到 `MinWidth`）；列不存在或宽度 `<=0` 返回 false。 |
+| `SetColumnWidths(widths map[string]float32)` | 批量设置列宽（列 Key → 像素），同步持久化与回调。 |
 | `SetExpandedKeys(keys []string)` | 设置展开的节点键（不触发 OnExpand）。 |
+| `SetExpandedRowKeys(keys []string)` | 设置展开详情行的行键（不触发 `OnRowExpand`）。 |
 | `SetFilter(colKey string, values []string)` | 设置某列筛选值（空切片等价于清除该列筛选）。 |
 | `SetRows(rows []TableRow)` | 替换数据（保持当前排序、筛选、展开与选中键）。 |
 | `ToggleColumnExpanded(key string)` | 供外部切换树形表格节点的展开状态（等价于点击展开箭头）。 |
 | `ToggleExpanded(key string)` | 切换树节点的展开状态。 |
+| `ToggleRowExpanded(key string)` | 切换指定行的展开详情。 |
 
 **TableConfig**：TableConfig 是表格配置。
 
@@ -1211,10 +1306,18 @@ Table 是数据表格（对应 Ant Design Table）：固定表头、虚拟滚动
 | `ExpandedKeys` | `[]string` |  |
 | `DefaultExpandAll` | `bool` |  |
 | `Summary` | `func(rows []TableRow) TableRow` | 非空时在底部显示汇总行（rows 为当前过滤/排序后的行） |
+| `ExpandedRowRender` | `func(row TableRow, index int) fyne.CanvasObject` | 非空时启用可展开行，返回行下方详情内容 |
+| `RowExpandable` | `func(row TableRow) bool` | 可选：控制某行是否允许展开 |
+| `ExpandedRowKeys` | `[]string` | 初始展开的行键 |
+| `OnRowExpand` | `func(key string, expanded bool)` | 行展开/收起回调 |
 | `OnRowTapped` | `func(index int, row TableRow)` |  |
 | `OnSelectionChanged` | `func(keys []string)` |  |
 | `OnExpand` | `func(key string, expanded bool)` |  |
 | `OnCellEdited` | `func(rowKey, colKey, value string) bool` | 返回 false 拒绝修改 |
+| `TableKey` | `string` | 列宽持久化键（配合 `WidthStore`） |
+| `ColumnWidths` | `map[string]float32` | 初始列宽（列 Key → 像素），优先级低于 `WidthStore` 中已存记录 |
+| `WidthStore` | `ColumnWidthStore` | 可选：列宽持久化存储；`NewTable` 按 `Width` → `ColumnWidths` → `WidthStore` 顺序应用（Store 优先） |
+| `OnColumnWidthsChanged` | `func(widths map[string]float32)` | 列宽变化回调（拖拽 / `SetColumnWidth(s)` / `ResetColumnWidths`） |
 
 **Column**：Column 是列定义。Weight 为相对宽度权重（<=0 按 1 处理）；Width > 0 时作为初始固定列宽。
 
@@ -1230,6 +1333,7 @@ Table 是数据表格（对应 Ant Design Table）：固定表头、虚拟滚动
 | `Sortable` | `bool` |  |
 | `Filterable` | `bool` | 是否允许在表头打开列筛选面板 |
 | `Editable` | `bool` | 是否允许双击编辑（纯文本单元格） |
+| `Fixed` | `ColumnFixed` | 固定列位置：`ColumnFixedNone`（默认）/`Left` 恒贴左/`Right` 恒贴右；固定列不参与弹性缩放，未配置 `Width` 时默认 140px |
 | `Render` | `func(TableRow) Cell` | 可选：自定义单元格文本/标签 |
 | `Sorter` | `func(a, b TableRow) int` | 可选：自定义排序比较器（对应 Ant Design 列 sorter） |
 
@@ -1248,6 +1352,17 @@ Table 是数据表格（对应 Ant Design Table）：固定表头、虚拟滚动
 **SelectionMode**：SelectionMode 是表格行选择模式。
 
 取值：`SelectionNone`、`SelectionSingle`、`SelectionMulti`
+
+**ColumnFixed**：`ColumnFixedNone`（默认）、`ColumnFixedLeft`、`ColumnFixedRight`；展示顺序按「左固定列 → 普通列 → 右固定列」排列，固定列宽度不参与弹性缩放、不被窄宽度压缩。
+
+**列宽持久化类型**
+
+| 类型 / 函数 | 说明 |
+| --- | --- |
+| `ColumnWidths` | `map[string]float32` 别名，列 Key → 像素。 |
+| `ColumnWidthStore` 接口 | `LoadWidths(tableKey string) map[string]float32`、`SaveWidths(tableKey string, widths map[string]float32)`。 |
+| `NewMemoryColumnWidthStore() *MemoryColumnWidthStore` | 进程内线程安全实现；`LoadWidths` / `SaveWidths` / `Clear(tableKey)`。 |
+| `NewFileColumnWidthStore(path string) (*FileColumnWidthStore, error)` | JSON 文件持久化实现（临时文件 + 重命名原子写入）；`LoadWidths` / `SaveWidths` / `Clear(tableKey)` / `LastError() error`（最近一次写入错误，nil 表示成功）。 |
 
 ### Watermark 水印
 

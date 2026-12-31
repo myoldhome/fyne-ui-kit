@@ -1,6 +1,6 @@
 # 截图画廊
 
-全部截图由 `go run ./cmd/preview -out docs/screenshots`（`cmd/preview`，基于 Fyne 测试驱动离屏渲染）生成（`console-console-light.png` 由 `examples/console` 测试生成），分辨率 1280×800，共 65 张，无需真实显示器即可重新生成；单张可用 `-only <名称>` 刷新。
+全部截图由 `go run ./cmd/preview -out docs/screenshots`（`cmd/preview`，基于 Fyne 测试驱动离屏渲染）生成（`console-console-light.png` 由 `examples/console` 测试生成），分辨率 1280×800，共 69 张，无需真实显示器即可重新生成；单张可用 `-only <名称>` 刷新。
 
 > 返回 [README](../../README.md) · 按场景使用的代码片段见 [使用指南](../GUIDE.md) · 组件索引见 [组件总表](../COMPONENTS.md)
 
@@ -330,7 +330,7 @@ ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点�
 
 ![Tour 漫游引导](tour-open.png)
 
-`docs/screenshots/` 目录共 65 张，除 `console-console-light.png` 由 `examples/console` 测试生成外，其余由 `cmd/preview` 重新生成。
+`docs/screenshots/` 目录共 69 张，除 `console-console-light.png` 由 `examples/console` 测试生成外，其余由 `cmd/preview` 重新生成。
 
 ## 日志与脚本控制台
 
@@ -353,3 +353,29 @@ Showcase「脚本控制台」页：`TaskPanel` 演示运行中 / 失败 / 成功
 滚动到页面下方：「级别过滤与搜索」预置警告级别 + `retry` 关键字；「上拉暂停与缓冲上限」暂停跟随并显示丢弃提示条与「回到最新」按钮。
 
 ![脚本控制台 · 状态区](console-states-light.png)
+
+## 布局与国际化（P2 剩余）
+
+第五批 Ant Design 对齐能力：Flex 弹性布局、响应式 Grid / Layout、Splitter 分隔面板、ConfigProvider / locale 国际化，以及 Table 展开行、左右固定列与列宽持久化（Showcase 第 15 个组件页「布局与国际化」）。
+
+### 页面总览（浅色）
+
+Flex 自动换行、响应式栅格、Splitter 左右分栏。
+
+![布局与国际化 · 浅色](layout-light.png)
+
+### 页面总览（深色）
+
+![布局与国际化 · 深色](layout-dark.png)
+
+### ConfigProvider 与 locale 切换
+
+`ConfigProvider` 激活 en-US 后，已挂载的 Empty / Table 空态默认文案即时切换为 `No data`，静态页面说明保持原样。
+
+![布局与国际化 · English](layout-en-light.png)
+
+### Table 展开行 · 固定列 · 列宽持久化
+
+520px 窄表格：左侧「任务」列固定 136px、右侧「操作」列固定 76px 贴边不被压缩；行 `t1` 展开独立详情行，拖拽或 `SetColumnWidth` 后按 `TableKey` 写入 `MemoryColumnWidthStore`。
+
+![布局与国际化 · Table 增强](layout-table-light.png)

@@ -440,7 +440,7 @@ func (p *transferPanel) refreshRows() {
 	rows := make([]fyne.CanvasObject, 0, len(items)+1)
 	p.rows = p.rows[:0]
 	if len(items) == 0 {
-		hint := textObj("暂无数据", uikit.FS12, paletteCurrent().Text3, false)
+		hint := textObj(LocaleText(LocaleKeyTransferEmpty), uikit.FS12, paletteCurrent().Text3, false)
 		hint.Alignment = fyne.TextAlignCenter
 		rows = append(rows, container.NewVBox(Space(20), hint, Space(20)))
 	} else {
