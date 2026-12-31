@@ -613,6 +613,7 @@ upload := fyneui.NewUpload(fyneui.UploadConfig{
 	OnChanged: func(files []fyneui.UploadFile) { /* 文件列表变化 */ },
 })
 upload.AddFile("需求规格说明书.docx", 1887436)
+upload.AddPath(`C:\docs\需求规格说明书.docx`) // 按本地路径添加（自动读取大小并填充 Path）
 upload.SetProgress(0, 60) // 上传中 60%
 upload.Remove(0)
 
@@ -902,7 +903,7 @@ tour.Open()
 | 数据录入 | ColorPicker 颜色选择 | `NewColorPicker(ColorPickerConfig)` | 32px 触发框（色块 + 十六进制 + 清空）、默认 16 色预设（令牌派生，可由 `Presets` 覆盖）、十六进制输入（`#RGB`/`#RRGGBB`/`#RRGGBBAA`）、`AllowClear`、`Open`/`Close`/`PopupOpen`、`SetValue`/`SetDisabled`/`OnChanged` |
 | 数据录入 | Calendar 日历 | `NewCalendar(CalendarConfig)` | 固定 276×308 月历、周一开头 6×7 网格、选中蓝底 / 今天蓝描边 / 非本月置灰、`DisabledDate`、上/下月与「今天」按钮、`Value`/`SetValue`/`Month`/`SetMonth`/`PrevMonth`/`NextMonth`/`GoToday` |
 | 数据录入 | Tree 树形控件 | `NewTree(TreeConfig)` | 展开/折叠、选中、复选级联与半选、父节点回写、`CheckStrictly` 严格模式、节点搜索（`SetSearch`/`VisibleRowCount`）、`LoadData` 懒加载、禁用节点、`SetNodes`/`ExpandAll`/`CollapseAll`/`SetCheckedKeys` |
-| 数据录入 | Upload 上传 | `NewUpload(UploadConfig)` | 点击/拖放选择文件（`AttachDrop`/`HandleDrop`）、`Accept` 扩展名过滤、异步队列与 `Concurrency` 并发、`UploadFunc` 进度回报、取消（`Cancel`）/重试（`Retry`）、`OnUploaded`/`OnFailed`、错误与取消态、`MaxCount`/`MaxSizeMB` |
+| 数据录入 | Upload 上传 | `NewUpload(UploadConfig)` | 点击弹出 Windows 原生「打开文件」选择器（多选 + 扩展名过滤，其他平台回退 Fyne 对话框）、拖放选择（`AttachDrop`/`HandleDrop`）、`AddPath` 添加本地路径并填充 `UploadFile.Path` 与真实大小、`Accept` 扩展名过滤、异步队列与 `Concurrency` 并发、`UploadFunc` 进度回报、取消（`Cancel`）/重试（`Retry`）、`OnUploaded`/`OnFailed`、错误与取消态、`MaxCount`/`MaxSizeMB` |
 | 数据显示 | Table 表格 | `NewTable(TableConfig)` | 固定表头、虚拟滚动、列排序、多选、Tag 单元格、空态；列宽拖拽（`Resizable`/`Width`/`MinWidth`）、列筛选弹层（`Filterable`/`OpenColumnFilter`）、汇总行（`Summary`）、树形数据（`TreeChildrenKey`/`ExpandedKeys`/`DefaultExpandAll`）、单元格编辑（`Editable`/`OpenCellEditor`/`CommitEdit`/`CancelEdit`） |
 | 数据显示 | Avatar 头像 | `NewAvatar(AvatarConfig)` | 首字圆形头像或 `Square` 方形成员瓦片，支持自定义尺寸与配色 |
 | 数据显示 | Empty 空状态 | `NewEmpty(EmptyConfig)` | lucide inbox 图标 + 主文案 + 说明 |

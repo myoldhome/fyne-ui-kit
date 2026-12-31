@@ -3,14 +3,14 @@ package fyneui
 import (
 	"fmt"
 	"image/color"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
-	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/widget"
 
 	uikit "github.com/myoldhome/fyne-ui-kit/theme"
@@ -30,7 +30,8 @@ const (
 // UploadFile 是一个上传文件项。
 type UploadFile struct {
 	Name    string
-	Size    int64 // 字节数
+	Path    string // 本地文件绝对路径；通过系统文件选择器、拖放或 AddPath 添加时填充
+	Size    int64  // 字节数
 	Status  UploadStatus
 	Percent int    // 0-100，仅上传中有效
 	Error   string // 失败原因
@@ -113,6 +114,23 @@ func (u *Upload) SetFiles(files []UploadFile) {
 // AddFile 添加文件；超过 MaxCount 或扩展名不符合 Accept 时返回 false，超过 MaxSizeMB 则标记为失败项。
 // 配置了 UploadFunc 时文件进入待上传队列，否则保持同步完成行为。
 func (u *Upload) AddFile(name string, size int64) bool {
+	return u.addFile(name, size, "")
+}
+
+// AddPath 按本地文件路径添加文件：自动读取文件名与大小，并在 UploadFile.Path 中保留绝对路径。
+func (u *Upload) AddPath(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		return false
+	}
+	abs := path
+	if a, err := filepath.Abs(path); err == nil {
+		abs = a
+	}
+	return u.addFile(filepath.Base(path), info.Size(), abs)
+}
+
+func (u *Upload) addFile(name string, size int64, path string) bool {
 	if u.cfg.Accept != "" && !uploadAcceptName(name, u.cfg.Accept) {
 		return false
 	}
@@ -122,7 +140,7 @@ func (u *Upload) AddFile(name string, size int64) bool {
 		return false
 	}
 	u.nextToken++
-	file := UploadFile{Name: name, Size: size, Status: UploadDone, Percent: 100, token: u.nextToken}
+	file := UploadFile{Name: name, Path: path, Size: size, Status: UploadDone, Percent: 100, token: u.nextToken}
 	if u.cfg.MaxSizeMB > 0 && size > int64(u.cfg.MaxSizeMB)<<20 {
 		file.Status = UploadError
 		file.Percent = 0
@@ -170,6 +188,15 @@ func (u *Upload) HandleDrop(uris []fyne.URI) int {
 		}
 		if uri == nil {
 			continue
+		}
+		path := uri.Path()
+		if path != "" {
+			if info, err := os.Stat(path); err == nil && !info.IsDir() {
+				if u.AddPath(path) {
+					added++
+				}
+				continue
+			}
 		}
 		if u.AddFile(uri.Name(), 0) {
 			added++
@@ -448,35 +475,11 @@ func (u *Upload) refreshViews() {
 }
 
 func (u *Upload) openFilePicker() {
-	app := fyne.CurrentApp()
-	if app == nil || app.Driver() == nil {
-		return
-	}
-	type windowLister interface {
-		AllWindows() []fyne.Window
-	}
-	wl, ok := app.Driver().(windowLister)
-	if !ok {
-		return
-	}
-	wins := wl.AllWindows()
-	if len(wins) == 0 {
-		return
-	}
-	var chosen fyne.URIReadCloser
-	fd := dialog.NewFileOpen(func(rc fyne.URIReadCloser, err error) {
-		if err != nil || rc == nil {
-			return
+	openNativeUploadPicker(u.cfg, func(paths []string) {
+		for _, p := range paths {
+			u.AddPath(p)
 		}
-		chosen = rc
-		defer chosen.Close()
-		u.AddFile(chosen.URI().Name(), 0)
-	}, wins[0])
-	if exts := parseExtensions(u.cfg.Accept); len(exts) > 0 {
-		fd.SetFilter(storage.NewExtensionFileFilter(exts))
-	}
-	fd.Resize(fyne.NewSize(680, 440))
-	fd.Show()
+	})
 }
 
 func parseExtensions(accept string) []string {
