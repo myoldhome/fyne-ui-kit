@@ -1689,6 +1689,7 @@ func (c *tableCell) sync() {
 	p := paletteOfWidget(c)
 	c.txt.Text = c.cell.Text
 	c.txt.TextSize = uikit.FS13
+	// 标签单元格的文字始终在胶囊内水平居中；普通单元格才使用列对齐方式。
 	c.txt.Alignment = c.col.Align
 	if c.tree && c.colIdx == 0 && c.entry.hasChildren {
 		c.toggle.Show()
@@ -1710,10 +1711,12 @@ func (c *tableCell) sync() {
 		c.bg.CornerRadius = uikit.RadiusSM
 		c.bg.Refresh()
 		c.txt.Color = text
+		c.txt.Alignment = fyne.TextAlignCenter
 		_ = fg
 	} else {
 		c.bg.Hide()
 		c.txt.Color = p.Text
+		c.txt.Alignment = c.col.Align
 	}
 	c.txt.Refresh()
 }
