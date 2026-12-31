@@ -17,7 +17,7 @@
 ### 文档与工程
 
 - [x] 编写按组件拆分的 API 参考手册（方法签名、配置项、示例），见 [docs/API.md](docs/API.md)
-- [ ] 补齐 README 测试清单：`entry_align_test.go`、`table_tag_test.go`、`progress_gap_test.go`、`tabpill_test.go`、`tree_hover_test.go` 等
+- [x] 补齐 README 测试清单：`entry_align_test.go`、`table_tag_test.go`、`progress_gap_test.go`、`tabpill_test.go`、`tree_hover_test.go` 等（清单现随开发文档维护在 `CONTRIBUTING.md`「测试与自检」）
 - [ ] 为修复类改动补充更多像素级视觉回归测试（居中、间距、重绘时机）
 
 ### 协作约定
@@ -34,10 +34,16 @@
 - 新增最小可运行示例 `examples/basic`（表单校验、可排序/筛选表格、轻提示与明暗主题切换）及无窗口渲染测试 `main_test.go`。
 - 新增根包公开门面冒烟测试 `fyneui_test.go`：通过根包构造全部组件并完成布局与绘制，覆盖 OverlayHost、Tour、常量与排版辅助函数。
 - 新增 `CONTRIBUTING.md` 与 `.github/` 协作模板：缺陷报告、功能建议、Issue 入口配置与 Pull Request 模板。
+- 新增 [docs/GUIDE.md](docs/GUIDE.md) 使用指南：原 README「快速开始」第 3～11 节代码片段按场景归并为浮层与反馈、表单与基础控件、数据展示、选择器、日期与时间、表格与树、上传、媒体与引导八章。
+- 新增 [docs/COMPONENTS.md](docs/COMPONENTS.md) 组件总表：70 个组件的构造入口、能力要点与 API 约定。
+- 新增 [docs/THEME.md](docs/THEME.md) 主题与字体：明暗主题切换、令牌摘要与内嵌 Noto Sans SC 说明。
+- 新增 [docs/screenshots/README.md](docs/screenshots/README.md) 截图画廊：61 张 1280×800 预览截图与分组配文索引。
 
 #### Changed
 
-- README 同步补充 `examples/basic`、`fyneui_test.go`、`CONTRIBUTING.md` 与 `.github/` 模板说明。
+- README 精简为落地页（1115 行 → 216 行）：保留文档导航、4 张截图精选、特性、环境要求、引入模块与最小示例、组件分类概览、项目结构、与 Ant Design 的差异、Roadmap 与许可；原使用片段、截图清单、组件总表、主题字体与测试维护内容分别迁入上述文档与 `CONTRIBUTING.md`。
+- `CONTRIBUTING.md` 新增「运行 Showcase 与生成截图」「测试与自检」两节（含完整测试清单），目录与改动约定补充文档分工和各文档的同步要求。
+- 待办事项移除已完成的「补齐 README 测试清单」一项。
 
 - `API.md` 已完成，更新待办事项勾选状态。
 - 目录结构规范化：
