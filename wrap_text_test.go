@@ -53,6 +53,30 @@ func TestTextAutoWrapsInConstrainedColumn(t *testing.T) {
 	}
 }
 
+func TestWrapLinesKeepsEnglishWordsTogether(t *testing.T) {
+	// 列宽约 270px 时，"AutoComplete" 应整体换到下一行，而不是断成 AutoComp/lete。
+	lines := wrapLines("Input · SearchBox · Select · AutoComplete", uikit.FS13, 270)
+	if len(lines) != 2 {
+		t.Fatalf("应折为 2 行，实际 %d 行：%q", len(lines), lines)
+	}
+	if lines[1] != "AutoComplete" {
+		t.Fatalf("英文单词应整体换行，实际第二行为 %q（全部 %q）", lines[1], lines)
+	}
+	if lines[0] != "Input · SearchBox · Select ·" {
+		t.Fatalf("第一行应在分隔符后断开，实际 %q", lines[0])
+	}
+	// 超长单词退化为按字符折行，不能溢出宽度。
+	longWord := wrapLines("Supercalifragilisticexpialidocious", uikit.FS13, 80)
+	if len(longWord) < 2 {
+		t.Fatalf("超长单词应折成多行，实际 %q", longWord)
+	}
+	for _, line := range longWord {
+		if w := measure(line, uikit.FS13, false).Width; w > 81 {
+			t.Fatalf("超长单词折行后仍溢出：%.1f（%q）", w, line)
+		}
+	}
+}
+
 func TestTextReflowsWhenWidthChanges(t *testing.T) {
 	body := Text("这是一段用于验证宽度变化后重新折行的中文文本，宽度变窄时应增加行数，变宽后恢复较少行数。", TextDefault).(*richText)
 	w := test.NewWindow(Col(8, body))

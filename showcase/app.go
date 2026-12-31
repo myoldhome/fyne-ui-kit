@@ -220,6 +220,16 @@ func (a *App) SetPage(key string) {
 		a.tasksView.syncFilter()
 	}
 	a.render()
+	a.resetScrollTop()
+}
+
+// resetScrollTop 在切换页面后把内容区滚回顶部，避免沿用上一页的滚动偏移。
+func (a *App) resetScrollTop() {
+	if a.scroll == nil {
+		return
+	}
+	a.scroll.Offset = fyne.NewPos(0, 0)
+	a.scroll.Refresh()
 }
 
 // SelectProject 按项目过滤并切到任务列表。
@@ -239,6 +249,7 @@ func (a *App) SelectProject(name string) {
 	a.statusFilter = "全部"
 	a.tasksView.syncFilter()
 	a.render()
+	a.resetScrollTop()
 }
 
 // SetFilter 设置任务列表的状态筛选（测试与外部调用用）。
@@ -343,6 +354,7 @@ func (a *App) FocusSearch() {
 		a.filterProject = ""
 		a.tasksView.syncFilter()
 		a.render()
+		a.resetScrollTop()
 	}
 	a.tasksView.search.Focus()
 }

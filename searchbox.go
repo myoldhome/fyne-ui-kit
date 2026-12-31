@@ -25,6 +25,7 @@ type SearchBox struct {
 	widget.BaseWidget
 	cfg     SearchBoxConfig
 	entry   *widget.Entry
+	body    fyne.CanvasObject
 	focused bool
 	render  *searchBoxRenderer
 }
@@ -39,6 +40,7 @@ func NewSearchBox(cfg SearchBoxConfig) *SearchBox {
 	}
 	s := &SearchBox{cfg: cfg}
 	s.entry = widget.NewEntry()
+	s.body = wrapBareEntry(s.entry)
 	s.entry.SetPlaceHolder(cfg.Placeholder)
 	if cfg.Text != "" {
 		s.entry.SetText(cfg.Text)
@@ -131,16 +133,17 @@ func (r *searchBoxRenderer) Layout(size fyne.Size) {
 	r.icon.Resize(fyne.NewSize(iconSize, iconSize))
 	r.icon.Move(fyne.NewPos(10, (size.Height-iconSize)/2))
 	// Entry 内部自带约 4px 文本缩进，这里左侧让出图标与间距。
+	// 高度撑满搜索框，避免 Fyne Entry 因可用高度不足而画出内部滚动条。
 	ex := float32(10 + iconSize + 7 - 4)
-	o.entry.Resize(fyne.NewSize(size.Width-ex-8, size.Height-4))
-	o.entry.Move(fyne.NewPos(ex, 2))
+	o.body.Resize(fyne.NewSize(size.Width-ex-8, size.Height))
+	o.body.Move(fyne.NewPos(ex, 0))
 }
 
 func (r *searchBoxRenderer) MinSize() fyne.Size {
 	o := r.owner
 	h := o.cfg.Height
-	if eh := o.entry.MinSize().Height; eh+4 > h {
-		h = eh + 4
+	if eh := o.entry.MinSize().Height; eh > h {
+		h = eh
 	}
 	return fyne.NewSize(o.cfg.Width, h)
 }
@@ -149,9 +152,10 @@ func (r *searchBoxRenderer) Refresh() {
 	r.sync()
 	r.Layout(r.owner.Size())
 	r.owner.entry.Refresh()
+	r.owner.body.Refresh()
 }
 
 func (r *searchBoxRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{r.bg, r.icon, r.owner.entry}
+	return []fyne.CanvasObject{r.bg, r.icon, r.owner.body}
 }
 func (r *searchBoxRenderer) Destroy() {}

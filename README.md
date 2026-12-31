@@ -465,7 +465,9 @@ table := fyneui.NewTable(fyneui.TableConfig{
 	Columns: []fyneui.Column{
 		{Key: "name", Title: "项目 / 任务", Weight: 1.5, Sortable: true},
 		{Key: "owner", Title: "负责人", Weight: 0.8, Sortable: true},
-		{Key: "progress", Title: "进度", Weight: 0.8, Sortable: true},
+		{Key: "progress", Title: "进度", Weight: 0.8, Sortable: true,
+			// 默认数值/百分比按数值排序；需要自定义规则时可设置 Sorter: func(a, b TableRow) int。
+		},
 		{Key: "status", Title: "状态", Weight: 0.9, Render: func(r fyneui.TableRow) fyneui.Cell {
 			return fyneui.Cell{Text: r["status"].(string), Tag: true, Preset: fyneui.PresetBlue}
 		}},
@@ -904,7 +906,7 @@ tour.Open()
 | 数据录入 | Calendar 日历 | `NewCalendar(CalendarConfig)` | 固定 276×308 月历、周一开头 6×7 网格、选中蓝底 / 今天蓝描边 / 非本月置灰、`DisabledDate`、上/下月与「今天」按钮、`Value`/`SetValue`/`Month`/`SetMonth`/`PrevMonth`/`NextMonth`/`GoToday` |
 | 数据录入 | Tree 树形控件 | `NewTree(TreeConfig)` | 展开/折叠、选中、复选级联与半选、父节点回写、`CheckStrictly` 严格模式、节点搜索（`SetSearch`/`VisibleRowCount`）、`LoadData` 懒加载、禁用节点、`SetNodes`/`ExpandAll`/`CollapseAll`/`SetCheckedKeys` |
 | 数据录入 | Upload 上传 | `NewUpload(UploadConfig)` | 点击弹出 Windows 原生「打开文件」选择器（多选 + 扩展名过滤，其他平台回退 Fyne 对话框）、拖放选择（`AttachDrop`/`HandleDrop`）、`AddPath` 添加本地路径并填充 `UploadFile.Path` 与真实大小、`Accept` 扩展名过滤、异步队列与 `Concurrency` 并发、`UploadFunc` 进度回报、取消（`Cancel`）/重试（`Retry`）、`OnUploaded`/`OnFailed`、错误与取消态、`MaxCount`/`MaxSizeMB` |
-| 数据显示 | Table 表格 | `NewTable(TableConfig)` | 固定表头、虚拟滚动、列排序、多选、Tag 单元格、空态；列宽拖拽（`Resizable`/`Width`/`MinWidth`）、列筛选弹层（`Filterable`/`OpenColumnFilter`）、汇总行（`Summary`）、树形数据（`TreeChildrenKey`/`ExpandedKeys`/`DefaultExpandAll`）、单元格编辑（`Editable`/`OpenCellEditor`/`CommitEdit`/`CancelEdit`） |
+| 数据显示 | Table 表格 | `NewTable(TableConfig)` | 固定表头、虚拟滚动、列排序（数值/百分比按数值比较，`Column.Sorter` 可自定义）/多选、Tag 单元格、空态；列宽拖拽（`Resizable`/`Width`/`MinWidth`）、列筛选弹层（`Filterable`/`OpenColumnFilter`）、汇总行（`Summary`）、树形数据（`TreeChildrenKey`/`ExpandedKeys`/`DefaultExpandAll`）、单元格编辑（`Editable`/`OpenCellEditor`/`CommitEdit`/`CancelEdit`） |
 | 数据显示 | Avatar 头像 | `NewAvatar(AvatarConfig)` | 首字圆形头像或 `Square` 方形成员瓦片，支持自定义尺寸与配色 |
 | 数据显示 | Empty 空状态 | `NewEmpty(EmptyConfig)` | lucide inbox 图标 + 主文案 + 说明 |
 | 数据显示 | Progress 进度条 | `NewProgress(ProgressConfig)` | 线性进度、语义状态色、百分比文字 |
@@ -1033,7 +1035,8 @@ go test ./... -count=1
 ```
 
 - `theme/theme_test.go`：令牌取值、主题映射、尺寸常量、内嵌字体资源与 `FontStatus`。
-- `widgets_test.go`：Button 点击/禁用/加载/尺寸/图标、Input 输入与清除、InputNumber 步进夹取、Select 弹层与回调、Switch 切换、Slider 取整与点击、Form 校验、Table 排序/多选/空态、Tabs 切换与禁用、Menu 展开与选择、Dropdown 弹层、基础展示组件渲染。
+- `widgets_test.go`：Button 点击/禁用/加载/尺寸/图标、Input 输入与清除、InputNumber 步进夹取、Select 弹层与回调、Switch 切换、Slider 取整与点击、Form 校验、Table 排序（数值/百分比/自定义 `Sorter`）/多选/空态、Tabs 切换与禁用、Menu 展开/选择与选中行蓝字主题色、Dropdown 弹层、基础展示组件渲染。
+- `upload_click_test.go`：Upload 行右侧移除图标通过画布坐标真实点击并清空文件。
 - `new_components_test.go`：IconResource 缓存与描边色、IconButton 点击/禁用/换图标、Soft Badge 与 DotBefore、Avatar 圆形/方形与首字、Segmented 点击/选中/FullWidth 等宽、SearchBox 回调、Modal Description/Validate/DisableOK/CloseModals、Toast 右下角定位。
 - `advanced_components_test.go`：Breadcrumb 点击/悬停/SetItems、Collapse 展开/收起/手风琴/点击切换、Pagination 省略号算法/夹取/点击/悬停、Steps 状态与点击、CircleProgress 夹取/绘制/隐藏文字、Skeleton 两种形态、Descriptions 行列与 Span、Statistic 文本与前后缀、Tooltip 悬停显示隐藏、Notification 右上角堆叠/操作/关闭。
 - `overlay_test.go`：OverlayHost 浮层栈、Modal 确定/遮罩/DisableClose、Confirm、Message 生命周期与定时器。
@@ -1042,7 +1045,7 @@ go test ./... -count=1
 - `p1_test.go`：第二批能力测试——Select/AutoComplete 键盘导航与过滤后弹层高度自适应、RangePicker 关闭时清理未提交草稿、FormList 增删行外层重排、Table 列筛选与汇总行、树形表格/列宽拖拽/单元格编辑、Tree 半选/父节点回写/严格模式/搜索/懒加载、Upload 异步队列并发/取消/重试/Accept 与拖放。
 - `p2_components_test.go`：第三批组件测试——Rate 半星点击/清除/悬停预览/禁用/整星取整、Mentions `@` 触发/过滤/回车插入/Esc 关闭/选项更新/禁用、Transfer 勾选移动/行点击/禁用项/搜索全选/`SetTargetKeys`/`SetDataSource`/按钮禁用态、QRCode 矩阵生成/尺寸/级别/空内容、Watermark tile 生成与内容撑满、Input 文本与占位符实际绘制回归。
 - `p3_components_test.go`：第四批组件测试——FloatButton 圆形/胶囊/角标/禁用、Anchor 点击切换与 `SetItems` 回退、ColorPicker 十六进制解析/预设点击/应用/清除/禁用、Calendar 日期点击/禁用日/翻月/今天、Carousel 切换/回绕/指示点/SetItems/隐藏控件、Image 占位/资源/文件/已解码图像/全屏预览/自定义点击、Tour 打开/上一步/下一步/完成/关闭/无目标居中。
-- `showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染。
+- `showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、切换页面后滚动位置归零。
 
 首次 `go test` 需要链接 Fyne 的 CGO 依赖，耗时可能数分钟；后续会命中构建缓存。
 

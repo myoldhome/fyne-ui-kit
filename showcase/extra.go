@@ -210,7 +210,7 @@ func buildExtra(a *App) fyne.CanvasObject {
 	})
 	a.colorPickerDemo = picker
 	colorBox := fyneui.Col(12,
-		fyneui.Row(14, picker, fyneui.Text("系统蓝 #007AFF", fyneui.TextSecondary)),
+		fyneui.Row(14, picker, fyneui.Text("初始：系统蓝 #007AFF", fyneui.TextSecondary)),
 		fyneui.Row(14, pickerEmpty, fyneui.Text("未选择态", fyneui.TextSecondary)),
 		fyneui.Text("点击触发框打开面板；支持 16 色预设、十六进制输入与右侧 × 清空。", fyneui.TextSecondary),
 	)

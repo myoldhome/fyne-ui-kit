@@ -10,7 +10,9 @@ import (
 	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
-// wrapLines 按最大宽度把字符串折成多行（逐字测量，中英文混排都能正确换行）。
+// wrapLines 按最大宽度把字符串折成多行。
+// 中文按字折行；连续的 ASCII 单词（含连字符、斜杠等内部符号）作为整体参与折行，
+// 只有单词本身超过可用宽度时才拆开，避免出现 "AutoComp / lete" 这类断词。
 func wrapLines(s string, fontSize float32, maxWidth float32) []string {
 	if s == "" {
 		return []string{""}
@@ -19,25 +21,77 @@ func wrapLines(s string, fontSize float32, maxWidth float32) []string {
 		maxWidth = 320
 	}
 	var lines []string
-	var cur []rune
+	var cur, word []rune
 	curW := float32(0)
+	runeWidth := func(r rune) float32 {
+		return fyne.MeasureText(string(r), fontSize, fyne.TextStyle{}).Width
+	}
 	flush := func() {
+		for len(cur) > 0 && (cur[len(cur)-1] == ' ' || cur[len(cur)-1] == '\t') {
+			cur = cur[:len(cur)-1]
+		}
 		lines = append(lines, string(cur))
 		cur = cur[:0]
 		curW = 0
 	}
-	for _, r := range s {
-		if r == '\n' {
-			flush()
-			continue
+	flushWord := func() {
+		if len(word) == 0 {
+			return
 		}
-		rw := fyne.MeasureText(string(r), fontSize, fyne.TextStyle{}).Width
-		if curW+rw > maxWidth && len(cur) > 0 {
-			flush()
+		ww := fyne.MeasureText(string(word), fontSize, fyne.TextStyle{}).Width
+		switch {
+		case curW+ww <= maxWidth:
+			cur = append(cur, word...)
+			curW += ww
+		case ww <= maxWidth:
+			if len(cur) > 0 {
+				flush()
+			}
+			cur = append(cur, word...)
+			curW = ww
+		default:
+			// 超长单词退化为按字符折行。
+			for _, r := range word {
+				rw := runeWidth(r)
+				if curW+rw > maxWidth && len(cur) > 0 {
+					flush()
+				}
+				cur = append(cur, r)
+				curW += rw
+			}
 		}
-		cur = append(cur, r)
-		curW += rw
+		word = word[:0]
 	}
+	for _, r := range s {
+		switch {
+		case r == '\n':
+			flushWord()
+			flush()
+		case r == ' ' || r == '\t':
+			flushWord()
+			rw := runeWidth(r)
+			if len(cur) == 0 {
+				continue
+			}
+			if curW+rw > maxWidth {
+				flush()
+			} else {
+				cur = append(cur, r)
+				curW += rw
+			}
+		case r >= '!' && r <= '~':
+			word = append(word, r)
+		default:
+			flushWord()
+			rw := runeWidth(r)
+			if curW+rw > maxWidth && len(cur) > 0 {
+				flush()
+			}
+			cur = append(cur, r)
+			curW += rw
+		}
+	}
+	flushWord()
 	if len(cur) > 0 || len(lines) == 0 {
 		flush()
 	}

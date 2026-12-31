@@ -46,9 +46,10 @@ type Column struct {
 	Resizable  bool    // 是否允许拖动列右边缘调整宽度
 	Align      fyne.TextAlign
 	Sortable   bool
-	Filterable bool                // 是否允许在表头打开列筛选面板
-	Editable   bool                // 是否允许双击编辑（纯文本单元格）
-	Render     func(TableRow) Cell // 可选：自定义单元格文本/标签
+	Filterable bool                    // 是否允许在表头打开列筛选面板
+	Editable   bool                    // 是否允许双击编辑（纯文本单元格）
+	Render     func(TableRow) Cell     // 可选：自定义单元格文本/标签
+	Sorter     func(a, b TableRow) int // 可选：自定义排序比较器（对应 Ant Design 列 sorter）
 }
 
 // TableConfig 是表格配置。
@@ -281,20 +282,11 @@ func (t *Table) rebuild() {
 		col := t.cfg.Columns[t.sortCol]
 		asc := t.sortAsc
 		sort.SliceStable(t.entries, func(i, j int) bool {
-			a := cellText(col, t.entries[i].row)
-			b := cellText(col, t.entries[j].row)
-			af, aerr := strconv.ParseFloat(strings.TrimSpace(a), 64)
-			bf, berr := strconv.ParseFloat(strings.TrimSpace(b), 64)
-			var less bool
-			if aerr == nil && berr == nil {
-				less = af < bf
-			} else {
-				less = strings.Compare(a, b) < 0
-			}
+			cmp := tableCellCompare(col, t.entries[i].row, t.entries[j].row)
 			if asc {
-				return less
+				return cmp < 0
 			}
-			return !less
+			return cmp > 0
 		})
 	}
 	t.updateSummary()
@@ -356,6 +348,35 @@ func (t *Table) SelectedKeys() []string {
 func (t *Table) ClearSelection() {
 	t.selected = map[string]bool{}
 	t.refreshView()
+}
+
+// tableCellCompare 比较两行在指定列上的顺序。
+// 优先使用列的 Sorter；否则数值（含 "72%" 这类百分比文本）按数值比较，其余按字典序。
+func tableCellCompare(col Column, a, b TableRow) int {
+	if col.Sorter != nil {
+		return col.Sorter(a, b)
+	}
+	sa := strings.TrimSpace(cellText(col, a))
+	sb := strings.TrimSpace(cellText(col, b))
+	af, aerr := parseSortFloat(sa)
+	bf, berr := parseSortFloat(sb)
+	if aerr == nil && berr == nil {
+		switch {
+		case af < bf:
+			return -1
+		case af > bf:
+			return 1
+		default:
+			return 0
+		}
+	}
+	return strings.Compare(sa, sb)
+}
+
+func parseSortFloat(s string) (float64, error) {
+	t := strings.TrimSpace(s)
+	t = strings.TrimSuffix(t, "%")
+	return strconv.ParseFloat(strings.TrimSpace(t), 64)
 }
 
 func (t *Table) sortBy(colIdx int) {

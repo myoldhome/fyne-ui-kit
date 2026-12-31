@@ -2,6 +2,7 @@ package fyneui
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 
@@ -358,6 +359,48 @@ func TestTableSortSelectAndEmpty(t *testing.T) {
 	}
 }
 
+func TestTablePercentAndCustomSorter(t *testing.T) {
+	rows := []TableRow{
+		{"id": "1", "progress": "100%", "rank": "第 10 名"},
+		{"id": "2", "progress": "58%", "rank": "第 2 名"},
+		{"id": "3", "progress": "0%", "rank": "第 1 名"},
+		{"id": "4", "progress": "35%", "rank": "第 3 名"},
+	}
+	cols := []Column{
+		{Key: "progress", Title: "进度", Sortable: true},
+		{Key: "rank", Title: "名次", Sortable: true, Sorter: func(a, b TableRow) int {
+			// 模拟 Ant Design 的列 sorter：按业务字段数值排序，而不是按展示文本。
+			var ra, rb int
+			fmt.Sscanf(fmt.Sprint(a["rank"]), "第 %d 名", &ra)
+			fmt.Sscanf(fmt.Sprint(b["rank"]), "第 %d 名", &rb)
+			return ra - rb
+		}},
+	}
+	tbl := NewTable(TableConfig{Columns: cols, Rows: rows})
+	w := test.NewWindow(tbl)
+	w.Resize(fyne.NewSize(600, 260))
+	defer w.Close()
+
+	tbl.header.cells[0].Tapped(nil)
+	wantAsc := []string{"0%", "35%", "58%", "100%"}
+	for i, want := range wantAsc {
+		if got := cellText(cols[0], tbl.entries[i].row); got != want {
+			t.Fatalf("百分比升序第 %d 行应为 %q，实际 %q", i, want, got)
+		}
+	}
+	tbl.header.cells[0].Tapped(nil)
+	wantDesc := []string{"100%", "58%", "35%", "0%"}
+	for i, want := range wantDesc {
+		if got := cellText(cols[0], tbl.entries[i].row); got != want {
+			t.Fatalf("百分比降序第 %d 行应为 %q，实际 %q", i, want, got)
+		}
+	}
+	tbl.header.cells[1].Tapped(nil)
+	if got := cellText(cols[1], tbl.entries[0].row); got != "第 1 名" {
+		t.Fatalf("自定义 Sorter 升序首行应为第 1 名，实际 %q", got)
+	}
+}
+
 func TestTabsSwitchAndDisabled(t *testing.T) {
 	changes := []string{}
 	tabs := NewTabs(TabsConfig{
@@ -429,6 +472,11 @@ func TestMenuSelectAndExpand(t *testing.T) {
 	menu.rows[3].Tapped(nil)
 	if selected != "p1" {
 		t.Fatalf("点击子项应触发 OnSelect(p1)，实际 %q", selected)
+	}
+	_ = w.Canvas().Capture()
+	// 选中项使用浅蓝底，文字应为深一些的 AccentSoftText，不能是实心按钮的白色。
+	if got, want := menu.rows[3].label.Color, paletteOfWidget(menu).AccentSoftText; got != want {
+		t.Fatalf("选中菜单项文字应为 AccentSoftText，实际 %v", got)
 	}
 	// 代码选中不触发回调
 	menu.Select("home")

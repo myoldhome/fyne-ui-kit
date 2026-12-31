@@ -489,3 +489,18 @@ func TestExtraDemos(t *testing.T) {
 	_ = w.Canvas().Capture()
 	app.SetTheme(fyneTheme.VariantLight)
 }
+
+func TestSetPageResetsScrollTop(t *testing.T) {
+	app := New(fyneTheme.VariantLight)
+	w := test.NewWindow(app.Root())
+	defer w.Close()
+	w.Resize(fyne.NewSize(1280, 800))
+
+	app.SetPage("advanced")
+	_ = w.Canvas().Capture()
+	app.SetScrollY(600)
+	app.SetPage("pickers")
+	if app.scroll.Offset.Y != 0 {
+		t.Fatalf("切换页面后滚动偏移应归零，实际 %v", app.scroll.Offset)
+	}
+}

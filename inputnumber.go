@@ -34,6 +34,7 @@ type InputNumber struct {
 	value   float64
 	focused bool
 	entry   *widget.Entry
+	body    fyne.CanvasObject
 	up      *glyphButton
 	down    *glyphButton
 	render  *inputNumberRenderer
@@ -49,6 +50,7 @@ func NewInputNumber(cfg InputNumberConfig) *InputNumber {
 	}
 	n := &InputNumber{cfg: cfg, value: n2Clamp(cfg.Value, cfg.Min, cfg.Max)}
 	n.entry = widget.NewEntry()
+	n.body = wrapBareEntry(n.entry)
 	n.entry.SetPlaceHolder(cfg.Placeholder)
 	n.entry.SetText(n.format(n.value))
 	n.entry.OnChanged = func(s string) {
@@ -174,8 +176,8 @@ func (r *inputNumberRenderer) Layout(size fyne.Size) {
 	r.bg.Resize(size)
 	r.bg.Move(fyne.NewPos(0, 0))
 	stepperW := float32(22)
-	r.owner.entry.Resize(fyne.NewSize(size.Width-stepperW-entryInset-4, size.Height-4))
-	r.owner.entry.Move(fyne.NewPos(entryInset, 2))
+	r.owner.body.Resize(fyne.NewSize(size.Width-stepperW-entryInset-4, size.Height-4))
+	r.owner.body.Move(fyne.NewPos(entryInset, 2))
 	half := (size.Height - 4) / 2
 	r.owner.up.Resize(fyne.NewSize(stepperW, half))
 	r.owner.up.Move(fyne.NewPos(size.Width-stepperW-3, 2))
@@ -195,12 +197,13 @@ func (r *inputNumberRenderer) Refresh() {
 	r.owner.apply()
 	r.bg.Refresh()
 	r.owner.entry.Refresh()
+	r.owner.body.Refresh()
 	r.owner.up.Refresh()
 	r.owner.down.Refresh()
 }
 
 func (r *inputNumberRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{r.bg, r.owner.entry, r.owner.up, r.owner.down}
+	return []fyne.CanvasObject{r.bg, r.owner.body, r.owner.up, r.owner.down}
 }
 
 func (r *inputNumberRenderer) Destroy() {}

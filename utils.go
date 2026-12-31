@@ -14,6 +14,7 @@ type tapIcon struct {
 	name   IconName // 非空时按主题色动态渲染内置线性图标
 	size   float32
 	box    float32
+	active bool // 为 false 时只保留占位，不绘制图标也不响应点击
 	onTap  func()
 	hover  bool
 	render *tapIconRenderer
@@ -26,16 +27,29 @@ var (
 )
 
 func newTapIcon(icon fyne.Resource, size float32, onTap func()) *tapIcon {
-	t := &tapIcon{icon: icon, size: size, box: size + 8, onTap: onTap}
+	t := &tapIcon{icon: icon, size: size, box: size + 8, active: true, onTap: onTap}
 	t.ExtendBaseWidget(t)
 	return t
 }
 
 // newTapIconName 用内置线性图标创建可点击图标，颜色在刷新时从当前主题解析。
 func newTapIconName(name IconName, size float32, onTap func()) *tapIcon {
-	t := &tapIcon{name: name, size: size, box: size + 8, onTap: onTap}
+	t := &tapIcon{name: name, size: size, box: size + 8, active: true, onTap: onTap}
 	t.ExtendBaseWidget(t)
 	return t
+}
+
+// SetActive 控制图标是否显示并响应点击；隐藏时仍保留布局占位，避免 Entry 的
+// ActionItem 在渲染器创建后增删导致图标无法出现。
+func (t *tapIcon) SetActive(v bool) {
+	if t.active == v {
+		return
+	}
+	t.active = v
+	if v == false {
+		t.hover = false
+	}
+	t.Refresh()
 }
 
 func (t *tapIcon) CreateRenderer() fyne.WidgetRenderer {
@@ -49,7 +63,7 @@ func (t *tapIcon) CreateRenderer() fyne.WidgetRenderer {
 }
 
 func (t *tapIcon) Tapped(*fyne.PointEvent) {
-	if t.onTap != nil {
+	if t.active && t.onTap != nil {
 		t.onTap()
 	}
 }
@@ -76,6 +90,15 @@ func (r *tapIconRenderer) MinSize() fyne.Size {
 
 func (r *tapIconRenderer) sync() {
 	o := r.owner
+	if !o.active {
+		// 仅把 Resource 置 nil 不够：Fyne 的 canvas.Image 会保留上次解码的 Image，
+		// 刷新时仍会把旧像素画出来，必须同时清掉 Image。
+		r.img.Resource = nil
+		r.img.Image = nil
+		r.img.Translucency = 0
+		r.img.Refresh()
+		return
+	}
 	if o.name != "" {
 		p := paletteOfWidget(o)
 		col := p.Text3

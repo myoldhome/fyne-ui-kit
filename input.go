@@ -106,6 +106,7 @@ type Input struct {
 	mu      sync.RWMutex
 	cfg     InputConfig
 	entry   *keyEntry
+	body    fyne.CanvasObject
 	clear   *tapIcon
 	focused bool
 	render  *inputRenderer
@@ -115,13 +116,20 @@ type Input struct {
 func NewInput(cfg InputConfig) *Input {
 	in := &Input{cfg: cfg}
 	in.entry = newKeyEntry()
-	in.applyConfig()
 	if cfg.AllowClear {
+		// ActionItem 必须在 Entry 渲染器创建前挂上；之后再往 ActionItem 赋值，
+		// Fyne Entry 已缓存的渲染对象列表不会重建，图标不会显示。
 		in.clear = newTapIconName(IconX, 12, func() {
 			in.entry.SetText("")
+			// Entry.SetText 不会触发 OnChanged，这里手动同步清除按钮与焦点状态。
+			in.syncClear()
 			in.sync()
 		})
+		in.clear.SetActive(false)
+		in.entry.inner.ActionItem = in.clear
 	}
+	in.body = wrapBareEntry(in.entry)
+	in.applyConfig()
 	in.ExtendBaseWidget(in)
 	return in
 }
@@ -135,8 +143,6 @@ func (in *Input) applyConfig() {
 		e.SetMinRowsVisible(3)
 	}
 	e.Icon = in.cfg.PrefixIcon
-	e.SetPlaceHolder(in.cfg.Placeholder)
-	e.SetText(in.cfg.Text)
 	e.OnChanged = func(s string) {
 		in.syncClear()
 		if in.cfg.OnChanged != nil {
@@ -153,6 +159,9 @@ func (in *Input) applyConfig() {
 	e.OnCursorChanged = func() {
 		watchEntryFocus(in, e, &in.focused)
 	}
+	e.SetPlaceHolder(in.cfg.Placeholder)
+	e.SetText(in.cfg.Text)
+	in.syncClear()
 	if in.cfg.Disabled {
 		e.Disable()
 	}
@@ -224,12 +233,7 @@ func (in *Input) syncClear() {
 	if in.clear == nil {
 		return
 	}
-	if in.entry.TextValue() == "" {
-		in.entry.inner.ActionItem = nil
-	} else {
-		in.entry.inner.ActionItem = in.clear
-	}
-	in.entry.inner.Refresh()
+	in.clear.SetActive(in.entry.TextValue() != "")
 	in.Refresh()
 }
 
@@ -277,8 +281,8 @@ const entryInset float32 = 6
 func (r *inputRenderer) Layout(size fyne.Size) {
 	r.bg.Resize(size)
 	r.bg.Move(fyne.NewPos(0, 0))
-	r.owner.entry.Resize(fyne.NewSize(size.Width-entryInset*2, size.Height-4))
-	r.owner.entry.Move(fyne.NewPos(entryInset, 2))
+	r.owner.body.Resize(fyne.NewSize(size.Width-entryInset*2, size.Height-4))
+	r.owner.body.Move(fyne.NewPos(entryInset, 2))
 }
 
 func (r *inputRenderer) MinSize() fyne.Size {
@@ -299,10 +303,11 @@ func (r *inputRenderer) Refresh() {
 	r.owner.apply()
 	r.bg.Refresh()
 	r.owner.entry.Refresh()
+	r.owner.body.Refresh()
 }
 
 func (r *inputRenderer) Objects() []fyne.CanvasObject {
-	return []fyne.CanvasObject{r.bg, r.owner.entry}
+	return []fyne.CanvasObject{r.bg, r.owner.body}
 }
 
 func (r *inputRenderer) Destroy() {}

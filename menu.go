@@ -215,7 +215,9 @@ func (r *menuRow) apply() {
 	r.bg.Refresh()
 	textCol := p.Text2
 	if r.selected {
-		textCol = p.AccentText
+		// 选中行使用浅色 AccentSoft 背景，文字应配 AccentSoftText（主题蓝），
+		// 而不是实心主按钮用的白色 AccentText。
+		textCol = p.AccentSoftText
 	}
 	if r.item.Disabled {
 		textCol = p.Text3

@@ -62,6 +62,57 @@ func TestSearchBoxFocusRingTracksCanvasFocus(t *testing.T) {
 	}
 }
 
+func TestInputClearActionItemVisibleAndClickable(t *testing.T) {
+	in := NewInput(InputConfig{Text: "MES", AllowClear: true})
+	w := test.NewWindow(in)
+	defer w.Close()
+	w.Resize(fyne.NewSize(320, 40))
+	_ = w.Canvas().Capture()
+
+	if in.clear == nil || !in.clear.active {
+		t.Fatal("有内容时清除按钮应为激活状态")
+	}
+	if in.clear.render == nil || in.clear.render.img.Resource == nil {
+		t.Fatal("清除按钮应作为 Entry ActionItem 真正渲染出来")
+	}
+	// 点击输入框最右侧的清除图标（通过画布命中，而不是直接调回调）。
+	x := 12 + in.entry.Size().Width - in.clear.MinSize().Width + in.clear.MinSize().Width/2
+	y := 2 + in.entry.Size().Height/2
+	test.TapCanvas(w.Canvas(), fyne.NewPos(x, y))
+	_ = w.Canvas().Capture()
+	if in.Text() != "" {
+		t.Fatalf("点击清除按钮后输入框应清空，实际为 %q", in.Text())
+	}
+	if in.clear.active || in.clear.render.img.Resource != nil || in.clear.render.img.Image != nil {
+		t.Fatal("清空后清除图标应隐藏（Resource 与已解码 Image 都要清空）")
+	}
+
+	in.SetText("abc")
+	_ = w.Canvas().Capture()
+	if !in.clear.active || in.clear.render.img.Resource == nil {
+		t.Fatal("重新输入内容后清除图标应恢复显示")
+	}
+}
+
+func TestInputNumberStepperCanvasClicks(t *testing.T) {
+	n := NewInputNumber(InputNumberConfig{Value: 5, Min: 0, Max: 10, Step: 2})
+	w := test.NewWindow(n)
+	defer w.Close()
+	w.Resize(fyne.NewSize(220, 36))
+	_ = w.Canvas().Capture()
+
+	up := n.up.Position().Add(fyne.NewPos(n.up.Size().Width/2, n.up.Size().Height/2))
+	test.TapCanvas(w.Canvas(), up)
+	if n.Value() != 7 {
+		t.Fatalf("点击步进上箭头后应为 7，实际 %v", n.Value())
+	}
+	down := n.down.Position().Add(fyne.NewPos(n.down.Size().Width/2, n.down.Size().Height/2))
+	test.TapCanvas(w.Canvas(), down)
+	if n.Value() != 5 {
+		t.Fatalf("点击步进下箭头后应为 5，实际 %v", n.Value())
+	}
+}
+
 func TestInputNumberFocusRingTracksCanvasFocus(t *testing.T) {
 	n := NewInputNumber(InputNumberConfig{Value: 3})
 	w := test.NewWindow(n)

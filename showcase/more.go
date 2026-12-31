@@ -59,7 +59,8 @@ func buildMore(a *App) fyne.CanvasObject {
 	transfer := fyneui.NewTransfer(fyneui.TransferConfig{
 		Searchable: true,
 		Width:      300,
-		Height:     300,
+		// 320 高度下列表区约 236px，正好完整展示 5 条带说明的行（5×46），避免底部露出半行。
+		Height:     320,
 		Titles:     [2]string{"待分配事项", "已分配事项"},
 		TargetKeys: []string{"mes", "smt"},
 		DataSource: []fyneui.TransferItem{
