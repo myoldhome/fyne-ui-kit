@@ -18,6 +18,7 @@
 | [API 参考](docs/API.md) | 每个组件的配置字段、方法签名、枚举与公共类型 |
 | [组件总表](docs/COMPONENTS.md) | 70 个组件的构造入口、能力要点与 API 约定 |
 | [截图画廊](docs/screenshots/README.md) | 61 张 1280×800 预览截图，按项目工作台与组件库页面分组 |
+| [性能基线与阈值](docs/PERF.md) | 脚本控制台能力的实测基线、验收阈值（PRD §4.5 回填）、H1/H2 结论与回归基线 |
 | [主题与字体](docs/THEME.md) | 明暗主题切换、令牌摘要与内嵌 Noto Sans SC 说明 |
 | [开发与自检](CONTRIBUTING.md) | 环境、常用命令、Showcase 与截图生成、测试清单、提交与版本约定 |
 | [更新日志与待办](CHANGELOG.md) | 版本变更记录与 Roadmap 待办 |
