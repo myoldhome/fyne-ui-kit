@@ -628,6 +628,9 @@ func (r *treeRenderer) MinSize() fyne.Size {
 func (r *treeRenderer) Refresh() {
 	r.rebuild()
 	r.Layout(r.owner.Size())
+	// 行对象在 rebuild 中整体重建，BaseWidget.Refresh 只会调用本方法，
+	// 不会把新对象加入脏区；显式刷新控件以释放旧纹理并触发重绘与重排。
+	canvas.Refresh(r.owner)
 }
 
 func (r *treeRenderer) Objects() []fyne.CanvasObject { return r.objects }
@@ -673,6 +676,50 @@ func (t *Tree) Tapped(ev *fyne.PointEvent) {
 	}
 }
 
+// applyHover 只更新行背景与展开箭头的悬停态，避免移动鼠标时整体重建行对象。
+func (r *treeRenderer) applyHover() {
+	if r == nil || r.owner == nil {
+		return
+	}
+	t := r.owner
+	t.mu.RLock()
+	hover := t.hover
+	t.mu.RUnlock()
+	p := paletteOfWidget(t)
+	changed := false
+	for i, row := range r.rows {
+		var bg color.Color = color.Transparent
+		if row.selected {
+			bg = p.AccentSoft
+		} else if i == hover && !row.disabled {
+			bg = p.Hover
+		}
+		if r.bgs[i] != nil && r.bgs[i].FillColor != bg {
+			r.bgs[i].FillColor = bg
+			r.bgs[i].Refresh()
+			changed = true
+		}
+		if row.hasKids && r.toggles[i] != nil {
+			col := p.Text3
+			if i == hover && !row.disabled {
+				col = p.Text2
+			}
+			name := IconChevronRight
+			if row.expanded {
+				name = IconChevronDown
+			}
+			if res := IconResource(name, col); r.toggles[i].Resource != res {
+				r.toggles[i].Resource = res
+				r.toggles[i].Refresh()
+				changed = true
+			}
+		}
+	}
+	if changed {
+		canvas.Refresh(t)
+	}
+}
+
 func (t *Tree) updateHover(pos fyne.Position) {
 	if t.render == nil {
 		return
@@ -690,7 +737,7 @@ func (t *Tree) updateHover(pos fyne.Position) {
 	t.hover = idx
 	t.mu.Unlock()
 	if changed {
-		t.Refresh()
+		t.render.applyHover()
 	}
 }
 
@@ -710,7 +757,9 @@ func (t *Tree) MouseOut() {
 		t.mu.Lock()
 		t.hover = -1
 		t.mu.Unlock()
-		t.Refresh()
+		if t.render != nil {
+			t.render.applyHover()
+		}
 	}
 }
 
