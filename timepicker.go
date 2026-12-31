@@ -75,7 +75,13 @@ func (t *TimePicker) SetTime(v time.Time) {
 }
 
 // PopupOpen 返回时间弹层是否打开。
-func (t *TimePicker) PopupOpen() bool { return t.popup != nil }
+func (t *TimePicker) PopupOpen() bool {
+	if !popupShowing(t.popup) {
+		t.popup = nil
+		t.panel = nil
+	}
+	return t.popup != nil
+}
 
 // Open 打开时间弹层。
 func (t *TimePicker) Open() {
@@ -87,7 +93,7 @@ func (t *TimePicker) Open() {
 	value := t.cfg.Value
 	step := t.cfg.MinuteStep
 	t.mu.RUnlock()
-	if disabled || t.popup != nil {
+	if disabled || t.PopupOpen() {
 		return
 	}
 	app := fyne.CurrentApp()
@@ -137,7 +143,7 @@ func (t *TimePicker) Close() {
 
 // Tapped 点击触发框切换时间弹层。
 func (t *TimePicker) Tapped(*fyne.PointEvent) {
-	if t.popup != nil {
+	if t.PopupOpen() {
 		t.Close()
 		return
 	}
@@ -181,8 +187,9 @@ type timePickerRenderer struct {
 func (r *timePickerRenderer) sync() {
 	t := r.owner
 	t.mu.RLock()
-	cfg, hover, open := t.cfg, t.hover, t.popup != nil
+	cfg, hover, pm := t.cfg, t.hover, t.popup
 	t.mu.RUnlock()
+	open := popupShowing(pm)
 	p := paletteOfWidget(t)
 	fill := p.MenuBg
 	if cfg.Disabled {

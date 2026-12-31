@@ -66,6 +66,9 @@ func NewInputNumber(cfg InputNumberConfig) *InputNumber {
 		}
 	}
 	n.entry.OnSubmitted = func(s string) { n.commitText(s) }
+	n.entry.OnCursorChanged = func() {
+		watchEntryFocus(n, n.entry, &n.focused)
+	}
 	n.up = newGlyphButton("▴", func() { n.StepBy(1) })
 	n.down = newGlyphButton("▾", func() { n.StepBy(-1) })
 	if cfg.Disabled {

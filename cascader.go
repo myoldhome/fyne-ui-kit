@@ -97,7 +97,13 @@ func (c *Cascader) SetDisabled(v bool) {
 }
 
 // PopupOpen 返回弹层是否打开。
-func (c *Cascader) PopupOpen() bool { return c.popup != nil }
+func (c *Cascader) PopupOpen() bool {
+	if !popupShowing(c.popup) {
+		c.popup = nil
+		c.panel = nil
+	}
+	return c.popup != nil
+}
 
 // Close 关闭弹层。
 func (c *Cascader) Close() {
@@ -111,7 +117,7 @@ func (c *Cascader) Close() {
 
 // Open 打开级联面板。
 func (c *Cascader) Open() {
-	if c == nil || c.popup != nil {
+	if c == nil || c.PopupOpen() {
 		return
 	}
 	c.mu.RLock()
@@ -161,7 +167,7 @@ func (c *Cascader) Tapped(*fyne.PointEvent) {
 	if disabled {
 		return
 	}
-	if c.popup != nil {
+	if c.PopupOpen() {
 		c.Close()
 		return
 	}
@@ -243,9 +249,10 @@ type cascaderRenderer struct {
 func (r *cascaderRenderer) sync() {
 	c := r.owner
 	c.mu.RLock()
-	cfg, hover, open := c.cfg, c.hover, c.popup != nil
+	cfg, hover, pm := c.cfg, c.hover, c.popup
 	labels := cascaderPathLabels(cfg.Options, c.value)
 	c.mu.RUnlock()
+	open := popupShowing(pm)
 	p := paletteOfWidget(c)
 	fill := p.Surface0
 	stroke := p.Border

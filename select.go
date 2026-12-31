@@ -177,7 +177,19 @@ func (s *Select) SetDisabled(v bool) {
 }
 
 // PopupOpen 返回下拉面板是否打开。
+// 若浮层已被点击外部等方式关闭，会顺手清理残留引用，
+// 避免下一次点击被误判为“再次点击关闭”而毫无反应。
 func (s *Select) PopupOpen() bool {
+	if s.popup != nil && !s.popup.Visible() {
+		s.popup = nil
+	}
+	if s.drop != nil && !s.drop.Visible() {
+		s.drop = nil
+		s.panel = nil
+		s.search = nil
+		s.panelBody = nil
+		s.panelScrl = nil
+	}
 	return s.popup != nil || s.drop != nil
 }
 
@@ -387,6 +399,22 @@ func (s *Select) openMenu() {
 		return
 	}
 	pm.Resize(fyne.NewSize(s.Size().Width, pm.MinSize().Height))
+	if prev := pm.OnDismiss; prev != nil {
+		pm.OnDismiss = func() {
+			prev()
+			if s.popup == pm {
+				s.popup = nil
+			}
+			s.Refresh()
+		}
+	} else {
+		pm.OnDismiss = func() {
+			if s.popup == pm {
+				s.popup = nil
+			}
+			s.Refresh()
+		}
+	}
 	s.popup = pm
 	pm.ShowAtRelativePosition(fyne.NewPos(0, s.Size().Height+2), s)
 	s.Refresh()

@@ -132,7 +132,13 @@ func (t *TreeSelect) SetDisabled(v bool) {
 }
 
 // PopupOpen 返回树弹层是否打开。
-func (t *TreeSelect) PopupOpen() bool { return t.popup != nil }
+func (t *TreeSelect) PopupOpen() bool {
+	if !popupShowing(t.popup) {
+		t.popup = nil
+		t.tree = nil
+	}
+	return t.popup != nil
+}
 
 // Close 关闭树弹层。
 func (t *TreeSelect) Close() {
@@ -146,7 +152,7 @@ func (t *TreeSelect) Close() {
 
 // Open 打开树弹层。
 func (t *TreeSelect) Open() {
-	if t == nil || t.popup != nil {
+	if t == nil || t.PopupOpen() {
 		return
 	}
 	t.mu.RLock()
@@ -240,7 +246,7 @@ func (t *TreeSelect) Tapped(*fyne.PointEvent) {
 	if disabled {
 		return
 	}
-	if t.popup != nil {
+	if t.PopupOpen() {
 		t.Close()
 		return
 	}
@@ -312,7 +318,7 @@ type treeSelectRenderer struct {
 func (r *treeSelectRenderer) sync() {
 	t := r.owner
 	t.mu.RLock()
-	cfg, hover, open := t.cfg, t.hover, t.popup != nil
+	cfg, hover, pm := t.cfg, t.hover, t.popup
 	lbl := ""
 	if cfg.Multiple {
 		labels := make([]string, 0, len(t.values))
@@ -326,6 +332,7 @@ func (r *treeSelectRenderer) sync() {
 		lbl = treeNodeTitle(cfg.Nodes, t.value)
 	}
 	t.mu.RUnlock()
+	open := popupShowing(pm)
 	p := paletteOfWidget(t)
 	fill := p.Surface0
 	stroke := p.Border

@@ -23,9 +23,10 @@ type SearchBoxConfig struct {
 // SearchBox 是带前置放大镜的搜索输入框。
 type SearchBox struct {
 	widget.BaseWidget
-	cfg    SearchBoxConfig
-	entry  *widget.Entry
-	render *searchBoxRenderer
+	cfg     SearchBoxConfig
+	entry   *widget.Entry
+	focused bool
+	render  *searchBoxRenderer
 }
 
 // NewSearchBox 创建搜索框。
@@ -52,6 +53,9 @@ func NewSearchBox(cfg SearchBoxConfig) *SearchBox {
 		if s.cfg.OnSubmitted != nil {
 			s.cfg.OnSubmitted(v)
 		}
+	}
+	s.entry.OnCursorChanged = func() {
+		watchEntryFocus(s, s.entry, &s.focused)
 	}
 	s.ExtendBaseWidget(s)
 	return s
@@ -105,7 +109,8 @@ func (r *searchBoxRenderer) sync() {
 	fill := p.InputBg
 	stroke := p.BorderStrong
 	sw := float32(1)
-	if entryFocused(o, o.entry) {
+	o.focused = entryFocused(o, o.entry)
+	if o.focused {
 		stroke = p.Accent
 		sw = 1.5
 	}

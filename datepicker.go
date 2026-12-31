@@ -95,7 +95,14 @@ func (d *DatePicker) SetDate(t time.Time) {
 func (d *DatePicker) Clear() { d.SetDate(time.Time{}) }
 
 // PopupOpen 返回日历弹层是否打开。
-func (d *DatePicker) PopupOpen() bool { return d.popup != nil }
+func (d *DatePicker) PopupOpen() bool {
+	if !popupShowing(d.popup) {
+		d.popup = nil
+		d.panel = nil
+		d.period = nil
+	}
+	return d.popup != nil
+}
 
 // Open 打开日历弹层。
 func (d *DatePicker) Open() {
@@ -109,7 +116,7 @@ func (d *DatePicker) Open() {
 	mode := d.cfg.Mode
 	disabledDate := d.cfg.DisabledDate
 	d.mu.RUnlock()
-	if disabled || d.popup != nil {
+	if disabled || d.PopupOpen() {
 		return
 	}
 	app := fyne.CurrentApp()
@@ -178,7 +185,7 @@ func (d *DatePicker) Close() {
 
 // Tapped 点击触发框切换日历弹层。
 func (d *DatePicker) Tapped(*fyne.PointEvent) {
-	if d.popup != nil {
+	if d.PopupOpen() {
 		d.Close()
 		return
 	}
@@ -222,8 +229,9 @@ type datePickerRenderer struct {
 func (r *datePickerRenderer) sync() {
 	d := r.owner
 	d.mu.RLock()
-	cfg, hover, open := d.cfg, d.hover, d.popup != nil
+	cfg, hover, pm := d.cfg, d.hover, d.popup
 	d.mu.RUnlock()
+	open := popupShowing(pm)
 	p := paletteOfWidget(d)
 	fill := p.MenuBg
 	if cfg.Disabled {

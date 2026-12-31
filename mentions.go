@@ -136,7 +136,14 @@ func (m *Mentions) SetDisabled(v bool) {
 }
 
 // PopupOpen 返回候选弹层是否打开。
-func (m *Mentions) PopupOpen() bool { return m.popup != nil }
+func (m *Mentions) PopupOpen() bool {
+	if !popupShowing(m.popup) {
+		m.popup = nil
+		m.panel = nil
+		m.scrl = nil
+	}
+	return m.popup != nil
+}
 
 // Close 关闭候选弹层。
 func (m *Mentions) Close() {
@@ -235,7 +242,7 @@ func (m *Mentions) updateTrigger(text string) {
 		m.Close()
 		return
 	}
-	if m.popup != nil && m.panel != nil {
+	if m.PopupOpen() && m.panel != nil {
 		m.mu.Lock()
 		m.triggerAt = at
 		m.mu.Unlock()

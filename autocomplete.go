@@ -145,7 +145,14 @@ func (a *AutoComplete) SetDisabled(v bool) {
 }
 
 // PopupOpen 返回候选弹层是否打开。
-func (a *AutoComplete) PopupOpen() bool { return a.popup != nil }
+func (a *AutoComplete) PopupOpen() bool {
+	if !popupShowing(a.popup) {
+		a.popup = nil
+		a.panel = nil
+		a.scrl = nil
+	}
+	return a.popup != nil
+}
 
 // Open 打开候选列表。
 func (a *AutoComplete) Open() {
@@ -199,7 +206,7 @@ func (a *AutoComplete) updateSuggestions(q string) {
 		a.Close()
 		return
 	}
-	if a.popup != nil && a.panel != nil {
+	if a.PopupOpen() && a.panel != nil {
 		a.panel.SetOptions(opts)
 		a.resizePopup(opts)
 		return

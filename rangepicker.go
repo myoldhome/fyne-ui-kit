@@ -100,7 +100,13 @@ func (r *RangePicker) SetDisabled(v bool) {
 }
 
 // PopupOpen 返回弹层是否打开。
-func (r *RangePicker) PopupOpen() bool { return r.popup != nil }
+func (r *RangePicker) PopupOpen() bool {
+	if !popupShowing(r.popup) {
+		r.popup = nil
+		r.panel = nil
+	}
+	return r.popup != nil
+}
 
 // Close 关闭弹层。
 func (r *RangePicker) Close() {
@@ -117,7 +123,7 @@ func (r *RangePicker) Close() {
 
 // Open 打开范围日历弹层。
 func (r *RangePicker) Open() {
-	if r == nil || r.popup != nil {
+	if r == nil || r.PopupOpen() {
 		return
 	}
 	r.mu.RLock()
@@ -175,7 +181,7 @@ func (r *RangePicker) Tapped(*fyne.PointEvent) {
 	if disabled {
 		return
 	}
-	if r.popup != nil {
+	if r.PopupOpen() {
 		r.Close()
 		return
 	}
@@ -241,9 +247,10 @@ type rangePickerRenderer struct {
 func (r *rangePickerRenderer) sync() {
 	o := r.owner
 	o.mu.RLock()
-	cfg, hover, open := o.cfg, o.hover, o.popup != nil
+	cfg, hover, pm := o.cfg, o.hover, o.popup
 	hasValue := !cfg.Start.IsZero() || !cfg.End.IsZero()
 	o.mu.RUnlock()
+	open := popupShowing(pm)
 	p := paletteOfWidget(o)
 	fill := p.MenuBg
 	if cfg.Disabled {

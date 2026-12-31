@@ -3,6 +3,7 @@ package fyneui
 import (
 	"image/color"
 	"sync"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -147,6 +148,11 @@ func (in *Input) applyConfig() {
 			in.cfg.OnSubmitted(s)
 		}
 	}
+	// Entry 没有公开的焦点回调；OnCursorChanged 在 FocusGained/FocusLost 时都会触发，
+	// 借此刷新外框的聚焦描边，点击输入框后立即有反馈。
+	e.OnCursorChanged = func() {
+		watchEntryFocus(in, e, &in.focused)
+	}
 	if in.cfg.Disabled {
 		e.Disable()
 	}
@@ -236,7 +242,7 @@ func (in *Input) apply() {
 	in.mu.RLock()
 	cfg := in.cfg
 	in.mu.RUnlock()
-	focused := entryFocused(in, in.entry)
+	focused := entryFocused(in, in.entry.inner)
 	in.focused = focused
 	fill := p.InputBg
 	stroke := p.Border
@@ -300,6 +306,22 @@ func (r *inputRenderer) Objects() []fyne.CanvasObject {
 }
 
 func (r *inputRenderer) Destroy() {}
+
+// watchEntryFocus 在 Entry 的焦点/光标回调中同步外框的聚焦状态。
+// 失焦回调发生时 FocusManager 尚未把当前焦点置空，因此再延后一拍核对一次。
+func watchEntryFocus(owner fyne.Widget, e fyne.Focusable, focused *bool) {
+	check := func() {
+		if entryFocused(owner, e) != *focused {
+			owner.Refresh()
+		}
+	}
+	check()
+	time.AfterFunc(2*time.Millisecond, func() {
+		if app := fyne.CurrentApp(); app != nil && app.Driver() != nil {
+			fyne.Do(check)
+		}
+	})
+}
 
 // entryFocused 通过画布当前焦点判断 Entry 是否获得焦点（不包装 Entry，避免嵌套渲染异常）。
 func entryFocused(owner fyne.Widget, e fyne.Focusable) bool {
