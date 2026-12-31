@@ -16,7 +16,7 @@
 
 ### 文档与工程
 
-- [ ] 编写按组件拆分的 API 参考手册（方法签名、配置项、示例）
+- [x] 编写按组件拆分的 API 参考手册（方法签名、配置项、示例），见 [API.md](API.md)
 - [ ] 补齐 README 测试清单：`entry_align_test.go`、`table_tag_test.go`、`progress_gap_test.go`、`tabpill_test.go`、`tree_hover_test.go` 等
 - [ ] 为修复类改动补充更多像素级视觉回归测试（居中、间距、重绘时机）
 
@@ -28,7 +28,13 @@
 
 ### [Unreleased]
 
-暂无未发布变更。
+#### Added
+
+- 新增 API 参考文档 [API.md](API.md)：覆盖接入约定、主题包、工具函数、全部组件配置与方法、枚举类型及典型用法示例。
+
+#### Changed
+
+- `API.md` 已完成，更新待办事项勾选状态。
 
 ### [0.3.17] - 2026-12-31
 
