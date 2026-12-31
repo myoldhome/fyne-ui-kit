@@ -40,6 +40,7 @@
   - Showcase 实现由顶层 `showcase/` 移入 `internal/showcase/`，`cmd/showcase` 与 `cmd/preview` 同步更新导入路径；
   - `cmd/preview` 默认输出目录改为 `docs/screenshots`，README 中的截图链接与命令同步更新；
   - README 增加「项目结构」说明。
+- 源码目录规范化：根目录原来平铺的 92 个 Go 文件（74 个实现 + 18 个测试）全部移入 `internal/fyneui/`；根目录只保留入口门面 `fyneui.go`、配置文件与文档。`fyneui.go` 通过类型别名、常量转发和函数包装保持根包 `github.com/myoldhome/fyne-ui-kit` 的导入路径与公开 API 兼容。
 
 ### [0.3.17] - 2026-12-31
 

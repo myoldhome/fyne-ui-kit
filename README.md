@@ -15,9 +15,11 @@
 
 ```text
 fyne-ui-kit/
-├── *.go                      # 根包 fyneui：全部公开组件（Go 要求同包源码位于同一目录）
+├── fyneui.go                 # 根包 fyneui 公开门面（引导文件）：类型别名、常量与构造函数转发
+├── internal/
+│   ├── fyneui/               # 全部组件实现与单元测试（92 个 Go 文件）
+│   └── showcase/             # Showcase 页面与演示逻辑（模块内部包，不对外暴露）
 ├── theme/                    # 主题子包：Reims 令牌、明暗主题、字体与图标资源
-├── internal/showcase/        # Showcase 页面与演示逻辑（模块内部包，不对外暴露）
 ├── cmd/
 │   ├── showcase/             # 桌面演示程序入口（go run ./cmd/showcase）
 │   └── preview/              # 离屏截图命令（go run ./cmd/preview）
@@ -27,10 +29,10 @@ fyne-ui-kit/
 ├── .github/workflows/        # GitHub Actions CI
 ├── CHANGELOG.md              # 版本变更与待办事项
 ├── README.md / NOTICE.md / LICENSE
-├── go.mod / go.sum
+├── go.mod / go.sum / .gitignore
 ```
 
-> 说明：根目录保留 `package fyneui` 的组件源码是 Go 语言的包布局约束；演示实现已收拢到 `internal/showcase`，文档与截图已归档到 `docs/`，构建产物输出到被 `.gitignore` 忽略的 `bin/`。
+> 说明：项目根目录只保留配置、文档与入口门面文件 `fyneui.go`；全部组件实现与测试收拢到 `internal/fyneui/`，根包通过类型别名和函数转发保持 `github.com/myoldhome/fyne-ui-kit` 的导入路径与公开 API 不变。构建产物输出到被 `.gitignore` 忽略的 `bin/`。
 
 ## 截图
 
@@ -1057,6 +1059,7 @@ go test ./... -count=1
 ```
 
 - `theme/theme_test.go`：令牌取值、主题映射、尺寸常量、内嵌字体资源与 `FontStatus`。
+- 以下组件测试均位于 `internal/fyneui/`：
 - `widgets_test.go`：Button 点击/禁用/加载/尺寸/图标、Input 输入与清除、InputNumber 步进夹取、Select 弹层与回调、Switch 切换、Slider 取整与点击、Form 校验、Table 排序（数值/百分比/自定义 `Sorter`）/多选/空态、Tabs 切换与禁用、Menu 展开/选择与选中行蓝字主题色、Dropdown 弹层、基础展示组件渲染。
 - `upload_click_test.go`：Upload 行右侧移除图标通过画布坐标真实点击并清空文件。
 - `new_components_test.go`：IconResource 缓存与描边色、IconButton 点击/禁用/换图标、Soft Badge 与 DotBefore、Avatar 圆形/方形与首字、Segmented 点击/选中/FullWidth 等宽、SearchBox 回调、Modal Description/Validate/DisableOK/CloseModals、Toast 右下角定位。

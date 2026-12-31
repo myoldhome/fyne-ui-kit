@@ -1,6 +1,6 @@
 # Fyne UI Kit API 参考
 
-本文档是 `github.com/myoldhome/fyne-ui-kit` 的组件与主题 API 参考，按源码导出声明整理，覆盖通用组件、数据录入、数据显示、反馈与浮层、导航五类组件，以及主题子包、工具函数、枚举与公共类型。
+本文档是 `github.com/myoldhome/fyne-ui-kit` 的组件与主题 API 参考（根包 `fyneui.go` 为公开门面，组件实现位于 `internal/fyneui/`），按源码导出声明整理，覆盖通用组件、数据录入、数据显示、反馈与浮层、导航五类组件，以及主题子包、工具函数、枚举与公共类型。
 
 - 模块路径：`github.com/myoldhome/fyne-ui-kit`
 - 根包：`fyneui`（`import "github.com/myoldhome/fyne-ui-kit"`）

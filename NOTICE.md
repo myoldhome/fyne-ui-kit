@@ -33,4 +33,4 @@
 
 - **Lucide** — <https://lucide.dev/>（ISC License）
 
-`icons.go` 中的 24×24 网格、1.75 描边线性图标路径参考 Lucide 图标集（经简化后以 SVG 字符串内嵌，按需着色并缓存为 `fyne.StaticResource`）。本库未打包 Lucide 的 JavaScript 包或字体文件。其余通用图标（Spinner 等）来自 Fyne 内置资源，随 Fyne 按 BSD 3-Clause 授权。
+`internal/fyneui/icons.go` 中的 24×24 网格、1.75 描边线性图标路径参考 Lucide 图标集（经简化后以 SVG 字符串内嵌，按需着色并缓存为 `fyne.StaticResource`）。本库未打包 Lucide 的 JavaScript 包或字体文件。其余通用图标（Spinner 等）来自 Fyne 内置资源，随 Fyne 按 BSD 3-Clause 授权。
