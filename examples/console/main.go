@@ -1,5 +1,5 @@
-// Console 是「脚本控制台」示例：运行一个真实子进程，把 stdout / stderr 以约 25ms 合帧
-// 送进 LogView，演示过滤、搜索、跟随、复制与导出。
+// Console 是「脚本控制台」示例：选择脚本、填参数与工作目录 → 运行 → 在任务列表中查看多个
+// 后台任务状态 → 选中任务联动查看实时日志 → 结果区展示状态、退出码、耗时与输出行数。
 //
 // 运行（Windows 需要 CGO 与 MinGW-w64 gcc，Linux 需要 gcc 与 X11/Wayland 头文件）：
 //
@@ -7,13 +7,10 @@
 package main
 
 import (
-	"bufio"
-	"context"
-	"errors"
 	"fmt"
-	"io"
-	"os/exec"
+	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -28,29 +25,103 @@ import (
 	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
-const frameInterval = 25 * time.Millisecond
+// submitDebounce 限制连续点击「运行」：间隔小于该值的重复点击直接忽略，避免误触重复提交。
+const submitDebounce = 350 * time.Millisecond
+
+type scriptPreset struct {
+	Key      string
+	Label    string
+	Name     string
+	Command  string
+	ArgsText string
+}
+
+// scriptPresets 返回内置演示脚本与「自定义命令」入口（按平台选择 PowerShell / sh）。
+func scriptPresets() []scriptPreset {
+	if runtime.GOOS == "windows" {
+		return []scriptPreset{
+			{
+				Key:      "demo",
+				Label:    "演示：持续输出",
+				Name:     "演示：持续输出",
+				Command:  "powershell.exe",
+				ArgsText: `-NoProfile -Command "1..200 | ForEach-Object { if ($_ % 5 -eq 0) { [Console]::Error.WriteLine('warn: step ' + $_ + ' retry') } else { 'info: step ' + $_ + ' processed' }; Start-Sleep -Milliseconds 30 }"`,
+			},
+			{
+				Key:      "mixed",
+				Label:    "演示：告警与错误",
+				Name:     "演示：告警与错误",
+				Command:  "powershell.exe",
+				ArgsText: `-NoProfile -Command "1..80 | ForEach-Object { if ($_ % 6 -eq 0) { [Console]::Error.WriteLine('error: request ' + $_ + ' failed with 503') } elseif ($_ % 3 -eq 0) { [Console]::Error.WriteLine('warn: retry ' + $_ + ' after 200ms') } else { 'info: task ' + $_ + ' done' }; Start-Sleep -Milliseconds 20 }"`,
+			},
+			{
+				Key:      "long",
+				Label:    "演示：长时间运行",
+				Name:     "演示：长时间运行",
+				Command:  "powershell.exe",
+				ArgsText: `-NoProfile -Command "$i = 0; while ($true) { $i++; 'heartbeat ' + $i + ' ' + (Get-Date -Format 'HH:mm:ss'); Start-Sleep -Milliseconds 200 }"`,
+			},
+			{Key: "custom", Label: "自定义命令", Name: "", Command: "", ArgsText: ""},
+		}
+	}
+	return []scriptPreset{
+		{
+			Key:      "demo",
+			Label:    "演示：持续输出",
+			Name:     "演示：持续输出",
+			Command:  "sh",
+			ArgsText: `-c "i=1; while [ $i -le 200 ]; do if [ $((i % 5)) -eq 0 ]; then echo 'warn: step '$i' retry' >&2; else echo 'info: step '$i' processed'; fi; sleep 0.03; i=$((i+1)); done"`,
+		},
+		{
+			Key:      "mixed",
+			Label:    "演示：告警与错误",
+			Name:     "演示：告警与错误",
+			Command:  "sh",
+			ArgsText: `-c "i=1; while [ $i -le 80 ]; do if [ $((i % 6)) -eq 0 ]; then echo 'error: request '$i' failed with 503' >&2; elif [ $((i % 3)) -eq 0 ]; then echo 'warn: retry '$i' after 200ms' >&2; else echo 'info: task '$i' done'; fi; sleep 0.02; i=$((i+1)); done"`,
+		},
+		{
+			Key:      "long",
+			Label:    "演示：长时间运行",
+			Name:     "演示：长时间运行",
+			Command:  "sh",
+			ArgsText: `-c "i=0; while true; do i=$((i+1)); echo 'heartbeat '$i' '$(date +%H:%M:%S); sleep 0.2; done"`,
+		},
+		{Key: "custom", Label: "自定义命令", Name: "", Command: "", ArgsText: ""},
+	}
+}
+
+func findPreset(key string) (scriptPreset, bool) {
+	for _, p := range scriptPresets() {
+		if p.Key == key {
+			return p, true
+		}
+	}
+	return scriptPreset{}, false
+}
 
 type consoleApp struct {
 	win fyne.Window
 
+	runner      *fyneui.TaskRunner
 	logView     *fyneui.LogView
+	taskPanel   *fyneui.TaskPanel
+	scriptSel   *fyneui.Select
 	cmdInput    *fyneui.Input
 	argsInput   *fyneui.Input
+	dirInput    *fyneui.Input
 	runBtn      *fyneui.Button
-	stopBtn     *fyneui.Button
+	stopAllBtn  *fyneui.Button
 	levelSeg    *fyneui.Segmented
 	searchBox   *fyneui.SearchBox
 	followSw    *fyneui.Switch
 	copyBtn     *fyneui.Button
 	exportBtn   *fyneui.Button
 	statusLabel *widget.Label
+	resultHost  *fyne.Container
 
-	mu      sync.Mutex
-	running bool
-	cancel  context.CancelFunc
-	lines   int
-	started time.Time
-	root    fyne.CanvasObject
+	mu         sync.Mutex
+	lastSubmit time.Time
+	root       fyne.CanvasObject
 }
 
 func newConsoleApp() *consoleApp {
@@ -59,27 +130,40 @@ func newConsoleApp() *consoleApp {
 	return c
 }
 
-// demoCommand 返回默认演示命令（按平台选择 PowerShell / sh，持续输出约 200 行混合 stdout 与 stderr）。
-func demoCommand() (string, string) {
-	if runtime.GOOS == "windows" {
-		return "powershell.exe", `-NoProfile -Command "1..200 | ForEach-Object { if ($_ % 5 -eq 0) { [Console]::Error.WriteLine('warn: step ' + $_ + ' retry') } else { 'info: step ' + $_ + ' processed' }; Start-Sleep -Milliseconds 30 }"`
-	}
-	return "sh", `-c "i=1; while [ $i -le 200 ]; do if [ $((i % 5)) -eq 0 ]; then echo 'warn: step '$i' retry' >&2; else echo 'info: step '$i' processed'; fi; sleep 0.03; i=$((i+1)); done"`
-}
-
 func (c *consoleApp) build() {
-	cmd, args := demoCommand()
-
 	c.logView = fyneui.NewLogView(fyneui.LogViewConfig{
 		MaxLines:     100000,
 		Follow:       true,
 		EmptyText:    "暂无日志，点击「运行」启动脚本",
 		OnLineTapped: func(_ fyneui.LogLine, _ int) {},
 	})
-	c.cmdInput = fyneui.NewInput(fyneui.InputConfig{Text: cmd, Placeholder: "命令或脚本路径，例如 powershell.exe"})
-	c.argsInput = fyneui.NewInput(fyneui.InputConfig{Text: args, Placeholder: "命令行参数"})
+	c.taskPanel = fyneui.NewTaskPanel(fyneui.TaskPanelConfig{
+		EmptyText: "暂无任务",
+		OnSelect:  func(task *fyneui.Task) { c.onTaskSelected(task) },
+	})
+	c.runner = fyneui.NewTaskRunner(fyneui.TaskRunnerConfig{
+		MaxConcurrent: 4,
+		MaxLines:      100000,
+		OnStateChange: c.handleStateChange,
+		OnLine:        c.handleLine,
+		OnExit:        c.handleExit,
+	})
+
+	options := make([]fyneui.SelectOption, 0, 4)
+	for _, p := range scriptPresets() {
+		options = append(options, fyneui.SelectOption{Label: p.Label, Value: p.Key})
+	}
+	c.scriptSel = fyneui.NewSelect(fyneui.SelectConfig{
+		Options:   options,
+		Value:     "demo",
+		OnChanged: c.applyPreset,
+	})
+	c.cmdInput = fyneui.NewInput(fyneui.InputConfig{Placeholder: "命令或脚本路径，例如 powershell.exe"})
+	c.argsInput = fyneui.NewInput(fyneui.InputConfig{Placeholder: "命令行参数，支持引号包裹含空格的片段"})
+	c.dirInput = fyneui.NewInput(fyneui.InputConfig{Placeholder: "工作目录，留空继承当前进程目录"})
 	c.runBtn = fyneui.NewButton(fyneui.ButtonConfig{Text: "运行", Type: fyneui.ButtonPrimary, OnTapped: c.start})
-	c.stopBtn = fyneui.NewButton(fyneui.ButtonConfig{Text: "停止", Danger: true, Disabled: true, OnTapped: c.stop})
+	c.stopAllBtn = fyneui.NewButton(fyneui.ButtonConfig{Text: "停止全部", Danger: true, Disabled: true, OnTapped: c.stopAll})
+
 	c.levelSeg = fyneui.NewSegmented(fyneui.SegmentedConfig{
 		Options:  []string{"全部", "信息", "警告", "错误"},
 		Selected: 0,
@@ -98,7 +182,7 @@ func (c *consoleApp) build() {
 	})
 	c.searchBox = fyneui.NewSearchBox(fyneui.SearchBoxConfig{
 		Placeholder: "搜索日志关键字",
-		Width:       220,
+		Width:       200,
 		OnChanged:   func(s string) { c.logView.SetSearch(s) },
 	})
 	c.followSw = fyneui.NewSwitch(fyneui.SwitchConfig{Checked: true, OnChanged: func(v bool) {
@@ -108,16 +192,38 @@ func (c *consoleApp) build() {
 	c.exportBtn = fyneui.NewButton(fyneui.ButtonConfig{Text: "导出", OnTapped: c.exportLogs})
 	c.statusLabel = widget.NewLabel("就绪")
 
+	c.resultHost = container.NewVBox()
+	c.setResultPlaceholder()
+
 	header := container.NewVBox(
 		fyneui.Row(uikit.Spacing3,
 			fyneui.Title("脚本控制台", 2),
-			fyneui.Text("实时查看子进程的 stdout / stderr", fyneui.TextSecondary),
+			fyneui.Text("选择脚本 → 填参数 → 运行 → 查看任务状态与实时日志", fyneui.TextSecondary),
 		),
+		fyneui.Space(uikit.Spacing2),
 		fyneui.Divider(),
+		fyneui.Space(uikit.Spacing3),
 	)
-	cmdRow := container.NewBorder(nil, nil, widget.NewLabel("命令"), fyneui.Row(uikit.Spacing2, c.runBtn, c.stopBtn), c.cmdInput)
-	argsRow := container.NewBorder(nil, nil, widget.NewLabel("参数"), nil, c.argsInput)
-	tools := container.NewHBox(
+
+	formContent := container.NewVBox(
+		fyneui.HSpace(360), // 固定侧栏宽度
+		fyneui.Text("脚本", fyneui.TextSecondary),
+		c.scriptSel,
+		fyneui.Text("命令", fyneui.TextSecondary),
+		c.cmdInput,
+		fyneui.Text("参数", fyneui.TextSecondary),
+		c.argsInput,
+		fyneui.Text("工作目录", fyneui.TextSecondary),
+		c.dirInput,
+		container.NewHBox(c.runBtn, c.stopAllBtn),
+	)
+	formCard := fyneui.NewCard(fyneui.CardConfig{Title: "任务配置", Content: formContent})
+	taskCard := fyneui.NewCard(fyneui.CardConfig{Title: "任务列表", Content: c.taskPanel})
+	sidebar := container.NewBorder(formCard, nil, nil, nil, taskCard)
+	sidebarWrap := container.NewBorder(nil, nil, nil, fyneui.HSpace(uikit.Spacing3), sidebar)
+
+	resultCard := fyneui.NewCard(fyneui.CardConfig{Title: "任务结果", Content: c.resultHost})
+	logTools := container.NewHBox(
 		c.levelSeg,
 		c.searchBox,
 		fyneui.Text("跟随", fyneui.TextSecondary),
@@ -126,9 +232,27 @@ func (c *consoleApp) build() {
 		c.copyBtn,
 		c.exportBtn,
 	)
-	top := container.NewVBox(header, cmdRow, argsRow, container.NewPadded(tools))
-	bottom := container.NewHBox(c.statusLabel)
-	c.root = container.NewBorder(top, container.NewPadded(bottom), nil, nil, container.NewPadded(c.logView))
+	logCard := fyneui.NewCard(fyneui.CardConfig{
+		Title:   "实时日志",
+		Content: container.NewBorder(logTools, nil, nil, nil, c.logView),
+	})
+	right := container.NewBorder(resultCard, container.NewPadded(c.statusLabel), nil, nil, logCard)
+	content := container.NewBorder(nil, nil, sidebarWrap, nil, right)
+	c.root = pad(container.NewBorder(header, nil, nil, nil, content), 16, 12, 16, 12)
+
+	// 初始套用默认演示脚本。
+	c.applyPreset("demo")
+}
+
+// pad 为对象添加左/上/右/下内边距。
+func pad(obj fyne.CanvasObject, left, top, right, bottom float32) fyne.CanvasObject {
+	return container.NewBorder(
+		fyneui.Space(top),
+		fyneui.Space(bottom),
+		fyneui.HSpace(left),
+		fyneui.HSpace(right),
+		obj,
+	)
 }
 
 // setWindow 注入宿主窗口（导出对话框需要）。
@@ -140,150 +264,268 @@ func (c *consoleApp) setStatus(s string) {
 	}
 }
 
-// start 启动子进程并把输出合帧写入 LogView。
+// applyPreset 套用下拉选择的脚本预设：填充命令与参数输入框；「自定义命令」保留用户当前输入。
+func (c *consoleApp) applyPreset(key string) {
+	p, ok := findPreset(key)
+	if !ok {
+		return
+	}
+	if key == "custom" {
+		c.setStatus("自定义命令：直接编辑命令、参数与工作目录")
+		return
+	}
+	c.cmdInput.SetText(p.Command)
+	c.argsInput.SetText(p.ArgsText)
+}
+
+// start 读取表单并提交后台任务；间隔小于 submitDebounce 的重复点击会被忽略。
 func (c *consoleApp) start() {
+	now := time.Now()
 	c.mu.Lock()
-	if c.running {
+	if now.Sub(c.lastSubmit) < submitDebounce {
 		c.mu.Unlock()
 		return
 	}
+	c.mu.Unlock()
+
 	command := strings.TrimSpace(c.cmdInput.Text())
 	if command == "" {
-		c.mu.Unlock()
 		c.setStatus("请输入要运行的命令")
 		return
 	}
-	args := splitArgs(c.argsInput.Text())
-	ctx, cancel := context.WithCancel(context.Background())
-	cmd := exec.CommandContext(ctx, command, args...)
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		cancel()
-		c.mu.Unlock()
-		c.setStatus("启动失败：" + err.Error())
-		return
+	name := filepath.Base(command)
+	key := c.scriptSel.Selected()
+	if p, ok := findPreset(key); ok && key != "custom" && p.Name != "" {
+		name = p.Name
 	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		cancel()
-		c.mu.Unlock()
-		c.setStatus("启动失败：" + err.Error())
-		return
+	cfg := fyneui.TaskConfig{
+		Name:    name,
+		Command: command,
+		Args:    splitArgs(c.argsInput.Text()),
+		Dir:     strings.TrimSpace(c.dirInput.Text()),
 	}
-	if err := cmd.Start(); err != nil {
-		cancel()
-		c.mu.Unlock()
-		c.setStatus("启动失败：" + err.Error())
-		return
-	}
-	c.running = true
-	c.cancel = cancel
-	c.lines = 0
-	c.started = time.Now()
+
+	c.mu.Lock()
+	c.lastSubmit = now
 	c.mu.Unlock()
 
-	c.logView.Clear()
-	c.runBtn.SetDisabled(true)
-	c.stopBtn.SetDisabled(false)
-	c.setStatus("运行中…")
-
-	lineCh := make(chan fyneui.LogLine, 2048)
-	var wg sync.WaitGroup
-	scan := func(r io.Reader, src fyneui.LogSource, level fyneui.LogLevel) {
-		defer wg.Done()
-		sc := bufio.NewScanner(r)
-		sc.Buffer(make([]byte, 64*1024), 1024*1024)
-		for sc.Scan() {
-			text := sc.Text()
-			lvl := level
-			if src == fyneui.LogStderr && strings.Contains(strings.ToLower(text), "error") {
-				lvl = fyneui.LogError
-			}
-			lineCh <- fyneui.LogLine{Time: time.Now(), Level: lvl, Source: src, Text: text}
-		}
-	}
-	wg.Add(2)
-	go scan(stdout, fyneui.LogStdout, fyneui.LogInfo)
-	go scan(stderr, fyneui.LogStderr, fyneui.LogWarn)
-	go func() {
-		wg.Wait()
-		close(lineCh)
-	}()
-
-	// 合帧：约 25ms 一帧批量写入，避免高频日志逐行刷 UI。
-	done := make(chan struct{})
-	go func() {
-		frame := make([]fyneui.LogLine, 0, 512)
-		ticker := time.NewTicker(frameInterval)
-		defer ticker.Stop()
-		flush := func() {
-			if len(frame) == 0 {
-				return
-			}
-			batch := append([]fyneui.LogLine(nil), frame...)
-			frame = frame[:0]
-			c.mu.Lock()
-			c.lines += len(batch)
-			c.mu.Unlock()
-			fyne.Do(func() { c.logView.AppendLines(batch) })
-		}
-		for {
-			select {
-			case line, ok := <-lineCh:
-				if !ok {
-					flush()
-					close(done)
-					return
-				}
-				frame = append(frame, line)
-			case <-ticker.C:
-				flush()
-			}
-		}
-	}()
-
-	go func() {
-		<-done
-		err := cmd.Wait()
-		cancel()
-		c.mu.Lock()
-		c.running = false
-		lines := c.lines
-		elapsed := time.Since(c.started)
-		c.mu.Unlock()
-		code := 0
-		msg := "已结束"
-		if err != nil {
-			var exitErr *exec.ExitError
-			if errors.As(err, &exitErr) {
-				code = exitErr.ExitCode()
-				msg = fmt.Sprintf("已结束（退出码 %d）", code)
-			} else {
-				msg = "已结束：" + err.Error()
-			}
-		} else {
-			msg = "已结束（退出码 0）"
-		}
-		summary := fmt.Sprintf("%s · 输出 %d 行 · 耗时 %.1fs", msg, lines, elapsed.Seconds())
-		fyne.Do(func() {
-			c.runBtn.SetDisabled(false)
-			c.stopBtn.SetDisabled(true)
-			c.setStatus(summary)
-		})
-	}()
+	task := c.runner.Run(cfg)
+	c.taskPanel.SetTasks(c.runner.Tasks())
+	c.taskPanel.Select(task)
+	c.updateActionStates()
+	c.setStatus(fmt.Sprintf("已提交任务 #%d，共 %d 个任务", task.ID(), len(c.runner.Tasks())))
 }
 
-// stop 终止当前运行的子进程。
-func (c *consoleApp) stop() {
-	c.mu.Lock()
-	cancel := c.cancel
-	running := c.running
-	c.mu.Unlock()
-	if !running || cancel == nil {
+// stopAll 停止所有未结束任务。
+func (c *consoleApp) stopAll() {
+	active := 0
+	for _, t := range c.runner.Tasks() {
+		if !t.Status().IsTerminal() {
+			active++
+		}
+	}
+	if active == 0 {
 		return
 	}
-	cancel()
-	fyne.Do(func() { c.setStatus("正在停止…") })
+	c.runner.StopAll()
+	c.updateActionStates()
+	c.setStatus(fmt.Sprintf("正在停止 %d 个任务…", active))
+}
+
+// shutdown 关闭窗口前停止运行中的任务并等待其退出（最多等待 2 秒）。
+func (c *consoleApp) shutdown() {
+	var waiting []*fyneui.Task
+	for _, t := range c.runner.Tasks() {
+		if !t.Status().IsTerminal() {
+			waiting = append(waiting, t)
+		}
+	}
+	if len(waiting) == 0 {
+		return
+	}
+	c.runner.StopAll()
+	deadline := time.Now().Add(2 * time.Second)
+	for _, t := range waiting {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return
+		}
+		select {
+		case <-t.Done():
+		case <-time.After(remaining):
+			return
+		}
+	}
+}
+
+func containsTask(list []*fyneui.Task, target *fyneui.Task) bool {
+	for _, t := range list {
+		if t == target {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *consoleApp) updateActionStates() {
+	active := 0
+	for _, t := range c.runner.Tasks() {
+		if !t.Status().IsTerminal() {
+			active++
+		}
+	}
+	if c.stopAllBtn != nil {
+		c.stopAllBtn.SetDisabled(active == 0)
+	}
+}
+
+// handleStateChange 在任务状态变化时刷新面板行、结果区与当前选中的日志（由 TaskRunner 投递到 UI 线程）。
+func (c *consoleApp) handleStateChange(task *fyneui.Task) {
+	if !containsTask(c.taskPanel.Tasks(), task) {
+		c.taskPanel.SetTasks(c.runner.Tasks())
+		if task.Status() == fyneui.TaskPending {
+			c.taskPanel.Select(task)
+		}
+	} else {
+		c.taskPanel.RefreshTask(task)
+	}
+	c.updateActionStates()
+	sel := c.taskPanel.Selected()
+	if sel == task {
+		c.showResult(task)
+		c.logView.SetLines(task.Lines())
+		c.setStatus(c.taskSummary(task))
+	}
+}
+
+// handleLine 将选中任务的新增日志行追加到 LogView。
+func (c *consoleApp) handleLine(task *fyneui.Task, line fyneui.LogLine) {
+	if c.taskPanel.Selected() == task {
+		c.logView.Append(line)
+	}
+}
+
+// handleExit 在任务结束后刷新行、结果区与状态栏。
+func (c *consoleApp) handleExit(task *fyneui.Task) {
+	c.taskPanel.RefreshTask(task)
+	c.updateActionStates()
+	if c.taskPanel.Selected() == task {
+		c.showResult(task)
+		c.setStatus(c.taskSummary(task))
+	}
+}
+
+func (c *consoleApp) onTaskSelected(task *fyneui.Task) {
+	if task == nil {
+		c.setResultPlaceholder()
+		c.logView.Clear()
+		return
+	}
+	c.showResult(task)
+	c.logView.SetLines(task.Lines())
+	c.setStatus(c.taskSummary(task))
+}
+
+func (c *consoleApp) taskSummary(task *fyneui.Task) string {
+	code := "—"
+	if task.Status() == fyneui.TaskFailed && task.ExitCode() < 0 {
+		code = "启动失败"
+	} else if task.ExitCode() >= 0 {
+		code = strconv.Itoa(task.ExitCode())
+	}
+	summary := fmt.Sprintf("任务 #%d · %s · 退出码 %s · 耗时 %s · 输出 %d 行",
+		task.ID(), task.Status().String(), code, formatDuration(task.Duration()), task.LineCount())
+	if d := task.Dropped(); d > 0 {
+		summary += fmt.Sprintf(" · 丢弃最旧 %d 行", d)
+	}
+	return summary
+}
+
+func (c *consoleApp) setResultPlaceholder() {
+	c.resultHost.Objects = []fyne.CanvasObject{
+		fyneui.Text("暂无任务结果，点击「运行」提交脚本", fyneui.TextSecondary),
+	}
+	c.resultHost.Refresh()
+}
+
+// showResult 重建结果区：Result 展示状态与标题，Descriptions 展示退出码、耗时、输出行数等明细。
+func (c *consoleApp) showResult(task *fyneui.Task) {
+	status := task.Status()
+	var (
+		resultStatus fyneui.Status
+		title        string
+		subtitle     string
+	)
+	switch status {
+	case fyneui.TaskPending:
+		resultStatus, title, subtitle = fyneui.StatusInfo, "等待运行", "排队中，空闲后将自动开始"
+	case fyneui.TaskRunning:
+		resultStatus, title, subtitle = fyneui.StatusInfo, "正在运行", "已运行 "+formatDuration(task.Duration())
+	case fyneui.TaskSucceeded:
+		resultStatus, title, subtitle = fyneui.StatusSuccess, "运行成功", "任务已正常结束"
+	case fyneui.TaskFailed:
+		resultStatus, title = fyneui.StatusError, "运行失败"
+		if msg := task.ErrorMessage(); msg != "" {
+			subtitle = truncateRunes(msg, 72)
+		} else {
+			subtitle = "退出码 " + strconv.Itoa(task.ExitCode())
+		}
+	case fyneui.TaskCanceled:
+		resultStatus, title, subtitle = fyneui.StatusWarning, "已取消", "任务被停止"
+		if task.ForceKilled() {
+			subtitle = "已停止：超过宽限时间，进程树被强制结束"
+		}
+	}
+
+	exitText := "—"
+	if task.Status() == fyneui.TaskFailed && task.ExitCode() < 0 {
+		exitText = "启动失败"
+	} else if task.ExitCode() >= 0 {
+		exitText = strconv.Itoa(task.ExitCode())
+	}
+	lineText := fmt.Sprintf("%d 行", task.LineCount())
+	if d := task.Dropped(); d > 0 {
+		lineText = fmt.Sprintf("%d 行（丢弃最旧 %d 行）", task.LineCount(), d)
+	}
+	desc := fyneui.NewDescriptions(fyneui.DescriptionsConfig{
+		Column: 4,
+		Items: []fyneui.DescriptionItem{
+			{Label: "状态", Value: status.String()},
+			{Label: "退出码", Value: exitText},
+			{Label: "耗时", Value: formatDuration(task.Duration())},
+			{Label: "输出行数", Value: lineText},
+		},
+	})
+	res := fyneui.NewResult(fyneui.ResultConfig{
+		Status:   resultStatus,
+		Title:    title,
+		SubTitle: subtitle,
+	})
+	c.resultHost.Objects = []fyne.CanvasObject{res, fyneui.Divider(), desc}
+	c.resultHost.Refresh()
+}
+
+func formatDuration(d time.Duration) string {
+	if d <= 0 {
+		return "—"
+	}
+	if d < time.Second {
+		return fmt.Sprintf("%dms", d.Milliseconds())
+	}
+	if d < time.Minute {
+		return fmt.Sprintf("%.1fs", d.Seconds())
+	}
+	m := int(d / time.Minute)
+	s := int((d % time.Minute) / time.Second)
+	return fmt.Sprintf("%dm%02ds", m, s)
+}
+
+func truncateRunes(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max]) + "…"
 }
 
 func (c *consoleApp) copyLogs() {
@@ -366,14 +608,7 @@ func main() {
 	w.SetContent(c.root)
 	w.CenterOnScreen()
 	w.SetOnClosed(func() {
-		c.mu.Lock()
-		cancel := c.cancel
-		running := c.running
-		c.mu.Unlock()
-		if running && cancel != nil {
-			cancel()
-			time.Sleep(320 * time.Millisecond)
-		}
+		c.shutdown()
 	})
 	w.ShowAndRun()
 }

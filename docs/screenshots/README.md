@@ -336,6 +336,6 @@ ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点�
 
 ### 脚本控制台示例（浅色）
 
-`examples/console` 接入 `LogView`：真实子进程 stdout / stderr 按约 25ms 合帧写入日志视图，支持级别分段过滤、关键字搜索、跟随开关、复制与导出。
+`examples/console` 接入 `TaskRunner` + `TaskPanel` + `LogView`：选择脚本、填参数与工作目录后运行，任务列表展示成功/失败/运行中状态与停止/重试操作，选中任务联动结果区（状态、退出码、耗时、输出行数）与实时日志，支持级别过滤、关键字搜索、跟随开关、复制与导出。该图由 `EXAMPLE_SCREENSHOT=docs/screenshots/console-console-light.png go test ./examples/console -run TestConsoleRenders -count=1` 重新生成。
 
 ![脚本控制台示例 · 浅色](console-console-light.png)
