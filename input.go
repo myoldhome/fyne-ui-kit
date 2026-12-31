@@ -281,8 +281,19 @@ const entryInset float32 = 6
 func (r *inputRenderer) Layout(size fyne.Size) {
 	r.bg.Resize(size)
 	r.bg.Move(fyne.NewPos(0, 0))
-	r.owner.body.Resize(fyne.NewSize(size.Width-entryInset*2, size.Height-4))
-	r.owner.body.Move(fyne.NewPos(entryInset, 2))
+	if r.owner.cfg.Multiline {
+		r.owner.body.Resize(fyne.NewSize(size.Width-entryInset*2, size.Height-4))
+		r.owner.body.Move(fyne.NewPos(entryInset, 2))
+		return
+	}
+	// 单行输入框把 Entry 保持在其自然高度并垂直居中：
+	// Fyne Entry 的文本始终从内容区顶部开始绘制，Entry 被拉高后文字会偏上。
+	bh := r.owner.entry.MinSize().Height
+	if bh > size.Height-4 {
+		bh = size.Height - 4
+	}
+	r.owner.body.Resize(fyne.NewSize(size.Width-entryInset*2, bh))
+	r.owner.body.Move(fyne.NewPos(entryInset, (size.Height-bh)/2))
 }
 
 func (r *inputRenderer) MinSize() fyne.Size {

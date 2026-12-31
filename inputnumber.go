@@ -176,8 +176,12 @@ func (r *inputNumberRenderer) Layout(size fyne.Size) {
 	r.bg.Resize(size)
 	r.bg.Move(fyne.NewPos(0, 0))
 	stepperW := float32(22)
-	r.owner.body.Resize(fyne.NewSize(size.Width-stepperW-entryInset-4, size.Height-4))
-	r.owner.body.Move(fyne.NewPos(entryInset, 2))
+	bh := r.owner.entry.MinSize().Height
+	if bh > size.Height-4 {
+		bh = size.Height - 4
+	}
+	r.owner.body.Resize(fyne.NewSize(size.Width-stepperW-entryInset-4, bh))
+	r.owner.body.Move(fyne.NewPos(entryInset, (size.Height-bh)/2))
 	half := (size.Height - 4) / 2
 	r.owner.up.Resize(fyne.NewSize(stepperW, half))
 	r.owner.up.Move(fyne.NewPos(size.Width-stepperW-3, 2))

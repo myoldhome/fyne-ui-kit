@@ -133,10 +133,15 @@ func (r *searchBoxRenderer) Layout(size fyne.Size) {
 	r.icon.Resize(fyne.NewSize(iconSize, iconSize))
 	r.icon.Move(fyne.NewPos(10, (size.Height-iconSize)/2))
 	// Entry 内部自带约 4px 文本缩进，这里左侧让出图标与间距。
-	// 高度撑满搜索框，避免 Fyne Entry 因可用高度不足而画出内部滚动条。
+	// 单行 Entry 的文本从内容区顶部开始绘制，因此保持自然高度并在搜索框内垂直居中，
+	// 既不会因高度不足出现内部滚动条，也不会在 32px 等较高规格中文字偏上。
 	ex := float32(10 + iconSize + 7 - 4)
-	o.body.Resize(fyne.NewSize(size.Width-ex-8, size.Height))
-	o.body.Move(fyne.NewPos(ex, 0))
+	bh := o.entry.MinSize().Height
+	if bh > size.Height {
+		bh = size.Height
+	}
+	o.body.Resize(fyne.NewSize(size.Width-ex-8, bh))
+	o.body.Move(fyne.NewPos(ex, (size.Height-bh)/2))
 }
 
 func (r *searchBoxRenderer) MinSize() fyne.Size {
