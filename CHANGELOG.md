@@ -4,39 +4,14 @@
 
 ## 待办事项（TODO）
 
-### 脚本控制台基础能力（2026-12-31 立项，见 `PRD-脚本控制台基础能力-v1.0.md` 与 `实施计划-脚本控制台基础能力-M0-M2.md`）
+### 脚本控制台基础能力（2026-12-31 立项）
 
-M0 基线与原型（退出闸门：H1/H2 有实测结论，`docs/PERF.md` 阈值回填完毕）
+本项的任务拆解、估时与勾选进度统一维护在 [实施计划-脚本控制台基础能力-M0-M2.md](实施计划-脚本控制台基础能力-M0-M2.md)，这里只保留里程碑摘要，不重复列任务清单：
 
-- [ ] M0-1 环境与工具链确认（`go build` / `go vet` / `go test ./... -count=1`）
-- [ ] M0-2 旧 Qt 版基线：冷启动耗时、空闲常驻内存、卡顿日志速率
-- [ ] M0-3 fyne-ui-kit 空白窗口基线：冷启动耗时、空闲内存
-- [ ] M0-4 H1 原型基准：单批 5,000 行追加 / 2,000 行每秒持续 10 秒 / 10 万行过滤搜索 / 内存曲线
-- [ ] M0-5 H2 真实子进程链路探针（`bufio.Scanner` → 合帧 → `fyne.Do` → 追加）
-- [ ] M0-6 回填 `docs/PERF.md` 验收阈值，同步 PRD §4.5 与 README 文档导航
-- [ ] M0-7 GO / NO-GO 评审（H1 不过时的备选路径记录）
-
-M1 MVP（P0；退出闸门：LogView 达标，`examples/console` 可 `go run`，文档与截图齐全）
-
-- [ ] M1-1 日志模型与环形缓冲（`LogLine`、级别/来源、上限丢弃计数、过滤/搜索视图、超长行截断）
-- [ ] M1-2 LogView 组件与虚拟化渲染（内嵌 `widget.List`、固定行高、时间列对齐、空态与零命中空态、丢弃提示）
-- [ ] M1-3 跟随 / 上翻暂停 / 「回到最新」（基于 `GetScrollOffset()` 与 `ScrollToBottom()`）
-- [ ] M1-4 公开方法与根包门面（`Append` / `AppendLines` / `SetLines` / `Clear` / `SetLevelFilter` / `SetSearch` / `SetFollow` / `Lines` / `FilteredLines` / `Export`）
-- [ ] M1-5 压测基准 `BenchmarkLogView*`（`-benchmem -count=3`，结果留档）
-- [ ] M1-6 `examples/console` 真实子进程雏形（`os/exec` 直连、过滤/搜索/复制/导出）
-- [ ] M1-7 单测与像素回归补齐（行高、截断省略号、跟随按钮显隐、零命中空态、`Export` 范围）
-- [ ] M1-8 截图与文档同步（`docs/API.md`、`docs/COMPONENTS.md`、`docs/GUIDE.md`、`README.md`、截图索引、`CONTRIBUTING.md` 测试清单）
-
-M2 V1（P1；退出闸门：并发 8 任务与取消 300ms 内生效达标，示例与 Showcase 双入口可用）
-
-- [ ] M2-1 TaskRunner（`os/exec` + `context`、状态机、并发上限、行扫描缓冲 1MB、合帧 + `fyne.Do`、宽限 300ms 后强杀进程树、退出码与 stderr 必达）
-- [ ] M2-2 TaskPanel 任务面板（状态徽标、开始时间与耗时、停止/重试、选中高亮、空态）
-- [ ] M2-3 `examples/console` 完整控制台流程（参数表单 + 任务面板 + 日志联动 + 结果区 + 退出时停止任务）
-- [ ] M2-4 Showcase「脚本控制台」页与 `cmd/preview` 截图，更新截图索引与 `CONTRIBUTING.md`
-- [ ] M2-5 启动 / 内存测量与首轮优化（优化前后留数字）
-- [ ] M2-6 文档收尾（CHANGELOG、API、COMPONENTS、GUIDE、README）
-
-V2（P2，暂不排期）：起手模板 / 脚手架命令、跨平台验证、日志高亮规则扩展（自定义着色、正则、stdout/stderr 分流色）、任务历史持久化（示例层）。
+- **M0 基线与原型**（1–2 天）：旧 Qt 版与空白窗基线、H1/H2 原型实测、`docs/PERF.md` 阈值回填与 GO/NO-GO
+- **M1 MVP（P0）**（约 1 周）：环形缓冲与 `LogView` 组件、压测基准、`examples/console` 真实子进程雏形、文档与截图
+- **M2 V1（P1）**（约 1–2 周）：`TaskRunner` + `TaskPanel`、完整控制台示例、Showcase「脚本控制台」页、启动/内存首轮优化
+- **V2（P2，暂不排期）**：起手模板 / 脚手架命令、跨平台验证、日志高亮规则扩展、任务历史持久化（示例层）
 
 ### 组件能力（P2 剩余）
 
@@ -64,7 +39,7 @@ V2（P2，暂不排期）：起手模板 / 脚手架命令、跨平台验证、�
 
 #### Added
 
-- 新增 `PRD-脚本控制台基础能力-v1.0.md`（定稿：脚本控制台基础能力 PRD，Q1–Q10 已按建议默认值确认）与 `实施计划-脚本控制台基础能力-M0-M2.md`（M0 基线与原型 → M1 MVP → M2 V1 的任务拆解、估时与退出闸门）；本文件待办事项同步新增脚本控制台能力任务清单。
+- 新增 `PRD-脚本控制台基础能力-v1.0.md`（定稿：脚本控制台基础能力 PRD，Q1–Q10 已按建议默认值确认）与 `实施计划-脚本控制台基础能力-M0-M2.md`（M0 基线与原型 → M1 MVP → M2 V1 的任务拆解、估时、退出闸门与进度勾选清单）；本文件待办事项仅新增脚本控制台能力的里程碑摘要并链接到计划文档。
 - 新增 API 参考文档 [docs/API.md](docs/API.md)：覆盖接入约定、主题包、工具函数、全部组件配置与方法、枚举类型及典型用法示例。
 - 新增最小可运行示例 `examples/basic`（表单校验、可排序/筛选表格、轻提示与明暗主题切换）及无窗口渲染测试 `main_test.go`。
 - 新增根包公开门面冒烟测试 `fyneui_test.go`：通过根包构造全部组件并完成布局与绘制，覆盖 OverlayHost、Tour、常量与排版辅助函数。
