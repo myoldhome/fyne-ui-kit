@@ -67,6 +67,35 @@ type TaskConfig struct {
 	Env     []string // 追加到当前环境之后的环境变量，格式 "KEY=VALUE"
 }
 
+// NewDemoTask 构造一个带预设状态的演示任务快照，仅供示例与 Showcase 展示使用（不通过根包导出）。
+// 传入的日志行会写入任务独立的环形缓冲；终态任务的 Done 通道已关闭，运行中/等待中任务保持未关闭。
+func NewDemoTask(id int, cfg TaskConfig, status TaskStatus, startedAt, endedAt time.Time, exitCode int, lines []LogLine, errMsg string) *Task {
+	if cfg.Name == "" {
+		cfg.Name = filepath.Base(cfg.Command)
+	}
+	t := &Task{
+		runner:    NewTaskRunner(TaskRunnerConfig{}),
+		id:        id,
+		cfg:       cfg,
+		status:    status,
+		startedAt: startedAt,
+		endedAt:   endedAt,
+		exitCode:  exitCode,
+		errMsg:    errMsg,
+		buf:       newLogBuf(DefaultLogMaxLines),
+		done:      make(chan struct{}),
+		cancel:    make(chan struct{}),
+	}
+	for _, ln := range lines {
+		t.buf.append(ln)
+		t.lineCount++
+	}
+	if status.IsTerminal() {
+		close(t.done)
+	}
+	return t
+}
+
 // TaskRunner 在后台运行外部命令，收集 stdout / stderr 到独立环形缓冲，并提供取消与重试。
 type TaskRunner struct {
 	cfg TaskRunnerConfig

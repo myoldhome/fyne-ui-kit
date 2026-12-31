@@ -43,7 +43,7 @@ Showcase 是一个完整的「项目工作台」：
 
 - **外壳**：40px 标题栏（折叠侧栏按钮 + 蓝色 R 品牌标 + 「项目工作台」+ 居中命令式搜索框「搜索任务 Ctrl K」+ 主题切换），224px 侧栏可折叠，底部 28px 状态栏显示进行中/已逾期/本周截止计数、进度条与同步时间。
 - **项目工作台页面**：任务看板（三列，可切换显示已完成列）、任务列表（搜索 + 状态筛选 Segmented + 自绘表格 + 真实分页，每页 8 条）、里程碑、成员、设置（主题模式、显示已完成列、导出 JSON、清空已完成确认）。
-- **组件库页面（13 页）**：组件总览（70 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）、引导与媒体（ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片预览、FloatButton 悬浮按钮、Tour 漫游引导）。
+- **组件库页面（14 页）**：组件总览（72 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）、引导与媒体（ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片预览、FloatButton 悬浮按钮、Tour 漫游引导）、脚本控制台（TaskPanel 五种任务状态与 LogView 实时日志联动，级别过滤/搜索与上拉暂停/缓冲上限）。
 - **交互**：项目筛选、状态筛选、关键字搜索、任务列表分页、完成任务（可撤回为待办）、删除确认、新建任务（标题/日期校验 + 优先级分段选择）、清空已完成二次确认、导出任务清单、侧栏折叠、浅/深/跟随系统主题切换、右下角轻提示、右上角通知提醒、悬停文字提示。
 
 `internal/showcase/data.go` 为内存种子数据（10 个任务、4 个成员、3 个项目、3 个里程碑），逾期与本周截止按当天日期动态计算，退出不持久化。截图的分组说明与配文索引见 [docs/screenshots/README.md](docs/screenshots/README.md)。
@@ -58,7 +58,7 @@ go test ./... -count=1
 
 - `theme/theme_test.go`：令牌取值、主题映射、尺寸常量、内嵌字体资源与 `FontStatus`。
 - 根目录 `fyneui_test.go`：通过公开门面构造全部组件并完成一次布局与绘制（兜住 `fyneui.go` 的类型别名与构造函数转发）、Tour 状态方法、OverlayHost 的 Modal / Confirm / Message 开关、常量与排版辅助函数。
-- `examples/console/main_test.go`：脚本控制台示例无窗口渲染（设置 `EXAMPLE_SCREENSHOT=<绝对路径>` 另存 PNG）、命令行参数切分与工具栏过滤/搜索/复制联动。
+- `examples/console/main_test.go`：脚本控制台示例无窗口渲染（设置 `EXAMPLE_SCREENSHOT=<绝对路径>` 另存 PNG）、脚本预设切换、空命令校验与防重复点击、自定义命令运行成功 / 坏命令失败 / 运行中任务联动日志与结果区、关闭窗口停止运行中任务、命令行参数切分与工具栏过滤/搜索/复制联动。
 - `examples/basic/main_test.go`：无窗口渲染示例页面，设置 `EXAMPLE_SCREENSHOT=<绝对路径>` 时另存 PNG 便于检查布局。
 - `logbuf_test.go`：日志环形缓冲上限与丢弃计数、级别过滤、大小写不敏感搜索、零命中、过滤下丢旧后可见索引、rune 安全截断（1024 rune + `…`）、`SetLines`/`Clear` 重置、纯文本导出。
 - `logview_test.go` / `logview_pixel_test.go`：LogView 空态/零命中/丢弃提示条布局、行高 24px 与时间/级别/消息三列坐标、超宽截断省略、级别与令牌配色、点击回调、跟随/上翻暂停/回到最新/手动滚回恢复、`SetLines` 切换、过滤导出，以及深浅色切换像素与令牌一致性。

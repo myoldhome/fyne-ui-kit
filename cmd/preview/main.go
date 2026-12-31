@@ -89,6 +89,9 @@ var shots = []shot{
 	{"extra-bottom-light", "extra", false, "", 900},
 	{"image-preview", "extra", false, "imagepreview", 0},
 	{"tour-open", "extra", false, "tour", 900},
+	{"console-light", "console", false, "", 0},
+	{"console-dark", "console", true, "", 0},
+	{"console-states-light", "console", false, "", 360},
 }
 
 func main() {

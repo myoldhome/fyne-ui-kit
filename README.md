@@ -17,7 +17,7 @@
 | [使用指南](docs/GUIDE.md) | 按场景归并的代码片段：浮层与反馈、表单与基础控件、数据展示、选择器、日期与时间、表格与树、上传、媒体与引导 |
 | [API 参考](docs/API.md) | 每个组件的配置字段、方法签名、枚举与公共类型 |
 | [组件总表](docs/COMPONENTS.md) | 71 个组件的构造入口、能力要点与 API 约定 |
-| [截图画廊](docs/screenshots/README.md) | 62 张 1280×800 预览截图，按项目工作台与组件库页面分组 |
+| [截图画廊](docs/screenshots/README.md) | 65 张 1280×800 预览截图，按项目工作台与组件库页面分组 |
 | [性能基线与阈值](docs/PERF.md) | 脚本控制台能力的实测基线、验收阈值（PRD §4.5 回填）、H1/H2 结论与回归基线 |
 | [主题与字体](docs/THEME.md) | 明暗主题切换、令牌摘要与内嵌 Noto Sans SC 说明 |
 | [开发与自检](CONTRIBUTING.md) | 环境、常用命令、Showcase 与截图生成、测试清单、提交与版本约定 |
@@ -183,7 +183,7 @@ fyne-ui-kit/
 │   ├── COMPONENTS.md         # 71 个组件总表与 API 约定
 │   ├── PERF.md               # 性能基线、验收阈值与回归基线
 │   ├── THEME.md              # 主题接入、令牌摘要与字体说明
-│   ├── screenshots/          # 62 张 1280×800 预览截图与索引 README
+│   ├── screenshots/          # 65 张 1280×800 预览截图与索引 README
 │   └── product/              # 产品与规划文档：脚本控制台 PRD、M0–M2 实施计划、竞品分析
 ├── .github/                  # GitHub Actions CI、Issue 模板与 PR 模板
 ├── CHANGELOG.md              # 版本变更与待办事项

@@ -1,6 +1,6 @@
 # 截图画廊
 
-全部截图由 `go run ./cmd/preview -out docs/screenshots`（`cmd/preview`，基于 Fyne 测试驱动离屏渲染）生成，分辨率 1280×800，共 62 张，无需真实显示器即可重新生成；单张可用 `-only <名称>` 刷新。
+全部截图由 `go run ./cmd/preview -out docs/screenshots`（`cmd/preview`，基于 Fyne 测试驱动离屏渲染）生成（`console-console-light.png` 由 `examples/console` 测试生成），分辨率 1280×800，共 65 张，无需真实显示器即可重新生成；单张可用 `-only <名称>` 刷新。
 
 > 返回 [README](../../README.md) · 按场景使用的代码片段见 [使用指南](../GUIDE.md) · 组件索引见 [组件总表](../COMPONENTS.md)
 
@@ -330,7 +330,7 @@ ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点�
 
 ![Tour 漫游引导](tour-open.png)
 
-`docs/screenshots/` 目录共 62 张，全部由 `cmd/preview` 重新生成。
+`docs/screenshots/` 目录共 65 张，除 `console-console-light.png` 由 `examples/console` 测试生成外，其余由 `cmd/preview` 重新生成。
 
 ## 日志与脚本控制台
 
@@ -339,3 +339,17 @@ ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点�
 `examples/console` 接入 `TaskRunner` + `TaskPanel` + `LogView`：选择脚本、填参数与工作目录后运行，任务列表展示成功/失败/运行中状态与停止/重试操作，选中任务联动结果区（状态、退出码、耗时、输出行数）与实时日志，支持级别过滤、关键字搜索、跟随开关、复制与导出。该图由 `EXAMPLE_SCREENSHOT=docs/screenshots/console-console-light.png go test ./examples/console -run TestConsoleRenders -count=1` 重新生成。
 
 ![脚本控制台示例 · 浅色](console-console-light.png)
+
+### 脚本控制台（浅色 / 深色）
+
+Showcase「脚本控制台」页：`TaskPanel` 演示运行中 / 失败 / 成功 / 已取消 / 等待中五种状态，选中任务联动 `LogView` 实时日志；下方展示级别过滤、关键字搜索与上拉暂停 / 缓冲上限丢弃提示。
+
+![脚本控制台 · 浅色](console-light.png)
+
+![脚本控制台 · 深色](console-dark.png)
+
+### 脚本控制台 · 状态区（浅色）
+
+滚动到页面下方：「级别过滤与搜索」预置警告级别 + `retry` 关键字；「上拉暂停与缓冲上限」暂停跟随并显示丢弃提示条与「回到最新」按钮。
+
+![脚本控制台 · 状态区](console-states-light.png)

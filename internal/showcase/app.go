@@ -44,6 +44,7 @@ var ComponentPages = []PageInfo{
 	{"tablepro", "高级表格与树", "高级表格与树", "树形 Table、列筛选弹层、列宽拖拽、单元格编辑、汇总行；Tree 半选 / 严格模式 / 搜索 / 懒加载；Upload 取消 / 重试 / 拖放。"},
 	{"more", "协作与展示", "协作与展示", "评分 Rate、提及 Mentions、穿梭框 Transfer、水印 Watermark 与二维码 QRCode。"},
 	{"extra", "引导与媒体", "引导与媒体", "颜色选择 ColorPicker、日历 Calendar、走马灯 Carousel、锚点 Anchor、图片 Image、悬浮按钮 FloatButton 与漫游引导 Tour。"},
+	{"console", "脚本控制台", "脚本控制台", "TaskPanel 任务列表与 LogView 实时日志：运行中、失败、级别过滤/搜索与上拉暂停状态。"},
 }
 
 // Pages 是全部可导航页（顺序即测试覆盖顺序）。
@@ -54,7 +55,7 @@ var Pages = []PageInfo{
 	{"members", "成员", "成员", ""},
 	ComponentPages[0], ComponentPages[1], ComponentPages[2], ComponentPages[3],
 	ComponentPages[4], ComponentPages[5], ComponentPages[6], ComponentPages[7], ComponentPages[8], ComponentPages[9],
-	ComponentPages[10], ComponentPages[11], ComponentPages[12],
+	ComponentPages[10], ComponentPages[11], ComponentPages[12], ComponentPages[13],
 	{"settings", "设置", "设置", ""},
 }
 
@@ -104,6 +105,17 @@ type App struct {
 	anchorDemo               *fyneui.Anchor
 	imageDemo                *fyneui.Image
 	tourDemo                 *fyneui.Tour
+
+	// 脚本控制台页演示控件（供测试与截图脚本访问）
+	consolePanel        *fyneui.TaskPanel
+	consoleLog          *fyneui.LogView
+	consoleFilterLog    *fyneui.LogView
+	consolePausedLog    *fyneui.LogView
+	consoleLevelSeg     *fyneui.Segmented
+	consoleSearch       *fyneui.SearchBox
+	consoleFilterSeg    *fyneui.Segmented
+	consoleFilterSearch *fyneui.SearchBox
+	consoleTasks        []*fyneui.Task
 
 	// 工作台数据（内存态）
 	tasks         []Task
@@ -169,6 +181,8 @@ func New(v fyne.ThemeVariant) *App {
 			a.pages[p.Key] = buildMore(a)
 		case "extra":
 			a.pages[p.Key] = buildExtra(a)
+		case "console":
+			a.pages[p.Key] = buildConsole(a)
 		}
 	}
 

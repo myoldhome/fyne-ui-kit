@@ -490,6 +490,105 @@ func TestExtraDemos(t *testing.T) {
 	app.SetTheme(fyneTheme.VariantLight)
 }
 
+func TestConsoleDemos(t *testing.T) {
+	app := New(fyneTheme.VariantLight)
+	w := test.NewWindow(app.Root())
+	w.Resize(fyne.NewSize(1280, 800))
+	defer w.Close()
+
+	app.SetPage("console")
+	if app.Active() != "console" {
+		t.Fatalf("应切换到脚本控制台页，实际 %q", app.Active())
+	}
+	if img := w.Canvas().Capture(); img == nil {
+		t.Fatal("脚本控制台页截图失败")
+	}
+	if app.consolePanel == nil || app.consoleLog == nil || app.consoleFilterLog == nil || app.consolePausedLog == nil {
+		t.Fatal("脚本控制台页应记录 TaskPanel 与各 LogView 演示控件")
+	}
+	if len(app.consoleTasks) != 5 {
+		t.Fatalf("应演示 5 种任务状态，实际 %d", len(app.consoleTasks))
+	}
+	wantStatus := []fyneui.TaskStatus{
+		fyneui.TaskRunning, fyneui.TaskFailed, fyneui.TaskSucceeded, fyneui.TaskCanceled, fyneui.TaskPending,
+	}
+	for i, want := range wantStatus {
+		if got := app.consoleTasks[i].Status(); got != want {
+			t.Fatalf("第 %d 个演示任务状态 %v，期望 %v", i, got, want)
+		}
+	}
+	if app.consolePanel.Selected() != app.consoleTasks[0] {
+		t.Fatal("默认应选中运行中任务")
+	}
+	if got, want := len(app.consoleLog.Lines()), app.consoleTasks[0].LineCount(); got != want || got == 0 {
+		t.Fatalf("主日志应展示选中任务日志，实际 %d 行，期望 %d", got, want)
+	}
+
+	// 选中失败任务后日志联动切换
+	failed := app.consoleTasks[1]
+	app.consolePanel.Select(failed)
+	if got, want := len(app.consoleLog.Lines()), failed.LineCount(); got != want || got == 0 {
+		t.Fatalf("切换选中后日志行数 %d，期望 %d", got, want)
+	}
+	hasError := false
+	for _, ln := range app.consoleLog.Lines() {
+		if ln.Level == fyneui.LogError {
+			hasError = true
+			break
+		}
+	}
+	if !hasError {
+		t.Fatal("失败任务日志应包含 ERROR 行")
+	}
+
+	// 过滤与搜索：预置「警告 + retry」只显示警告级匹配行
+	if app.consoleFilterSeg.Selected() != 2 || app.consoleFilterSearch.Text() != "retry" {
+		t.Fatalf("过滤演示初始状态不符：seg=%d search=%q", app.consoleFilterSeg.Selected(), app.consoleFilterSearch.Text())
+	}
+	filtered := app.consoleFilterLog.FilteredLines()
+	if len(filtered) == 0 || len(filtered) >= len(app.consoleFilterLog.Lines()) {
+		t.Fatalf("过滤后行数应少于全量且非零，实际 %d / %d", len(filtered), len(app.consoleFilterLog.Lines()))
+	}
+	for _, ln := range filtered {
+		if ln.Level != fyneui.LogWarn {
+			t.Fatalf("过滤结果应为 WARN，实际 %v", ln.Level)
+		}
+	}
+
+	// 上拉暂停 + 缓冲上限：64 行写入 40 行上限，丢弃 24 行
+	if dropped := app.consolePausedLog.Dropped(); dropped != 24 {
+		t.Fatalf("暂停演示日志应丢弃最旧 24 行，实际 %d", dropped)
+	}
+	if got := len(app.consolePausedLog.Lines()); got != 40 {
+		t.Fatalf("暂停演示保留行数应为 40，实际 %d", got)
+	}
+
+	// 交互：级别切换与搜索
+	app.consoleFilterLog.SetLevelFilter(fyneui.LogError)
+	errLines := app.consoleFilterLog.FilteredLines()
+	if len(errLines) == 0 {
+		t.Fatal("切换错误级别后应显示错误行")
+	}
+	for _, ln := range errLines {
+		if ln.Level != fyneui.LogError {
+			t.Fatalf("错误级别过滤结果应全为 ERROR，实际 %v", ln.Level)
+		}
+	}
+	app.consoleFilterLog.SetLevelFilter()
+	app.consoleFilterLog.SetSearch("不存在的关键字-xyz")
+	if got := len(app.consoleFilterLog.FilteredLines()); got != 0 {
+		t.Fatalf("无匹配关键字应返回 0 行，实际 %d", got)
+	}
+
+	// 滚动到下方状态区并验证深色
+	app.SetScrollY(360)
+	_ = w.Canvas().Capture()
+	app.SetTheme(fyneTheme.VariantDark)
+	app.SetPage("console")
+	_ = w.Canvas().Capture()
+	app.SetTheme(fyneTheme.VariantLight)
+}
+
 func TestSetPageResetsScrollTop(t *testing.T) {
 	app := New(fyneTheme.VariantLight)
 	w := test.NewWindow(app.Root())
