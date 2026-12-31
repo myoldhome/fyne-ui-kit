@@ -1,6 +1,7 @@
 package fyneui
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -31,10 +32,11 @@ type WatermarkConfig struct {
 // Watermark 在内容上方平铺低透明度、可旋转的文字水印。
 type Watermark struct {
 	widget.BaseWidget
-	mu     sync.RWMutex
-	cfg    WatermarkConfig
-	tile   *image.NRGBA
-	render *watermarkRenderer
+	mu      sync.RWMutex
+	cfg     WatermarkConfig
+	tile    *image.NRGBA
+	tileKey string // 最近一次生成图块的参数指纹，参数未变时 Refresh 跳过重建
+	render  *watermarkRenderer
 }
 
 // NewWatermark 创建水印容器。
@@ -112,12 +114,13 @@ func (w *Watermark) CreateRenderer() fyne.WidgetRenderer {
 	return w.render
 }
 
-// buildTile 将水印文字渲染为带旋转的小图块（tile）；字号/颜色/文字变化时重建。
+// buildTile 将水印文字渲染为带旋转的小图块（tile）；文字/字号/颜色/透明度/角度/间距均未变化时跳过重建。
 func (w *Watermark) buildTile() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.cfg.Text == "" {
 		w.tile = nil
+		w.tileKey = ""
 		return
 	}
 	p := paletteCurrent()
@@ -126,9 +129,16 @@ func (w *Watermark) buildTile() {
 		col = p.Text3
 	}
 	col = withAlpha(col, w.cfg.Opacity)
+	nc := color.NRGBAModel.Convert(col).(color.NRGBA)
+	key := fmt.Sprintf("%s|%.2f|%d,%d,%d,%d|%.2f|%.1f|%.1f", w.cfg.Text, w.cfg.FontSize,
+		nc.R, nc.G, nc.B, nc.A, w.cfg.Rotate, w.cfg.GapX, w.cfg.GapY)
+	if w.tile != nil && w.tileKey == key {
+		return
+	}
 	face, err := watermarkFace(w.cfg.FontSize)
 	if err != nil {
 		w.tile = nil
+		w.tileKey = ""
 		return
 	}
 	adv := font.MeasureString(face, w.cfg.Text).Ceil()
@@ -136,6 +146,7 @@ func (w *Watermark) buildTile() {
 	textH := metrics.Ascent.Ceil() + metrics.Descent.Ceil()
 	if adv <= 0 || textH <= 0 {
 		w.tile = nil
+		w.tileKey = ""
 		return
 	}
 	// 先在水平画布上绘制文字。
@@ -170,6 +181,7 @@ func (w *Watermark) buildTile() {
 	}
 	xdraw.BiLinear.Transform(dst, mat, src, src.Bounds(), xdraw.Over, nil)
 	w.tile = dst
+	w.tileKey = key
 }
 
 // tileImage 按目标尺寸平铺水印图块。
@@ -201,10 +213,42 @@ func (w *Watermark) tileImage(width, height int) image.Image {
 	return out
 }
 
-func watermarkFace(size float32) (font.Face, error) {
-	theme := fyne.CurrentApp().Settings().Theme()
-	res := theme.Font(fyne.TextStyle{})
+// watermarkFontCache 缓存已解析的 opentype 字体（解析 2.4MB 内嵌 CJK 字体开销大，
+// 不同字号/实例可共享同一 *opentype.Font；每个实例仍单独 NewFace 以保证并发安全）。
+var (
+	watermarkFontMu    sync.Mutex
+	watermarkFontCache = map[string]*opentype.Font{}
+)
+
+func watermarkFont(res fyne.Resource) (*opentype.Font, error) {
+	if res == nil {
+		return nil, fmt.Errorf("watermark: 缺少字体资源")
+	}
+	key := fmt.Sprintf("%s|%d", res.Name(), len(res.Content()))
+	watermarkFontMu.Lock()
+	defer watermarkFontMu.Unlock()
+	if parsed, ok := watermarkFontCache[key]; ok {
+		return parsed, nil
+	}
 	parsed, err := opentype.Parse(res.Content())
+	if err != nil {
+		return nil, err
+	}
+	watermarkFontCache[key] = parsed
+	return parsed, nil
+}
+
+func watermarkFace(size float32) (font.Face, error) {
+	app := fyne.CurrentApp()
+	if app == nil || app.Settings() == nil {
+		return nil, fmt.Errorf("watermark: 当前应用未初始化")
+	}
+	theme := app.Settings().Theme()
+	if theme == nil {
+		return nil, fmt.Errorf("watermark: 当前主题为空")
+	}
+	res := theme.Font(fyne.TextStyle{})
+	parsed, err := watermarkFont(res)
 	if err != nil {
 		return nil, err
 	}

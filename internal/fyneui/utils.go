@@ -124,6 +124,15 @@ func (r *tapIconRenderer) Refresh() { r.sync() }
 func (r *tapIconRenderer) Objects() []fyne.CanvasObject { return []fyne.CanvasObject{r.img} }
 func (r *tapIconRenderer) Destroy()                     {}
 
+// canvasForObject 安全地解析控件所在画布；应用或驱动尚未初始化时返回 nil。
+func canvasForObject(o fyne.CanvasObject) fyne.Canvas {
+	app := fyne.CurrentApp()
+	if app == nil || app.Driver() == nil {
+		return nil
+	}
+	return app.Driver().CanvasForObject(o)
+}
+
 // popupAnchorPos 计算弹层相对触发控件的位置：默认向下展开，底部空间不足时向上翻转，
 // 并在水平方向尽量不超出画布右边缘。
 func popupAnchorPos(anchor fyne.CanvasObject, popupSize fyne.Size) fyne.Position {
@@ -143,17 +152,25 @@ func popupAnchorPos(anchor fyne.CanvasObject, popupSize fyne.Size) fyne.Position
 		return fallback
 	}
 	ap := app.Driver().AbsolutePositionForObject(anchor)
-	// 垂直：下方放不下且上方放得下时翻转到上方
-	y := ah + gap
-	if ap.Y+ah+gap+popupSize.Height > cs.Height-8 && ap.Y-gap-popupSize.Height >= 8 {
+	return popupPosForAnchor(ap, anchor.Size(), cs, popupSize)
+}
+
+// popupPosForAnchor 按锚点（绝对坐标与尺寸）计算弹层相对锚点左上角的位置：
+// 默认向下展开；下方放不下且上方放得下时翻转到上方；右侧超出时向左偏移但不越过画布左边缘。
+func popupPosForAnchor(anchorAbs fyne.Position, anchorSize, canvasSize, popupSize fyne.Size) fyne.Position {
+	const gap float32 = 4
+	// 垂直：默认放在锚点下方
+	y := anchorSize.Height + gap
+	if anchorAbs.Y+anchorSize.Height+gap+popupSize.Height > canvasSize.Height-8 &&
+		anchorAbs.Y-gap-popupSize.Height >= 8 {
 		y = -popupSize.Height - gap
 	}
 	// 水平：右侧超出时向左偏移，但不越过画布左边缘
 	x := float32(0)
-	if ap.X+popupSize.Width > cs.Width-8 {
-		x = cs.Width - 8 - popupSize.Width - ap.X
-		if ap.X+x < 8 {
-			x = 8 - ap.X
+	if anchorAbs.X+popupSize.Width > canvasSize.Width-8 {
+		x = canvasSize.Width - 8 - popupSize.Width - anchorAbs.X
+		if anchorAbs.X+x < 8 {
+			x = 8 - anchorAbs.X
 		}
 	}
 	return fyne.NewPos(x, y)

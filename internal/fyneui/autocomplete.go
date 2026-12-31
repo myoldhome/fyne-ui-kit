@@ -227,7 +227,7 @@ func (a *AutoComplete) showOptions(s []string) {
 }
 
 func (a *AutoComplete) showOptionsPane(opts []SelectOption) {
-	c := fyne.CurrentApp().Driver().CanvasForObject(a)
+	c := canvasForObject(a)
 	if c == nil {
 		return
 	}

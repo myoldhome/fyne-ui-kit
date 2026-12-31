@@ -258,7 +258,7 @@ func (m *Mentions) showOptions(opts []SelectOption, triggerAt int) {
 		m.Close()
 		return
 	}
-	c := fyne.CurrentApp().Driver().CanvasForObject(m)
+	c := canvasForObject(m)
 	if c == nil {
 		return
 	}

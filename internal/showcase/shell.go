@@ -866,7 +866,7 @@ func (shellLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 	if len(objs) < 4 {
 		return
 	}
-	top, left, bottom, center := objs[0], objs[1], objs[2], objs[3]
+	top, left, center, bottom := objs[0], objs[1], objs[2], objs[3]
 	top.Resize(fyne.NewSize(size.Width, uikit.TitlebarHeight))
 	top.Move(fyne.NewPos(0, 0))
 	bottom.Resize(fyne.NewSize(size.Width, uikit.StatusbarHeight))

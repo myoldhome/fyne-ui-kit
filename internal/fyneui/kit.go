@@ -18,7 +18,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
-	fyneTheme "fyne.io/fyne/v2/theme"
 
 	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
@@ -135,19 +134,6 @@ func presetColors(p uikit.Token, c Preset) (fg, soft, text color.Color) {
 	return p.Text2, p.Surface1, p.Text2
 }
 
-// statusIcon 返回语义状态对应的内置图标。
-func statusIcon(s Status) fyne.Resource {
-	switch s {
-	case StatusSuccess:
-		return fyneTheme.ConfirmIcon()
-	case StatusWarning:
-		return fyneTheme.WarningIcon()
-	case StatusError:
-		return fyneTheme.ErrorIcon()
-	}
-	return fyneTheme.InfoIcon()
-}
-
 // withAlpha 调整颜色透明度（0..1）。
 func withAlpha(c color.Color, a float32) color.Color {
 	if a < 0 {
@@ -215,9 +201,4 @@ func clamp(v, lo, hi float32) float32 {
 		return hi
 	}
 	return v
-}
-
-// builtinIcon 按图标名取 Fyne 内置图标资源。
-func builtinIcon(name string) fyne.Resource {
-	return fyneTheme.DefaultTheme().Icon(fyne.ThemeIconName(name))
 }

@@ -189,17 +189,6 @@ func (r *taskPanelRenderer) refreshTask(task *Task) {
 	}
 }
 
-func (r *taskPanelRenderer) updateDurations() {
-	anyRunning := false
-	for _, row := range r.rows {
-		if row.task.Status() == TaskRunning {
-			anyRunning = true
-			row.setDuration(time.Since(row.task.StartedAt()))
-		}
-	}
-	_ = anyRunning
-}
-
 func (r *taskPanelRenderer) Layout(size fyne.Size) {
 	r.bg.Resize(size)
 	r.bg.Move(fyne.NewPos(0, 0))

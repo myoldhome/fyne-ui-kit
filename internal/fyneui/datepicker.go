@@ -71,6 +71,9 @@ func NewDatePicker(cfg DatePickerConfig) *DatePicker {
 			cfg.Placeholder = "请选择日期"
 		}
 	}
+	if cfg.Mode == "date" {
+		cfg.Value = dayOnly(cfg.Value)
+	}
 	d := &DatePicker{cfg: cfg}
 	d.ExtendBaseWidget(d)
 	return d
@@ -83,9 +86,12 @@ func (d *DatePicker) Date() time.Time {
 	return d.cfg.Value
 }
 
-// SetDate 设置日期（不触发 OnChanged）。
+// SetDate 设置日期（不触发 OnChanged）；日期模式下归一为本地零点，与日历格的「按日」比较保持一致。
 func (d *DatePicker) SetDate(t time.Time) {
 	d.mu.Lock()
+	if d.cfg.Mode == "date" {
+		t = dayOnly(t)
+	}
 	d.cfg.Value = t
 	d.mu.Unlock()
 	d.Refresh()

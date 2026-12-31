@@ -423,9 +423,6 @@ func (u *Upload) progressToken(token int, percent int) {
 		return
 	}
 	f.Percent = percent
-	if percent >= 100 {
-		f.Status = UploadUploading
-	}
 	u.mu.Unlock()
 	u.refreshViews()
 }
@@ -468,7 +465,7 @@ func (u *Upload) finishToken(token int, err error) {
 
 func (u *Upload) refreshViews() {
 	if u.render != nil {
-		u.render.rebuildRows()
+		u.render.syncFiles()
 		u.render.Layout(u.Size())
 	}
 	u.Refresh()
@@ -555,6 +552,28 @@ func (r *uploadRenderer) rebuildRows() {
 		row := newUploadRow(files[i], func() { u.Remove(idx) }, func() { u.Retry(idx) })
 		r.rows = append(r.rows, row)
 		r.objects = append(r.objects, row)
+	}
+}
+
+// syncFiles 在文件数量与顺序未变时只原位刷新各行（进度回调高频触发，避免整表重建），
+// 仅在增删/重排时重建行控件。
+func (r *uploadRenderer) syncFiles() {
+	files := r.owner.Files()
+	rebuild := len(files) != len(r.rows)
+	if !rebuild {
+		for i := range files {
+			if r.rows[i].file.token != files[i].token {
+				rebuild = true
+				break
+			}
+		}
+	}
+	if rebuild {
+		r.rebuildRows()
+		return
+	}
+	for i := range files {
+		r.rows[i].update(files[i])
 	}
 }
 
@@ -725,11 +744,22 @@ func newUploadRow(f UploadFile, onRemove func(), onRetry func()) *uploadRow {
 	if onRemove != nil {
 		row.remove = newTapIconName(IconX, 12, onRemove)
 	}
-	if onRetry != nil && (f.Status == UploadError || f.Status == UploadCanceled) {
+	if onRetry != nil {
+		// 重试图标常驻占位，按状态启用/停用，避免进度更新时重建行控件。
 		row.retry = newTapIconName(IconRotateCcw, 12, onRetry)
+		row.retry.SetActive(f.Status == UploadError || f.Status == UploadCanceled)
 	}
 	row.ExtendBaseWidget(row)
 	return row
+}
+
+// update 原位刷新行数据（文件名/大小/状态/进度）。
+func (row *uploadRow) update(f UploadFile) {
+	row.file = f
+	if row.size != nil {
+		row.size.Text = formatFileSize(f.Size)
+	}
+	row.Refresh()
 }
 
 func (row *uploadRow) CreateRenderer() fyne.WidgetRenderer {
@@ -741,10 +771,8 @@ func (row *uploadRow) CreateRenderer() fyne.WidgetRenderer {
 	row.size.Alignment = fyne.TextAlignTrailing
 	row.status = textObj(uploadStatusText(row.file), uikit.FS12, color.Black, false)
 	row.status.Alignment = fyne.TextAlignTrailing
-	if row.file.Status == UploadUploading || (row.file.Percent > 0 && row.file.Percent < 100) {
-		row.track = newRoundRect(color.Transparent, color.Transparent, 0, 1.5)
-		row.fill = newRoundRect(color.Transparent, color.Transparent, 0, 1.5)
-	}
+	row.track = newRoundRect(color.Transparent, color.Transparent, 0, 1.5)
+	row.fill = newRoundRect(color.Transparent, color.Transparent, 0, 1.5)
 	row.sync()
 	row.render = &uploadRowRenderer{owner: row}
 	return row.render
@@ -792,6 +820,13 @@ func (row *uploadRow) sync() {
 	row.status.Refresh()
 	row.status.Text = uploadStatusText(row.file)
 	if row.track != nil && row.fill != nil {
+		if row.file.Status == UploadUploading || (row.file.Percent > 0 && row.file.Percent < 100) {
+			row.track.Show()
+			row.fill.Show()
+		} else {
+			row.track.Hide()
+			row.fill.Hide()
+		}
 		row.track.FillColor = p.Track
 		row.track.Refresh()
 		row.fill.FillColor = p.Accent
@@ -801,6 +836,7 @@ func (row *uploadRow) sync() {
 		row.remove.Refresh()
 	}
 	if row.retry != nil {
+		row.retry.SetActive(row.file.Status == UploadError || row.file.Status == UploadCanceled)
 		row.retry.Refresh()
 	}
 }

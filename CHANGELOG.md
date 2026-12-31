@@ -68,6 +68,7 @@
 
 #### Changed
 
+- 文档同步（审查修复）：`README.md` 结构树 `internal/fyneui` 更新为 111 个 Go 文件；`docs/API.md` 补 `IconChevronsUpDown` 常量并更新 `OpenCellEditor` / `SelectedKeys` 说明；`docs/COMPONENTS.md` 补充 Calendar 拉宽居中；`CONTRIBUTING.md` 测试清单新增 `review_fixes_test.go`；刷新全部 69 张截图。
 - 文档同步（P2 剩余完成）：`README.md` 组件数更新为 76、截图数 69、结构树更新 `internal/fyneui`（110 个 Go 文件）与根包 P2 测试，特性与 Roadmap 标注第五批 P2 能力已完成；`docs/API.md` 补充 Flex / 响应式 Grid 与 Layout / Splitter / ConfigProvider 与 locale、Table 展开行/固定列/列宽持久化 API；`docs/COMPONENTS.md` 新增 ConfigProvider、Flex、响应式 Grid 与 Layout、Splitter 条目并更新组件总数为 76；`docs/GUIDE.md` 新增「布局与国际化」与表格增强用法；`CONTRIBUTING.md` 同步 15 个组件页、76 个组件、69 张截图与 P2 测试清单；`docs/screenshots/README.md` 新增「布局与国际化」分组。
 - 脚本控制台示例层日志改为按帧合批追加（`AppendLines`，100ms 合批），`LogView` 内部刷新去重（`afterChange` 单次 `sync`、丢弃提示条按需刷新、行文本去除重复刷新）；10 万行突发峰值工作集由 30s 627MB 且持续增长降至 359MB 平台，长任务 90s 平台约 416MB；不改变公开 API 与视觉。
 - 文档同步：`README.md` 组件数更新为 72、截图数 65、结构树补充 `TaskRunner` / `TaskPanel` 与 `examples/console` 完整流程；`docs/API.md` 补 `TaskRunner` / `TaskPanel` API；`docs/COMPONENTS.md` 新增 `TaskPanel`；`docs/GUIDE.md` 新增「任务运行与任务面板」；`CONTRIBUTING.md` 测试清单补齐 `TaskRunner` / `TaskPanel` / Showcase 控制台测试；清理 `CHANGELOG.md` 历史版本中重复的 `LogView` / `examples/console` / `PERF` / 截图条目。
@@ -86,6 +87,19 @@
 
 #### Fixed
 
+- 修复 Table 表头排序箭头下移压住表头下边线的问题：改为 12px 线性图标（未排序 `IconChevronsUpDown`、升序 `IconChevronUp`、降序 `IconChevronDown`）并在表头内垂直居中；新增导出图标常量 `IconChevronsUpDown`（同步 `docs/API.md`）与 `TestTableHeaderSortIconAndCentering`。
+- 修复按钮禁用态与危险色对比度不足：禁用主按钮由半透明蓝底白字改为中性灰底灰字（`Surface1` + 半透明 `BorderStrong` 描边 + `Text3` 文字），禁用文字/链接/危险描边统一使用中性或语义令牌；实心危险按钮与描边危险按钮改用 `ErrorSolid` / `ErrorBorder` / `ErrorText` 令牌（`TestButtonDisabledAndDangerColors`）。
+- 修复 Table 单元格编辑弹层锚定整张表格而非单元格的问题：新增 `cellAnchor` 按列布局与 `widget.List` 行步长（含 `SizeNamePadding`）及滚动偏移计算单元格矩形，弹层跟随单元格并在底部空间不足时向上翻转；行滚出可视区或表格未渲染时回退到整表锚点。`utils.go` 抽出 `popupPosForAnchor` 复用翻转/夹取逻辑（`TestTableOpenCellEditorAnchorsToCell`、`TestPopupPosForAnchorFlipAndClamp`）。
+- 修复 Upload 每次进度回调都重建全部文件行控件的问题：`uploadRenderer.syncFiles` 在文件数量与顺序不变时原位刷新目标行，进度条与重试图标常驻按状态显隐，仅增删/重排时重建（`TestUploadProgressUpdatesRowInPlace`）。
+- 优化 Watermark：缓存已解析的 `opentype.Font`（按资源名+长度），`Refresh` 在图块参数（文字/字号/颜色/透明度/旋转/间距）未变时跳过重建；`watermarkFace` 补齐应用/设置/主题判空（`TestWatermarkTileCacheReuse`）。
+- 修复多处 `fyne.CurrentApp()` 未判空直接访问 `Driver()` / `Settings()` 的潜在崩溃：Select（菜单/面板）、AutoComplete、Mentions、Table（列筛选/单元格编辑）改走统一的 `canvasForObject` 安全解析，Watermark 解析字体前判空。
+- 修复 Table `SelectedKeys` 只遍历当前可见条目导致被筛选/折叠行选中态静默丢失的问题：可见选中键按展示顺序在前，隐藏选中键按字典序追加在后（`TestTableSelectedKeysKeepsHiddenRows`）。
+- 修复 DatePicker 日期模式未归一的问题：构造与 `SetDate` 均归一为本地零点，与日历格按日比较一致（`TestDatePickerNormalizesDayOnly`）。
+- 修复 Calendar 在容器中被拉宽时网格偏左上角的问题：固定内容区水平居中，`Layout` / 点击 / 命中测试共用同一偏移；简化周末列颜色同值分支（`TestCalendarCentersWhenWide`）。
+- 修复 Carousel 在 `NewCarousel` 构造期即启动自动轮播 goroutine 的问题：改为仅在创建渲染器（上屏）后启动，`StopAutoplay` 仍由渲染器 `Destroy` 兜底（`TestCarouselAutoplayStartsOnlyWhenRendered`）。
+- 清理冗余与死代码：Table `treeIndent` 同值分支化简、Upload `progressToken` 冗余 `if percent >= 100`、删除 `kit.go` 未被引用的 `statusIcon` / `builtinIcon`、删除 `taskPanelRenderer.updateDurations`（ticker 实际走 `owner.Refresh`，同步调整 `taskpanel_test.go` 断言方式）、删除 Select 与 `TypedKey` 重复的 `KeyDown` / `KeyUp`（Fyne glfw 每次按键都会派发 `TypedKey`）。
+- 修复离屏预览截图中滚动区嵌套列表内容压在状态栏上的伪影（`console-light` / `console-dark` / `layout-en-light`）：Showcase 外壳将不透明状态栏放到主滚动区之后绘制（两者区域不重叠，真实窗口视觉不变），绕过 Fyne 离屏软件渲染对嵌套裁剪只替换不求交的限制；重新生成全部 69 张截图。
+- 收敛 Showcase「展示与导航」页的环形进度配色：仅保留一个表示完成态的语义绿，其余统一系统蓝，去掉蓝绿橙红四色并排的仪表盘观感。
 - 修复 Table 展开行在虚拟列表复用后详情内容未按当前宽度重排、文字按零宽度逐字竖排的问题：行控件在内容更新后立即按当前尺寸重排。
 - 修复两项时间敏感测试随当前日期漂移导致的失败：`RangePicker` 显示文案改为按实际点击日期断言；Showcase 工作台流程测试固定 `today` 为演示数据对应的 2026-12-30。
 

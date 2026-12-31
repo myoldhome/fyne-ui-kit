@@ -202,7 +202,9 @@ func New(v fyne.ThemeVariant) *App {
 	a.status = newStatusBar(a)
 	a.tasksView = newTasksView(a)
 	a.scroll = container.NewScroll(nil)
-	a.body = container.New(shellLayout{}, a.titlebar, a.sidebar, a.status, a.scroll)
+	// 状态栏放在主滚动区之后：两者区域不重叠，但离屏软件渲染不做嵌套裁剪求交，
+	// 让不透明的状态栏最后绘制可避免滚动区里嵌套列表的溢出内容压在状态栏上。
+	a.body = container.New(shellLayout{}, a.titlebar, a.sidebar, a.scroll, a.status)
 	a.host = fyneui.NewOverlayHost(a.body)
 	a.root = container.NewStack(a.host)
 	a.SetPage("kanban")

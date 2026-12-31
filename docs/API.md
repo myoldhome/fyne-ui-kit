@@ -1278,11 +1278,11 @@ Table 是数据表格（对应 Ant Design Table）：固定表头、虚拟滚动
 | `ExpandedRowKeys() []string` | 返回当前展开详情行的行键（按字典序）。 |
 | `FilterOptions(colKey string) []string` | 返回某列所有不重复的可选值（按展示文本排序）。 |
 | `IsRowExpanded(key string) bool` | 指定行是否展开详情。 |
-| `OpenCellEditor(rowKey, colKey string) bool` | 打开单元格编辑弹层；列未开启 Editable 或行不存在时返回 false。 |
+| `OpenCellEditor(rowKey, colKey string) bool` | 打开单元格编辑弹层；列未开启 Editable 或行不存在时返回 false。弹层优先锚定到该单元格，行不在可视区时回退到整表锚点。 |
 | `OpenColumnFilter(colKey string) bool` | 打开指定列的筛选面板；列未开启 Filterable 或表格未渲染时返回 false。 |
 | `ResetColumnWidths()` | 清除拖拽/持久化的列宽，恢复 `Column.Width` 初始配置并清空 Store 记录。 |
 | `Rows() []TableRow` | 返回当前数据（原始顺序）。 |
-| `SelectedKeys() []string` | 返回当前选中的行键。 |
+| `SelectedKeys() []string` | 返回当前选中的行键：可见行按展示顺序在前，被筛选/折叠隐藏的选中键按字典序追加在后。 |
 | `SetColumnWidth(colKey string, width float32) bool` | 设置指定列宽（夹取到 `MinWidth`）；列不存在或宽度 `<=0` 返回 false。 |
 | `SetColumnWidths(widths map[string]float32)` | 批量设置列宽（列 Key → 像素），同步持久化与回调。 |
 | `SetExpandedKeys(keys []string)` | 设置展开的节点键（不触发 OnExpand）。 |
@@ -2511,6 +2511,7 @@ IconName 是内置线性图标名（lucide 风格，24 网格，1.75 描边，�
 | `IconChevronRight` |  |
 | `IconChevronLeft` |  |
 | `IconChevronUp` |  |
+| `IconChevronsUpDown` |  |
 | `IconFilter` |  |
 | `IconRotateCcw` |  |
 | `IconBox` |  |

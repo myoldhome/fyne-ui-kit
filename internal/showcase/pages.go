@@ -590,12 +590,12 @@ func buildAdvanced(a *App) fyne.CanvasObject {
 	)
 	ringRow := fyneui.Row(24,
 		fyneui.NewCircleProgress(fyneui.CircleProgressConfig{Value: 68, Size: 84}),
+		fyneui.NewCircleProgress(fyneui.CircleProgressConfig{Value: 42, Size: 84}),
 		fyneui.NewCircleProgress(fyneui.CircleProgressConfig{Value: 100, Size: 84, Status: fyneui.StatusSuccess}),
-		fyneui.NewCircleProgress(fyneui.CircleProgressConfig{Value: 42, Size: 84, Status: fyneui.StatusWarning}),
-		fyneui.NewCircleProgress(fyneui.CircleProgressConfig{Value: 88, Size: 84, Status: fyneui.StatusError}),
+		fyneui.NewCircleProgress(fyneui.CircleProgressConfig{Value: 88, Size: 84}),
 		fyneui.Col(4,
 			fyneui.Text("环形进度", fyneui.TextDefault),
-			fyneui.Text("支持系统蓝与语义状态色，中心显示百分比或自定义文案。", fyneui.TextSecondary),
+			fyneui.Text("默认使用系统蓝，仅在完成/告警等状态场景使用语义色。", fyneui.TextSecondary),
 		),
 	)
 	statSection := section("统计与环形进度", "Statistic / CircleProgress", fyneui.Col(18, stats, ringRow))

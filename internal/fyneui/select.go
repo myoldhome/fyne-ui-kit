@@ -62,7 +62,6 @@ type Select struct {
 var (
 	_ fyne.Tappable      = (*Select)(nil)
 	_ desktop.Hoverable  = (*Select)(nil)
-	_ desktop.Keyable    = (*Select)(nil)
 	_ desktop.Cursorable = (*Select)(nil)
 )
 
@@ -369,7 +368,7 @@ func (s *Select) openMenu() {
 		s.openPanel()
 		return
 	}
-	c := fyne.CurrentApp().Driver().CanvasForObject(s)
+	c := canvasForObject(s)
 	if c == nil {
 		return
 	}
@@ -421,7 +420,7 @@ func (s *Select) openMenu() {
 }
 
 func (s *Select) openPanel() {
-	c := fyne.CurrentApp().Driver().CanvasForObject(s)
+	c := canvasForObject(s)
 	if c == nil {
 		return
 	}
@@ -643,16 +642,6 @@ func (s *Select) TypedKey(e *fyne.KeyEvent) {
 func (s *Select) TypedRune(rune) {}
 func (s *Select) FocusGained()   {}
 func (s *Select) FocusLost()     {}
-func (s *Select) KeyDown(e *fyne.KeyEvent) {
-	if e.Name == fyne.KeyEscape {
-		s.Close()
-		return
-	}
-	if e.Name == fyne.KeyReturn || e.Name == fyne.KeySpace || e.Name == fyne.KeyDown {
-		s.openMenu()
-	}
-}
-func (s *Select) KeyUp(*fyne.KeyEvent) {}
 
 func (s *Select) MouseIn(*desktop.MouseEvent)    { s.hover = true; s.Refresh() }
 func (s *Select) MouseMoved(*desktop.MouseEvent) {}

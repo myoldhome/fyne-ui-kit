@@ -211,24 +211,21 @@ func buttonColors(p uikit.Token, cfg ButtonConfig, hover, down, enabled bool) (b
 	accentHover := p.AccentHover
 	text := p.Text
 	if cfg.Danger {
-		accent, accentHover, text = p.Error, mixColor(p.Error, color.White, 0.10), p.ErrorText
+		accent, accentHover, text = p.ErrorSolid, mixColor(p.ErrorSolid, color.White, 0.10), p.ErrorText
 	}
 	if !enabled {
-		disabledFg := p.Text3
-		if cfg.Danger && cfg.Type != ButtonPrimary {
-			disabledFg = withAlpha(p.Error, 0.55)
-		}
 		switch cfg.Type {
 		case ButtonPrimary:
-			return withAlpha(accent, 0.38), color.Transparent, withAlpha(p.AccentText, 0.95)
+			// 禁用主按钮用中性灰底灰字：半透明蓝底 + 白字对比度不足，且容易被误读为可点击。
+			return p.Surface1, withAlpha(p.BorderStrong, 0.6), withAlpha(p.Text3, 0.75)
 		case ButtonText:
-			return color.Transparent, color.Transparent, withAlpha(disabledFg, 0.85)
+			return color.Transparent, color.Transparent, withAlpha(p.Text3, 0.85)
 		case ButtonLink:
 			return color.Transparent, color.Transparent, withAlpha(accent, 0.45)
 		case ButtonDangerOutline:
-			return color.Transparent, withAlpha(p.Error, 0.22), withAlpha(p.ErrorText, 0.5)
+			return color.Transparent, withAlpha(p.ErrorBorder, 0.55), withAlpha(p.ErrorText, 0.5)
 		default:
-			return color.Transparent, withAlpha(p.BorderStrong, 0.6), withAlpha(disabledFg, 0.75)
+			return color.Transparent, withAlpha(p.BorderStrong, 0.6), withAlpha(p.Text3, 0.75)
 		}
 	}
 	switch cfg.Type {
@@ -248,7 +245,7 @@ func buttonColors(p uikit.Token, cfg ButtonConfig, hover, down, enabled bool) (b
 			} else if hover {
 				bg = p.ErrorSoft
 			}
-			return bg, withAlpha(p.Error, 0.35), p.Error
+			return bg, p.ErrorBorder, p.ErrorText
 		}
 		if down {
 			bg = mixColor(p.Card, p.Active, 1)

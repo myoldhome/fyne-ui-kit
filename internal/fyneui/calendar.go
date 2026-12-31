@@ -217,7 +217,7 @@ func (c *Calendar) Tapped(ev *fyne.PointEvent) {
 		return
 	}
 	x, y := ev.Position.X, ev.Position.Y
-	gx := calendarPad
+	gx := calendarOffsetX(c.Size().Width) + calendarPad
 	gy := calendarPad + calendarHeaderH + calendarWeekH
 	if x < gx || x >= gx+float32(calendarCols)*calendarCellW || y < gy || y >= gy+float32(calendarRows)*calendarCellH {
 		return
@@ -275,7 +275,7 @@ func (c *Calendar) tapHeaderControl(pos fyne.Position) bool {
 }
 
 func (c *Calendar) dayIndexAt(pos fyne.Position) int {
-	gx := calendarPad
+	gx := calendarOffsetX(c.Size().Width) + calendarPad
 	gy := calendarPad + calendarHeaderH + calendarWeekH
 	if pos.X < gx || pos.X >= gx+float32(calendarCols)*calendarCellW || pos.Y < gy || pos.Y >= gy+float32(calendarRows)*calendarCellH {
 		return -1
@@ -312,6 +312,15 @@ func (c *Calendar) MouseOut() {
 	}
 }
 func (c *Calendar) Cursor() desktop.Cursor { return desktop.PointerCursor }
+
+// calendarOffsetX 返回日历固定内容区在给定宽度内的水平居中偏移（宽度不足时为 0）。
+func calendarOffsetX(width float32) float32 {
+	fixed := calendarPad*2 + float32(calendarCols)*calendarCellW
+	if width > fixed {
+		return (width - fixed) / 2
+	}
+	return 0
+}
 
 // MinSize 返回固定尺寸：276 × 308。
 func (c *Calendar) MinSize() fyne.Size {
@@ -374,11 +383,7 @@ func (r *calendarRenderer) sync() {
 	labels := [calendarCols]string{"一", "二", "三", "四", "五", "六", "日"}
 	for i, s := range labels {
 		r.weekdays[i].Text = s
-		if i >= 5 {
-			r.weekdays[i].Color = p.Text3
-		} else {
-			r.weekdays[i].Color = p.Text3
-		}
+		r.weekdays[i].Color = p.Text3
 		r.weekdays[i].Refresh()
 	}
 
@@ -450,10 +455,12 @@ func (r *calendarRenderer) MinSize() fyne.Size { return r.owner.MinSize() }
 func (r *calendarRenderer) Layout(size fyne.Size) {
 	r.bg.Resize(size)
 	r.bg.Move(fyne.NewPos(0, 0))
+	// 内容区固定宽度，控件被拉宽时整体水平居中（Tapped / dayIndexAt 使用同一偏移）。
+	off := calendarOffsetX(size.Width)
 	// header
 	lh := measure(r.title.Text, uikit.FS14, true).Height
 	r.title.Resize(fyne.NewSize(measure(r.title.Text, uikit.FS14, true).Width+2, lh))
-	r.title.Move(fyne.NewPos(calendarPad, calendarPad+(calendarHeaderH-lh)/2))
+	r.title.Move(fyne.NewPos(off+calendarPad, calendarPad+(calendarHeaderH-lh)/2))
 	// right controls: today, prev, next
 	nextSz := r.next.MinSize()
 	prevSz := r.prev.MinSize()
@@ -464,7 +471,7 @@ func (r *calendarRenderer) Layout(size fyne.Size) {
 	nextW := nextSz.Width
 	prevW := prevSz.Width
 	todayW := todaySz.Width
-	right := calendarPad + float32(calendarCols)*calendarCellW
+	right := off + calendarPad + float32(calendarCols)*calendarCellW
 	nextX := right - nextW
 	prevX := nextX - prevW
 	todayX := prevX - todayW + 4
@@ -479,7 +486,7 @@ func (r *calendarRenderer) Layout(size fyne.Size) {
 		tw := measure(t.Text, uikit.FS12, false).Width
 		th := measure(t.Text, uikit.FS12, false).Height
 		t.Resize(fyne.NewSize(tw+2, th))
-		t.Move(fyne.NewPos(calendarPad+float32(i)*calendarCellW+(calendarCellW-tw)/2, wy+(calendarWeekH-th)/2))
+		t.Move(fyne.NewPos(off+calendarPad+float32(i)*calendarCellW+(calendarCellW-tw)/2, wy+(calendarWeekH-th)/2))
 	}
 	// days
 	gy := calendarPad + calendarHeaderH + calendarWeekH
@@ -487,7 +494,7 @@ func (r *calendarRenderer) Layout(size fyne.Size) {
 	for i := 0; i < calendarRows*calendarCols; i++ {
 		col := i % calendarCols
 		row := i / calendarCols
-		cx := calendarPad + float32(col)*calendarCellW + calendarCellW/2
+		cx := off + calendarPad + float32(col)*calendarCellW + calendarCellW/2
 		cy := gy + float32(row)*calendarCellH + calendarCellH/2
 		bg := r.dayBg[i]
 		bg.Resize(fyne.NewSize(circle, circle))

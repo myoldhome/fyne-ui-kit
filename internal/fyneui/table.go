@@ -12,6 +12,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/layout"
+	fyneTheme "fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	uikit "github.com/myoldhome/fyne-ui-kit/theme"
@@ -442,18 +443,27 @@ func (t *Table) SetRows(rows []TableRow) {
 // Rows 返回当前数据（原始顺序）。
 func (t *Table) Rows() []TableRow { return t.cfg.Rows }
 
-// SelectedKeys 返回当前选中的行键。
+// SelectedKeys 返回当前选中的行键：可见行按展示顺序在前，被筛选/折叠隐藏的选中键按字典序追加在后。
 func (t *Table) SelectedKeys() []string {
 	out := make([]string, 0, len(t.selected))
+	seen := make(map[string]bool, len(t.selected))
 	for _, e := range t.entries {
 		if e.detail {
 			continue
 		}
 		if t.selected[e.key] {
 			out = append(out, e.key)
+			seen[e.key] = true
 		}
 	}
-	return out
+	hidden := make([]string, 0)
+	for k, on := range t.selected {
+		if on && !seen[k] {
+			hidden = append(hidden, k)
+		}
+	}
+	sort.Strings(hidden)
+	return append(out, hidden...)
 }
 
 // ClearSelection 清空选择。
@@ -820,7 +830,11 @@ func (t *Table) openFilterPopup(colIdx int, anchor fyne.CanvasObject) {
 	if colIdx < 0 || colIdx >= len(t.cfg.Columns) || !t.cfg.Columns[colIdx].Filterable || anchor == nil {
 		return
 	}
-	canvas := fyne.CurrentApp().Driver().CanvasForObject(anchor)
+	app := fyne.CurrentApp()
+	if app == nil || app.Driver() == nil {
+		return
+	}
+	canvas := app.Driver().CanvasForObject(anchor)
 	if canvas == nil {
 		return
 	}
@@ -849,17 +863,22 @@ func (t *Table) OpenCellEditor(rowKey, colKey string) bool {
 	if colIdx < 0 || !t.cfg.Columns[colIdx].Editable {
 		return false
 	}
-	var found *tableEntry
+	entryIdx := -1
 	for i := range t.entries {
 		if t.entries[i].key == rowKey {
-			found = &t.entries[i]
+			entryIdx = i
 			break
 		}
 	}
-	if found == nil {
+	if entryIdx < 0 {
 		return false
 	}
-	canvas := fyne.CurrentApp().Driver().CanvasForObject(t)
+	found := &t.entries[entryIdx]
+	app := fyne.CurrentApp()
+	if app == nil || app.Driver() == nil {
+		return false
+	}
+	canvas := app.Driver().CanvasForObject(t)
 	if canvas == nil {
 		return false
 	}
@@ -893,9 +912,54 @@ func (t *Table) OpenCellEditor(rowKey, colKey string) bool {
 	t.editCol = colKey
 	t.editPop = pm
 	pm.Resize(fyne.NewSize(w, h))
-	pm.ShowAtRelativePosition(popupAnchorPos(t, fyne.NewSize(w, h)), t)
+	popupSize := fyne.NewSize(w, h)
+	pos := popupAnchorPos(t, popupSize)
+	if rect, ok := t.cellAnchor(entryIdx, colIdx); ok {
+		abs := app.Driver().AbsolutePositionForObject(t)
+		rel := popupPosForAnchor(fyne.NewPos(abs.X+rect.x, abs.Y+rect.y), fyne.NewSize(rect.w, rect.h), canvas.Size(), popupSize)
+		pos = fyne.NewPos(rect.x+rel.X, rect.y+rel.Y)
+	}
+	pm.ShowAtRelativePosition(pos, t)
 	canvas.Focus(in.entry)
 	return true
+}
+
+// cellAnchor 计算指定条目与列在 Table 本地坐标系中的单元格矩形（随列表滚动偏移变化）。
+// 表格未渲染、条目越界或该行不在列表可视区内时返回 false，调用方可回退到整表锚点。
+func (t *Table) cellAnchor(entryIdx, colIdx int) (rectBox, bool) {
+	if t.render == nil || t.render.list == nil || entryIdx < 0 || entryIdx >= len(t.entries) {
+		return rectBox{}, false
+	}
+	top := t.render.bodyTop()
+	bottom := t.render.bodyBottom(t.Size())
+	if bottom <= top {
+		return rectBox{}, false
+	}
+	width := t.tableWidth()
+	var col *tableColLayout
+	for _, cl := range t.columnLayout(width) {
+		if cl.colIdx == colIdx {
+			c := cl
+			col = &c
+			break
+		}
+	}
+	if col == nil || col.width <= 0 {
+		return rectBox{}, false
+	}
+	// widget.List 的条目按「条目高度 + Theme.Size(SizeNamePadding)」步长排布，
+	// 即使 HideSeparators 为 true 该步长仍保留。
+	pad := t.render.list.Theme().Size(fyneTheme.SizeNamePadding)
+	y := top
+	for i := 0; i < entryIdx; i++ {
+		y += t.entryHeight(t.entries[i], width) + pad
+	}
+	y -= t.render.list.GetScrollOffset()
+	h := t.entryHeight(t.entries[entryIdx], width)
+	if y+h <= top || y >= bottom {
+		return rectBox{}, false
+	}
+	return rectBox{x: col.x, y: y, w: col.width, h: h}, true
 }
 
 // CommitEdit 确认编辑弹层中的值；被 OnCellEdited 拒绝时返回 false 并保持弹层打开。
@@ -1558,7 +1622,7 @@ type headerCell struct {
 	hover      bool
 	bg         *canvas.Rectangle
 	title      *canvas.Text
-	arrow      *canvas.Text
+	arrow      *canvas.Image
 	filter     *canvas.Image
 	filterRect rectBox
 	filterOn   bool
@@ -1583,7 +1647,8 @@ func newHeaderCell(t *Table, idx int, col Column) *headerCell {
 func (c *headerCell) CreateRenderer() fyne.WidgetRenderer {
 	c.bg = newRoundRect(color.Transparent, color.Transparent, 0, uikit.RadiusSM/2)
 	c.title = textObj(c.col.Title, uikit.FS12, color.Black, true)
-	c.arrow = textObj("△", 10, color.Black, false)
+	c.arrow = canvas.NewImageFromResource(nil)
+	c.arrow.FillMode = canvas.ImageFillContain
 	c.filter = canvas.NewImageFromResource(nil)
 	c.filter.FillMode = canvas.ImageFillContain
 	c.sync()
@@ -1607,21 +1672,23 @@ func (c *headerCell) sync() {
 	c.title.Refresh()
 	if c.col.Sortable {
 		c.arrow.Show()
+		ic := IconChevronsUpDown
+		col := p.Text3
 		if c.table.sortCol == c.colIdx {
 			if c.table.sortAsc {
-				c.arrow.Text = "▲"
+				ic = IconChevronUp
 			} else {
-				c.arrow.Text = "▼"
+				ic = IconChevronDown
 			}
-			c.arrow.Color = p.Accent
-		} else {
-			c.arrow.Text = "△"
-			c.arrow.Color = p.Text3
+			col = p.Accent
 		}
+		c.arrow.Resource = IconResource(ic, col)
+		c.arrow.Refresh()
 	} else {
 		c.arrow.Hide()
+		c.arrow.Resource = nil
+		c.arrow.Refresh()
 	}
-	c.arrow.Refresh()
 	if c.col.Filterable {
 		c.filter.Show()
 		active := false
@@ -1674,10 +1741,10 @@ func (r *headerCellRenderer) Layout(size fyne.Size) {
 	}
 	c.title.Resize(fyne.NewSize(tw+2, size.Height))
 	c.title.Move(fyne.NewPos(pad, 0))
-	c.arrow.Resize(fyne.NewSize(aw, size.Height))
 	x := pad + tw + 3
-	c.arrow.Move(fyne.NewPos(x, (size.Height-12)/2))
 	if c.col.Sortable {
+		c.arrow.Resize(fyne.NewSize(12, 12))
+		c.arrow.Move(fyne.NewPos(x+(aw-12)/2, (size.Height-12)/2))
 		x += aw + 4
 	}
 	if c.col.Filterable {
@@ -2054,13 +2121,8 @@ func (c *tableCell) treeIndent() float32 {
 	if !c.tree || c.colIdx != 0 {
 		return 0
 	}
-	x := float32(c.entry.depth) * tableTreeIndent
-	if c.entry.hasChildren {
-		x += 18
-	} else {
-		x += 18
-	}
-	return x
+	// 无论是否有子节点都预留展开箭头宽度，同层文字保持对齐。
+	return float32(c.entry.depth)*tableTreeIndent + 18
 }
 
 func (c *tableCell) sync() {

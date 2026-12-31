@@ -196,11 +196,11 @@ func TestTaskPanelRefreshTaskAndDurationTickerUpdate(t *testing.T) {
 	if !row.stopBtn.Visible() || row.retryBtn.Visible() {
 		t.Fatal("运行中行应显示停止、隐藏重试")
 	}
-	// 每秒刷新逻辑：把开始时间改到过去 3 秒后执行 updateDurations
+	// 每秒刷新逻辑：把开始时间改到过去 3.2 秒后触发一次面板刷新（ticker 走的就是 owner.Refresh）
 	running.mu.Lock()
 	running.startedAt = time.Now().Add(-3200 * time.Millisecond)
 	running.mu.Unlock()
-	p.render.updateDurations()
+	p.Refresh()
 	if row.dur.Text != "3.2s" {
 		t.Fatalf("刷新耗时文本 %q，期望 3.2s", row.dur.Text)
 	}

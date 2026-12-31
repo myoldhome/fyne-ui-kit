@@ -67,9 +67,13 @@ func NewCarousel(cfg CarouselConfig) *Carousel {
 		c.dots.Hide()
 	}
 	c.ExtendBaseWidget(c)
-	c.applyIndex(0)
-	if cfg.Autoplay {
-		c.startAutoplay()
+	// 仅设置初始可见项，不调用 Refresh：构造期触发渲染器会顺带启动自动轮播 goroutine。
+	for i, it := range items {
+		if i == 0 {
+			it.Show()
+		} else {
+			it.Hide()
+		}
 	}
 	return c
 }
@@ -223,6 +227,13 @@ func (c *Carousel) CreateRenderer() fyne.WidgetRenderer {
 		r.bg = newRoundRect(color.Transparent, color.Transparent, 1, uikit.RadiusLG)
 		c.render = r
 		r.sync()
+		// 仅在控件真正上屏后才启动自动轮播，避免 NewCarousel 后未显示也常驻 goroutine。
+		c.mu.RLock()
+		autoplay := c.cfg.Autoplay
+		c.mu.RUnlock()
+		if autoplay {
+			c.startAutoplay()
+		}
 	}
 	return c.render
 }
