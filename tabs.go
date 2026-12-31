@@ -330,12 +330,8 @@ func (c *tabCell) apply() {
 		c.text.Color = p.Text3
 	}
 	c.text.TextStyle = fyne.TextStyle{Bold: c.active}
-	if c.typ == TabPill {
-		// 胶囊页签的文字在胶囊内水平居中；下划线页签保持左对齐。
-		c.text.Alignment = fyne.TextAlignCenter
-	} else {
-		c.text.Alignment = fyne.TextAlignLeading
-	}
+	// 文字在页签单元内水平居中（单元宽度 = 文字宽度 + 左右各 12px 内边距）。
+	c.text.Alignment = fyne.TextAlignCenter
 	c.text.Refresh()
 }
 
@@ -367,10 +363,16 @@ func (r *tabCellRenderer) Layout(size fyne.Size) {
 	c.bg.Resize(size)
 	c.bg.Move(fyne.NewPos(0, 0))
 	if c.typ == TabLine {
+		c.text.Alignment = fyne.TextAlignCenter
 		c.text.Resize(fyne.NewSize(size.Width, 20))
 		c.text.Move(fyne.NewPos(0, (size.Height-20)/2-1))
-		c.line.Resize(fyne.NewSize(size.Width, 2))
-		c.line.Move(fyne.NewPos(0, size.Height-2))
+		// 下划线只在文字正下方，并与文字一起居中，不能铺满整个页签单元。
+		lw := measure(c.label, uikit.FS13, true).Width
+		if lw > size.Width {
+			lw = size.Width
+		}
+		c.line.Resize(fyne.NewSize(lw, 2))
+		c.line.Move(fyne.NewPos((size.Width-lw)/2, size.Height-2))
 	} else {
 		c.text.Alignment = fyne.TextAlignCenter
 		c.text.Resize(fyne.NewSize(size.Width, 20))
