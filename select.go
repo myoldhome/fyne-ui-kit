@@ -679,8 +679,8 @@ func (r *selectRenderer) Layout(size fyne.Size) {
 	}
 	if single {
 		r.txt.Resize(fyne.NewSize(size.Width-pad*2-right, size.Height))
-		th := r.txt.TextSize * 1.35
-		r.txt.Move(fyne.NewPos(pad, (size.Height-th)/2))
+		// canvas.Text 会在自身高度内垂直居中，y 保持 0。
+		r.txt.Move(fyne.NewPos(pad, 0))
 		r.more.Hide()
 		for i := range r.chipBgs {
 			r.chipBgs[i].Hide()

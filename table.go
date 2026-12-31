@@ -1112,7 +1112,7 @@ func (r *tableSummaryRenderer) Layout(size fyne.Size) {
 		}
 		pad := uikit.Spacing3
 		txt.Resize(fyne.NewSize(maxFloat(0, w-pad*2), size.Height))
-		txt.Move(fyne.NewPos(x+pad, (size.Height-uikit.FS12*1.35)/2))
+		txt.Move(fyne.NewPos(x+pad, 0))
 		x += w
 	}
 }
@@ -1345,7 +1345,7 @@ func (r *headerCellRenderer) Layout(size fyne.Size) {
 		aw = 14
 	}
 	c.title.Resize(fyne.NewSize(tw+2, size.Height))
-	c.title.Move(fyne.NewPos(pad, (size.Height-uikit.FS12*1.35)/2))
+	c.title.Move(fyne.NewPos(pad, 0))
 	c.arrow.Resize(fyne.NewSize(aw, size.Height))
 	x := pad + tw + 3
 	c.arrow.Move(fyne.NewPos(x, (size.Height-12)/2))
@@ -1749,11 +1749,11 @@ func (r *tableCellRenderer) Layout(size fyne.Size) {
 		c.txt.TextSize = uikit.FS12
 		c.txt.Resize(fyne.NewSize(bw, bh))
 		c.txt.Alignment = fyne.TextAlignCenter
-		c.txt.Move(fyne.NewPos(x, (rowH-12*1.35)/2))
+		c.txt.Move(fyne.NewPos(x, (rowH-bh)/2))
 		return
 	}
 	c.txt.Resize(fyne.NewSize(maxFloat(0, size.Width-pad*2-indent), rowH))
-	c.txt.Move(fyne.NewPos(pad+indent, (rowH-uikit.FS13*1.35)/2))
+	c.txt.Move(fyne.NewPos(pad+indent, 0))
 }
 
 func (r *tableCellRenderer) MinSize() fyne.Size { return fyne.NewSize(48, uikit.TableRowHeight) }

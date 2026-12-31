@@ -93,7 +93,9 @@ func (r *tagRenderer) Layout(size fyne.Size) {
 	tm := measure(r.owner.cfg.Text, fs, false)
 	h := size.Height
 	r.txt.Resize(fyne.NewSize(tm.Width+2, h))
-	r.txt.Move(fyne.NewPos(padX, (h-tm.Height)/2))
+	// canvas.Text 会在更高的自身尺寸内自动垂直居中，这里 y 保持 0，
+	// 否则会叠加一次偏移导致文字下沉并被标签底边裁切。
+	r.txt.Move(fyne.NewPos(padX, 0))
 	if r.close != nil {
 		r.close.Resize(fyne.NewSize(18, 18))
 		r.close.Move(fyne.NewPos(size.Width-18-uikit.Spacing1, (h-18)/2))

@@ -119,7 +119,7 @@ func (r *progressRenderer) Layout(size fyne.Size) {
 	r.bar.Move(fyne.NewPos(0, (size.Height-r.owner.cfg.Height)/2))
 	if r.owner.cfg.ShowText {
 		r.txt.Resize(fyne.NewSize(r.textWidth(), size.Height))
-		r.txt.Move(fyne.NewPos(barW, (size.Height-uikit.FS12*1.35)/2))
+		r.txt.Move(fyne.NewPos(barW, 0))
 	}
 }
 

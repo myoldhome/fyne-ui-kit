@@ -80,6 +80,36 @@ func TestModalOKAndCancelCallbacks(t *testing.T) {
 	}
 }
 
+func TestModalContentKeepsFooterGap(t *testing.T) {
+	content := Col(12,
+		Text("截止日期", TextSecondary), NewInput(InputConfig{Text: "2027-01-07"}),
+		Text("优先级", TextSecondary), NewSegmented(SegmentedConfig{Options: []string{"低", "中", "高"}, Selected: 1, FullWidth: true}),
+	)
+	host := NewOverlayHost(widget.NewLabel("页面"))
+	w := test.NewWindow(host)
+	w.Resize(fyne.NewSize(800, 600))
+	defer w.Close()
+
+	m := host.ShowModal(ModalConfig{Title: "新建任务", Description: "说明", Content: content, Width: 480})
+	_ = w.Canvas().Capture()
+	card := m.layer.card
+	if card.footLine == nil || !card.footLine.Visible() {
+		t.Fatal("480px 对话框应显示页脚分割线")
+	}
+	contentBottom := content.Position().Y + content.Size().Height
+	lineY := card.footLine.Position().Y
+	if gap := lineY - contentBottom; gap < modalFootGap-0.5 {
+		t.Fatalf("内容底边与页脚分割线间距过小：%.2f，期望至少 %.2f", gap, modalFootGap)
+	}
+	if lineY >= card.btnOK.Position().Y {
+		t.Fatalf("页脚分割线应位于按钮上方：line=%.2f btn=%.2f", lineY, card.btnOK.Position().Y)
+	}
+	if card.btnOK.Position().Y+card.btnOK.Size().Height > card.Size().Height {
+		t.Fatal("页脚按钮不应超出弹窗底部")
+	}
+	m.Close()
+}
+
 func TestConfirmDialog(t *testing.T) {
 	host := NewOverlayHost(widget.NewLabel("页面"))
 	w := test.NewWindow(host)

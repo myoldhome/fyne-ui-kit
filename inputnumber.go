@@ -268,7 +268,7 @@ func (r *glyphRenderer) Layout(size fyne.Size) {
 	g.bg.Resize(size)
 	g.bg.Move(fyne.NewPos(0, 0))
 	g.text.Resize(fyne.NewSize(size.Width, size.Height))
-	g.text.Move(fyne.NewPos(0, (size.Height-10*1.3)/2))
+	g.text.Move(fyne.NewPos(0, 0))
 }
 func (r *glyphRenderer) MinSize() fyne.Size { return fyne.NewSize(18, 14) }
 func (r *glyphRenderer) Refresh()           { r.owner.sync() }

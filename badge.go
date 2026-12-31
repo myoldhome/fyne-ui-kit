@@ -150,7 +150,8 @@ func (r *badgeRenderer) Layout(size fyne.Size) {
 	}
 	r.txt.Resize(fyne.NewSize(size.Width, size.Height))
 	r.txt.Alignment = fyne.TextAlignCenter
-	r.txt.Move(fyne.NewPos(0, (size.Height-r.txt.TextSize*1.35)/2))
+	// canvas.Text 在自身尺寸内自动垂直居中，y 保持 0 避免二次下移。
+	r.txt.Move(fyne.NewPos(0, 0))
 }
 
 func (r *badgeRenderer) MinSize() fyne.Size {

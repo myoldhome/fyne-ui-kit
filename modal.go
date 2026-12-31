@@ -338,13 +338,21 @@ func (r *modalCardRenderer) Layout(size fyne.Size) {
 		c.close.Move(fyne.NewPos(size.Width-modalPadX-box.Width+6, modalHeadTop-4))
 	}
 	ft := r.footerTop(size)
+	lineY := ft - modalFootPadT - 1
 	if c.footLine.Visible() {
 		c.footLine.Resize(fyne.NewSize(size.Width, 1))
-		c.footLine.Move(fyne.NewPos(0, ft-modalFootPadT))
+		c.footLine.Move(fyne.NewPos(0, lineY))
 	}
 	ct := r.contentTop()
 	if c.content != nil {
-		ch := ft - modalFootGap - ct
+		var bottom float32
+		if c.footLine.Visible() {
+			// 内容与页脚分割线之间保留 12px 呼吸空间，避免底边贴线/被裁。
+			bottom = lineY - modalFootGap
+		} else {
+			bottom = ft - modalFootGap
+		}
+		ch := bottom - ct
 		if ch < 0 {
 			ch = 0
 		}
@@ -369,6 +377,9 @@ func (r *modalCardRenderer) MinSize() fyne.Size {
 		w = 440
 	}
 	h := r.contentTop() + modalFootGap + modalFooterH + modalFootPadB
+	if r.owner.footLine.Visible() {
+		h += 1 + modalFootPadT
+	}
 	if c.content != nil {
 		h += c.content.MinSize().Height
 	}

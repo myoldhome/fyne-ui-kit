@@ -409,7 +409,8 @@ func (r *paginationRenderer) Layout(size fyne.Size) {
 		if s.kind == 0 {
 			txt := next.(*canvas.Text)
 			txt.Resize(fyne.NewSize(paginationBtnW, paginationBtnH))
-			txt.Move(fyne.NewPos(x, y+(paginationBtnH-measure("0", uikit.FS13, false).Height)/2))
+			// canvas.Text 在自身尺寸内垂直居中，直接放到按钮原点即可。
+			txt.Move(fyne.NewPos(x, y))
 		} else {
 			img := next.(*canvas.Image)
 			img.Resize(fyne.NewSize(paginationIconSz, paginationIconSz))
