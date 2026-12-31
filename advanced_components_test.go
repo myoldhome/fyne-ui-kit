@@ -272,6 +272,16 @@ func TestStepsTapAndSetCurrent(t *testing.T) {
 	if fixed.Current() != 1 {
 		t.Fatal("未设置 OnChange 时步骤不应被点击切换")
 	}
+
+	// 数字文本区域应与圆形完全重合，由文本自身在区域内垂直/水平居中。
+	s.render.Refresh()
+	for i, num := range s.render.numbers {
+		circle := s.render.circles[i]
+		if num.Position() != circle.Position() || num.Size() != circle.Size() {
+			t.Fatalf("第 %d 步数字区域应与圆形重合：num pos=%v size=%v, circle pos=%v size=%v",
+				i, num.Position(), num.Size(), circle.Position(), circle.Size())
+		}
+	}
 }
 
 func TestCircleProgressValueAndDraw(t *testing.T) {

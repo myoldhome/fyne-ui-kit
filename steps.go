@@ -341,8 +341,9 @@ func (r *stepsRenderer) Layout(size fyne.Size) {
 		circle.Resize(fyne.NewSize(stepCircleD, stepCircleD))
 		circle.Move(fyne.NewPos(x0, top))
 		num := r.numbers[i]
+		// 文本尺寸与圆形一致，由 canvas.Text 在区域内水平、垂直居中；不要再叠加偏移。
 		num.Resize(fyne.NewSize(stepCircleD, stepCircleD))
-		num.Move(fyne.NewPos(x0, top+(stepCircleD-measure("1", uikit.FS12, true).Height)/2))
+		num.Move(fyne.NewPos(x0, top))
 		chk := r.checks[i]
 		chk.Resize(fyne.NewSize(12, 12))
 		chk.Move(fyne.NewPos(x0+(stepCircleD-12)/2, top+(stepCircleD-12)/2))
