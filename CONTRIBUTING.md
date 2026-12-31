@@ -84,6 +84,9 @@ go test ./... -count=1
 - `p2_test.go`：第五批（P2 剩余）组件测试——Flex 换行/对齐/垂直、响应式断点与容器、Splitter 水平/垂直拖动与最小尺寸夹取/回调、ConfigProvider en-US/覆盖/运行时切换/显式文案保护/Modal 默认按钮、Table 展开行 API 与详情渲染/树展开共存、固定列布局、列宽持久化 Memory/File/Reset/优先级。
 - `p3_components_test.go`：第四批组件测试——FloatButton 圆形/胶囊/角标/禁用、Anchor 点击切换与 `SetItems` 回退、ColorPicker 十六进制解析/预设点击/应用/清除/禁用、Calendar 日期点击/禁用日/翻月/今天、Carousel 切换/回绕/指示点/SetItems/隐藏控件、Image 占位/资源/文件/已解码图像/全屏预览/自定义点击、Tour 打开/上一步/下一步/完成/关闭/无目标居中。
 - `review_fixes_test.go`：Table 表头排序图标（chevrons-up-down / chevron-up / chevron-down）与垂直居中、按钮禁用灰底与危险色令牌、单元格编辑弹层锚定单元格及滚出可视区回退、`popupPosForAnchor` 翻转与边界夹取、`SelectedKeys` 保留被筛选隐藏的选中键、Upload 进度原位更新不重建行、Watermark 图块缓存复用与改写重建、DatePicker 归一本地零点、Calendar 加宽后水平居中与命中一致、Carousel 仅在渲染后启动自动轮播。
+- `theme_refresh_test.go`：主题切换后 `Carousel.Refresh` 将刷新传播到幻灯片、箭头与指示点，`Splitter.Refresh` 传播到两侧面板与分隔条，子项底色/文字色随深色令牌更新。
+- `internal/showcase/theme_render_test.go`：缓存组件页标题在浅色/深色/切回浅色后的令牌颜色与截图像素可见性（`TestComponentPageTitlesFollowTheme`），以及走马灯、分隔面板整块背景在深色下不残留大块浅色（`TestCachedCompositePagesFollowTheme`）。
+- `internal/showcase/interaction_test.go`：按真实画布坐标点击新建任务对话框的创建按钮与下拉、键入名称并提交，校验空名称拦截、默认项目与新增待办任务（`TestNewTaskModalCanvasInteraction`），以及遮罩吞掉侧栏点击不穿透导航（`TestModalScrimBlocksUnderlyingClick`）。
 - `internal/showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、脚本控制台页的 5 种任务状态/选中联动日志/过滤搜索/上拉暂停与缓冲上限丢弃提示（`TestConsoleDemos`）、布局与国际化页的 Flex/响应式/Splitter/ConfigProvider locale 切换与 Table 展开行/固定列/列宽持久化（`TestLayoutDemos`），以及切换页面后滚动位置归零。
 
 首次 `go test` 需要链接 Fyne 的 CGO 依赖，耗时可能数分钟；后续会命中构建缓存。

@@ -35,6 +35,54 @@ func solidText(s string, fs float32, bold bool, col color.Color) *canvas.Text {
 	return t
 }
 
+// themeText 是随当前主题刷新文字颜色的单行标题文本。
+// 组件页会缓存复用，静态 canvas.Text 在切换深色主题后不会自动改色，因此用控件承载。
+type themeText struct {
+	widget.BaseWidget
+	text   string
+	size   float32
+	bold   bool
+	txt    *canvas.Text
+	render *themeTextRenderer
+}
+
+func newThemeText(text string, size float32, bold bool) *themeText {
+	t := &themeText{text: text, size: size, bold: bold}
+	t.ExtendBaseWidget(t)
+	return t
+}
+
+func (t *themeText) CreateRenderer() fyne.WidgetRenderer {
+	t.txt = solidText(t.text, t.size, t.bold, paletteCurrent().Text)
+	t.render = &themeTextRenderer{owner: t}
+	return t.render
+}
+
+type themeTextRenderer struct{ owner *themeText }
+
+func (r *themeTextRenderer) Layout(size fyne.Size) {
+	if r.owner.txt != nil {
+		r.owner.txt.Resize(size)
+		r.owner.txt.Move(fyne.NewPos(0, 0))
+	}
+}
+func (r *themeTextRenderer) MinSize() fyne.Size {
+	return measureText(r.owner.text, r.owner.size, r.owner.bold)
+}
+func (r *themeTextRenderer) Refresh() {
+	o := r.owner
+	if o.txt == nil {
+		return
+	}
+	o.txt.Color = paletteCurrent().Text
+	o.txt.Refresh()
+	r.Layout(o.Size())
+}
+func (r *themeTextRenderer) Objects() []fyne.CanvasObject {
+	return []fyne.CanvasObject{r.owner.txt}
+}
+func (r *themeTextRenderer) Destroy() {}
+
 // ── 品牌标 ──────────────────────────────────────────────────────────
 
 type brandMark struct {

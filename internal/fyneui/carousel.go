@@ -295,7 +295,24 @@ func (r *carouselRenderer) sync() {
 	r.Layout(o.Size())
 }
 
-func (r *carouselRenderer) Refresh() { r.sync() }
+func (r *carouselRenderer) Refresh() {
+	o := r.owner
+	// 子项（幻灯片、箭头、指示点）是调用方传入的对象，需要显式传播刷新，
+	// 否则宿主主题切换后内部配色仍停留在旧主题。
+	if o.slides != nil {
+		o.slides.Refresh()
+	}
+	if o.prev != nil {
+		o.prev.Refresh()
+	}
+	if o.next != nil {
+		o.next.Refresh()
+	}
+	if o.dots != nil {
+		o.dots.Refresh()
+	}
+	r.sync()
+}
 
 func (r *carouselRenderer) Objects() []fyne.CanvasObject {
 	o := r.owner

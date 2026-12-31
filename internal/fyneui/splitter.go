@@ -337,6 +337,16 @@ func (r *splitterRenderer) MinSize() fyne.Size {
 }
 
 func (r *splitterRenderer) Refresh() {
+	// 两侧面板由调用方传入，需要显式刷新才能在主题切换后更新内部配色。
+	if r.first != nil {
+		r.first.Refresh()
+	}
+	if r.second != nil {
+		r.second.Refresh()
+	}
+	if r.bar != nil {
+		r.bar.Refresh()
+	}
 	r.sync()
 	r.Layout(r.owner.Size())
 }

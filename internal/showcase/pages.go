@@ -883,7 +883,7 @@ func buildPickers(a *App) fyne.CanvasObject {
 
 	iKey := fyneui.NewInput(fyneui.InputConfig{Placeholder: "任务名称或编号"})
 	iStatus := fyneui.NewSelect(fyneui.SelectConfig{Options: statusOptions, Value: "doing"})
-	iOwner := fyneui.NewSelect(fyneui.SelectConfig{Options: memberOptions, Placeholder: "负责人"})
+	iOwner := fyneui.NewSelect(fyneui.SelectConfig{Options: memberOptions, Placeholder: "请选择负责人"})
 	iQuery := fyneui.NewButton(fyneui.ButtonConfig{
 		Text: "查询", Type: fyneui.ButtonPrimary, IconName: fyneui.IconSearch,
 		OnTapped: func() {

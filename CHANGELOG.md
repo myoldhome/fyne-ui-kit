@@ -92,6 +92,10 @@
 
 #### Fixed
 
+- 修复深色主题下 Showcase 缓存组件页主标题不可见的问题：组件页在构造期缓存复用，原 `pageHead` 使用静态 `canvas.Text`，切换深色后标题仍保持浅色主题深字色；改为主题感知的 `themeText` 控件，`Refresh` 时按当前令牌重新着色。新增 `TestComponentPageTitlesFollowTheme`（逐页校验浅色/深色/切回浅色后的标题颜色与截图可见像素）。
+- 修复深色主题下 `Carousel` 与 `Splitter` 内部子项残留浅色的主题刷新缺陷：`carouselRenderer.Refresh` 显式刷新幻灯片、左右箭头与指示点，`splitterRenderer.Refresh` 显式刷新两侧面板与分隔条，使宿主主题切换后调用方传入的内容随令牌更新；新增 `TestCarouselRefreshPropagatesToChildren` / `TestSplitterRefreshPropagatesToPanels` 与 Showcase 整块像素回归 `TestCachedCompositePagesFollowTheme`。
+- 修正 Showcase「选择增强与表单」页内联表单负责人下拉的占位文案：原占位「负责人」与左侧标签重复，改为「请选择负责人」。
+- 新增无窗口画布交互回归测试 `internal/showcase/interaction_test.go`：以真实画布坐标点击新建任务对话框的创建按钮、键入任务名称、打开发起项目下拉并提交，覆盖空名称校验、表单输入与新增待办任务链路；并验证对话框遮罩吞掉落在侧栏的点击，不穿透触发页面切换。
 - 修复 Table 表头排序箭头下移压住表头下边线的问题：改为 12px 线性图标（未排序 `IconChevronsUpDown`、升序 `IconChevronUp`、降序 `IconChevronDown`）并在表头内垂直居中；新增导出图标常量 `IconChevronsUpDown`（同步 `docs/API.md`）与 `TestTableHeaderSortIconAndCentering`。
 - 修复按钮禁用态与危险色对比度不足：禁用主按钮由半透明蓝底白字改为中性灰底灰字（`Surface1` + 半透明 `BorderStrong` 描边 + `Text3` 文字），禁用文字/链接/危险描边统一使用中性或语义令牌；实心危险按钮与描边危险按钮改用 `ErrorSolid` / `ErrorBorder` / `ErrorText` 令牌（`TestButtonDisabledAndDangerColors`）。
 - 修复 Table 单元格编辑弹层锚定整张表格而非单元格的问题：新增 `cellAnchor` 按列布局与 `widget.List` 行步长（含 `SizeNamePadding`）及滚动偏移计算单元格矩形，弹层跟随单元格并在底部空间不足时向上翻转；行滚出可视区或表格未渲染时回退到整表锚点。`utils.go` 抽出 `popupPosForAnchor` 复用翻转/夹取逻辑（`TestTableOpenCellEditorAnchorsToCell`、`TestPopupPosForAnchorFlipAndClamp`）。

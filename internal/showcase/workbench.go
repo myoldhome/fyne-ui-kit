@@ -49,8 +49,7 @@ func truncateText(s string, fs float32, bold bool, maxW float32) string {
 
 // pageHead 生成页面标题行：20px 主标题 + 右侧操作按钮（对应 Reims 的 .page-head）。
 func pageHead(a *App, title string, actions ...fyne.CanvasObject) fyne.CanvasObject {
-	p := paletteCurrent()
-	t := solidText(title, uikit.FS20, true, p.Text)
+	t := newThemeText(title, uikit.FS20, true)
 	lh := lineHeightOf(title, uikit.FS20, true)
 	tw := measureText(title, uikit.FS20, true).Width
 	titleBox := newBoxSize(tw+2, 34, padded(0, (34-lh)/2, 0, 0, t))

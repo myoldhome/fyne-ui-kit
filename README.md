@@ -177,7 +177,7 @@ fyne-ui-kit/
 │   ├── basic/               # 最小可运行示例与无窗口渲染测试（go run ./examples/basic）
 │   └── console/             # 脚本控制台示例：TaskRunner + TaskPanel + LogView 完整流程（go run ./examples/console）
 ├── internal/
-│   ├── fyneui/               # 组件实现与单元测试（115 个 Go 文件）
+│   ├── fyneui/               # 组件实现与单元测试（116 个 Go 文件）
 │   └── showcase/             # Showcase 页面与演示逻辑（模块内部包，不对外暴露）
 ├── theme/                    # 主题子包：Reims 令牌、明暗主题、字体与图标资源
 ├── cmd/

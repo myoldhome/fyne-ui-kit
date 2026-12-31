@@ -168,7 +168,7 @@ a.Settings().SetTheme(uikit.Forced(fyneTheme.VariantLight))
 
 ### Splitter 分隔面板
 
-`NewSplitter(cfg SplitterConfig) *Splitter` — 创建可拖动分隔面板（对应 Ant Design Splitter）；分隔条支持悬停/拖动高亮、水平/垂直拖动、最小尺寸夹取与 `OnRatioChanged` 回调。
+`NewSplitter(cfg SplitterConfig) *Splitter` — 创建可拖动分隔面板（对应 Ant Design Splitter）；分隔条支持悬停/拖动高亮、水平/垂直拖动、最小尺寸夹取与 `OnRatioChanged` 回调。调用 `Refresh` 会同步刷新两侧面板与分隔条，宿主切换主题后子面板配色随当前令牌更新。
 
 **方法**
 
@@ -1465,7 +1465,7 @@ Image 是带占位、悬停预览蒙层与全屏预览的图片组件。
 
 ### Carousel 走马灯
 
-Carousel 是走马灯：全尺寸切换子视图，带左右箭头与底部指示点。
+Carousel 是走马灯：全尺寸切换子视图，带左右箭头与底部指示点。调用 `Refresh` 会同步刷新幻灯片、箭头与指示点，宿主切换主题后子项配色随当前令牌更新。
 
 **构造**
 
