@@ -112,8 +112,29 @@ type Token struct {
 	Idle         color.Color
 }
 
+// tokenLight / tokenDark 在包初始化时构建一次：令牌字段是值语义的 color.NRGBA，
+// 缓存后可安全共享；避免每次 paletteOfWidget / Theme.Color / Theme.Token 都重新解析
+// 十六进制字符串并产生约 40 次接口装箱分配。
+var (
+	tokenLight = buildTokenLight()
+	tokenDark  = buildTokenDark()
+)
+
 // TokenLight 返回浅色令牌（取自 reims-tokens.css :root）。
-func TokenLight() Token {
+func TokenLight() Token { return tokenLight }
+
+// TokenDark 返回深色令牌（取自 reims-tokens.css :root[data-theme="dark"]）。
+func TokenDark() Token { return tokenDark }
+
+// TokenFor 按 Fyne 的明暗变体返回令牌。
+func TokenFor(v fyne.ThemeVariant) Token {
+	if v == fyneTheme.VariantDark {
+		return tokenDark
+	}
+	return tokenLight
+}
+
+func buildTokenLight() Token {
 	return Token{
 		Canvas:   hex("#ffffff"),
 		Surface0: hex("#ffffff"),
@@ -165,8 +186,7 @@ func TokenLight() Token {
 	}
 }
 
-// TokenDark 返回深色令牌（取自 reims-tokens.css :root[data-theme="dark"]）。
-func TokenDark() Token {
+func buildTokenDark() Token {
 	return Token{
 		Canvas:   hex("#1d1e24"),
 		Surface0: hex("#1b1c21"),
@@ -216,14 +236,6 @@ func TokenDark() Token {
 		NoticeBorder: rgba(255, 214, 10, 0.28),
 		Idle:         hex("#6e6e76"),
 	}
-}
-
-// TokenFor 按 Fyne 的明暗变体返回令牌。
-func TokenFor(v fyne.ThemeVariant) Token {
-	if v == fyneTheme.VariantDark {
-		return TokenDark()
-	}
-	return TokenLight()
 }
 
 // hex 把 "#rrggbb" 转成不透明 NRGBA。

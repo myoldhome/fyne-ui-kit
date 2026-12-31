@@ -64,6 +64,8 @@ go test ./... -count=1
 - `logbuf_test.go`：日志环形缓冲上限与丢弃计数、级别过滤、大小写不敏感搜索、零命中、过滤下丢旧后可见索引、rune 安全截断（1024 rune + `…`）、`SetLines`/`Clear` 重置、纯文本导出。
 - `logview_test.go` / `logview_pixel_test.go`：LogView 空态/零命中/丢弃提示条布局、行高 24px 与时间/级别/消息三列坐标、超宽截断省略、级别与令牌配色、点击回调、跟随/上翻暂停/回到最新/手动滚回恢复、`SetLines` 切换、过滤导出，以及深浅色切换像素与令牌一致性。
 - `logview_bench_test.go`：`BenchmarkLogViewAppendBatch5000` / `BenchmarkLogViewStream2000` / `BenchmarkLogViewFilterSearch100k` / `BenchmarkLogViewMemoryCurve`，数字记录在 `docs/PERF.md`。
+- `theme/bench_test.go` / `theme/tokens_cache_test.go` / `theme/tokens_guard_test.go`：令牌查询基准、缓存值与重新构建值等价 oracle、零分配回归守卫。
+- `internal/fyneui/render_bench_test.go` / `watermark_tile_test.go` / `circleprogress_band_test.go` / `render_guard_test.go`：水印平铺与环形进度绘制基准、逐字节等价 oracle、分配守卫；原始样本在 `docs/perf/2027-01-01/`，合同与裁决见 `docs/PERF.md` §7。
 - `taskrunner_test.go`：辅助子进程覆盖成功/非零退出/启动失败/混合 stdout+stderr/2 MB 超长行/停止与宽限强杀/进程树清理/并发上限/重试/状态回调投递。
 - `taskpanel_test.go`：任务行高 56、状态徽标与语义色、名称/命令、开始时间与耗时、停止/重试操作与默认回调、选中高亮、空态、每秒耗时刷新，以及窄面板（360px）隐藏时间列、文本截断与按钮右对齐布局回归。
 - 以下组件测试均位于 `internal/fyneui/`：

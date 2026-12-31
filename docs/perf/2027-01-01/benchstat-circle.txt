@@ -1,0 +1,26 @@
+goos: windows
+goarch: amd64
+pkg: github.com/myoldhome/fyne-ui-kit/internal/fyneui
+cpu: 13th Gen Intel(R) Core(TM) i5-13500H
+                               │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-circle.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate3-circle.txt │
+                               │                                sec/op                                │                     sec/op                       vs base               │
+CircleProgressDraw/size_64-16                                                            42.47µ ± 18%                                      33.17µ ± 19%  -21.90% (p=0.002 n=6)
+CircleProgressDraw/size_96-16                                                            85.07µ ±  5%                                      57.06µ ±  4%  -32.93% (p=0.002 n=6)
+CircleProgressDraw/size_192-16                                                           264.9µ ±  4%                                      136.3µ ±  3%  -48.53% (p=0.002 n=6)
+geomean                                                                                  98.55µ                                            63.66µ        -35.40%
+
+                               │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-circle.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate3-circle.txt │
+                               │                                 B/op                                 │                      B/op                       vs base                │
+CircleProgressDraw/size_64-16                                                            16.07Ki ± 0%                                     16.07Ki ± 0%       ~ (p=1.000 n=6) ¹
+CircleProgressDraw/size_96-16                                                            40.07Ki ± 0%                                     40.07Ki ± 0%       ~ (p=1.000 n=6) ¹
+CircleProgressDraw/size_192-16                                                           144.1Ki ± 0%                                     144.1Ki ± 0%  -0.00% (p=0.002 n=6)
+geomean                                                                                  45.27Ki                                          45.27Ki       -0.00%
+¹ all samples are equal
+
+                               │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-circle.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate3-circle.txt │
+                               │                              allocs/op                               │                   allocs/op                     vs base                │
+CircleProgressDraw/size_64-16                                                              4.000 ± 0%                                       4.000 ± 0%       ~ (p=1.000 n=6) ¹
+CircleProgressDraw/size_96-16                                                              4.000 ± 0%                                       4.000 ± 0%       ~ (p=1.000 n=6) ¹
+CircleProgressDraw/size_192-16                                                             4.000 ± 0%                                       4.000 ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                                                    4.000                                            4.000       +0.00%
+¹ all samples are equal

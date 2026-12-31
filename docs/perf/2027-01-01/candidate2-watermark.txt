@@ -1,0 +1,18 @@
+goos: windows
+goarch: amd64
+pkg: github.com/myoldhome/fyne-ui-kit/internal/fyneui
+cpu: 13th Gen Intel(R) Core(TM) i5-13500H
+BenchmarkWatermarkTileImage/1280x800-16         	    2228	    534262 ns/op	 4096071 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	    2346	    615618 ns/op	 4096067 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	    2012	    621334 ns/op	 4096065 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	    1729	    644010 ns/op	 4096066 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	    1900	    593179 ns/op	 4096066 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	    1893	    649386 ns/op	 4096066 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     836	   1299779 ns/op	 8298561 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     915	   1360395 ns/op	 8298560 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     844	   1357327 ns/op	 8298560 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     963	   1331673 ns/op	 8298561 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     907	   1341567 ns/op	 8298561 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     933	   1324377 ns/op	 8298560 B/op	       2 allocs/op
+PASS
+ok  	github.com/myoldhome/fyne-ui-kit/internal/fyneui	18.777s

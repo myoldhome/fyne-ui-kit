@@ -68,6 +68,11 @@
 
 #### Changed
 
+- 性能优化（热路径，逐字节等价并已固化守卫）：
+  - 主题令牌缓存（`theme/tokens.go`）：`TokenLight` / `TokenDark` / `TokenFor` 由每次逐字段构造约 42 个 `color.Color` 改为返回包级缓存值，令牌查询 0 allocs/op，`TokenLight` / `TokenDark` / `ThemeToken` / `ThemeColor` 基准 -95.6%～-96.8%，`LogViewStream2000` 端到端 -47.35%、分配数约 -89%。
+  - 水印平铺（`internal/fyneui/watermark.go` `tileImage`）改为整行 memmove 复用同相位行：1280×800 -84.4%、1920×1080 -83.4%，输出逐字节一致。
+  - 环形进度（`internal/fyneui/circleprogress.go` `draw`）按环形包围带逐行裁剪并跳开内孔：size_192 -48.5%，输出逐字节一致。
+  - 新增 `theme/bench_test.go`、`theme/tokens_cache_test.go`、`theme/tokens_guard_test.go`、`internal/fyneui/render_bench_test.go`、`internal/fyneui/watermark_tile_test.go`、`internal/fyneui/circleprogress_band_test.go`、`internal/fyneui/render_guard_test.go`；原始样本归档 `docs/perf/2027-01-01/`，测量合同与裁决见 `docs/PERF.md` §7。
 - 文档同步（审查修复）：`README.md` 结构树 `internal/fyneui` 更新为 111 个 Go 文件；`docs/API.md` 补 `IconChevronsUpDown` 常量并更新 `OpenCellEditor` / `SelectedKeys` 说明；`docs/COMPONENTS.md` 补充 Calendar 拉宽居中；`CONTRIBUTING.md` 测试清单新增 `review_fixes_test.go`；刷新全部 69 张截图。
 - 文档同步（P2 剩余完成）：`README.md` 组件数更新为 76、截图数 69、结构树更新 `internal/fyneui`（110 个 Go 文件）与根包 P2 测试，特性与 Roadmap 标注第五批 P2 能力已完成；`docs/API.md` 补充 Flex / 响应式 Grid 与 Layout / Splitter / ConfigProvider 与 locale、Table 展开行/固定列/列宽持久化 API；`docs/COMPONENTS.md` 新增 ConfigProvider、Flex、响应式 Grid 与 Layout、Splitter 条目并更新组件总数为 76；`docs/GUIDE.md` 新增「布局与国际化」与表格增强用法；`CONTRIBUTING.md` 同步 15 个组件页、76 个组件、69 张截图与 P2 测试清单；`docs/screenshots/README.md` 新增「布局与国际化」分组。
 - 脚本控制台示例层日志改为按帧合批追加（`AppendLines`，100ms 合批），`LogView` 内部刷新去重（`afterChange` 单次 `sync`、丢弃提示条按需刷新、行文本去除重复刷新）；10 万行突发峰值工作集由 30s 627MB 且持续增长降至 359MB 平台，长任务 90s 平台约 416MB；不改变公开 API 与视觉。

@@ -1,0 +1,24 @@
+goos: windows
+goarch: amd64
+pkg: github.com/myoldhome/fyne-ui-kit/internal/fyneui
+cpu: 13th Gen Intel(R) Core(TM) i5-13500H
+BenchmarkCircleProgressDraw/size_64-16         	   43340	     26752 ns/op	   16456 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_64-16         	   40635	     33655 ns/op	   16456 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_64-16         	   35530	     32683 ns/op	   16456 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_64-16         	   35835	     33757 ns/op	   16456 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_64-16         	   35457	     32404 ns/op	   16456 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_64-16         	   36492	     34207 ns/op	   16456 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_96-16         	   20487	     56421 ns/op	   41032 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_96-16         	   19962	     59172 ns/op	   41032 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_96-16         	   21516	     57286 ns/op	   41032 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_96-16         	   20108	     56829 ns/op	   41032 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_96-16         	   21566	     57838 ns/op	   41032 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_96-16         	   20463	     55410 ns/op	   41032 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_192-16        	    8160	    140553 ns/op	  147528 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_192-16        	    7728	    139015 ns/op	  147528 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_192-16        	    9250	    132745 ns/op	  147528 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_192-16        	    8073	    139000 ns/op	  147528 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_192-16        	    8563	    132605 ns/op	  147528 B/op	       4 allocs/op
+BenchmarkCircleProgressDraw/size_192-16        	    9282	    133650 ns/op	  147528 B/op	       4 allocs/op
+PASS
+ok  	github.com/myoldhome/fyne-ui-kit/internal/fyneui	29.910s

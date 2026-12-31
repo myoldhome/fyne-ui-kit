@@ -1,0 +1,18 @@
+goos: windows
+goarch: amd64
+pkg: github.com/myoldhome/fyne-ui-kit/internal/fyneui
+cpu: 13th Gen Intel(R) Core(TM) i5-13500H
+BenchmarkLogViewAppendBatch5000-16    	      20	    517740 ns/op	 1675016 B/op	    5501 allocs/op
+BenchmarkLogViewAppendBatch5000-16    	      20	    411390 ns/op	 1674764 B/op	    5499 allocs/op
+BenchmarkLogViewAppendBatch5000-16    	      20	    445005 ns/op	 1675143 B/op	    5501 allocs/op
+BenchmarkLogViewAppendBatch5000-16    	      20	    468280 ns/op	 1675502 B/op	    5504 allocs/op
+BenchmarkLogViewAppendBatch5000-16    	      20	    413965 ns/op	 1675646 B/op	    5505 allocs/op
+BenchmarkLogViewAppendBatch5000-16    	      20	    465340 ns/op	 1675375 B/op	    5503 allocs/op
+BenchmarkLogViewStream2000-16         	      20	    149565 ns/op	    441280 lines/s	   72772 B/op	    5502 allocs/op
+BenchmarkLogViewStream2000-16         	      20	    171525 ns/op	    384784 lines/s	   72620 B/op	    5501 allocs/op
+BenchmarkLogViewStream2000-16         	      20	    170620 ns/op	    386825 lines/s	   72609 B/op	    5501 allocs/op
+BenchmarkLogViewStream2000-16         	      20	    253805 ns/op	    260042 lines/s	   72089 B/op	    5497 allocs/op
+BenchmarkLogViewStream2000-16         	      20	    206825 ns/op	    319110 lines/s	   72129 B/op	    5498 allocs/op
+BenchmarkLogViewStream2000-16         	      20	    192760 ns/op	    342395 lines/s	   72192 B/op	    5498 allocs/op
+PASS
+ok  	github.com/myoldhome/fyne-ui-kit/internal/fyneui	5.714s

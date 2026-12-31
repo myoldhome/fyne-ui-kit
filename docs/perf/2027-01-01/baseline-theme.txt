@@ -1,0 +1,30 @@
+goos: windows
+goarch: amd64
+pkg: github.com/myoldhome/fyne-ui-kit/theme
+cpu: 13th Gen Intel(R) Core(TM) i5-13500H
+BenchmarkTokenLight-16    	 2816716	       424.0 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenLight-16    	 2427538	       421.8 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenLight-16    	 2795324	       456.0 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenLight-16    	 2186768	       512.7 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenLight-16    	 2230623	       563.3 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenLight-16    	 2138592	       498.3 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenDark-16     	 2312942	       509.0 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenDark-16     	 2431047	       492.5 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenDark-16     	 2374539	       507.6 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenDark-16     	 2503116	       500.8 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenDark-16     	 2266940	       502.4 ns/op	     168 B/op	      42 allocs/op
+BenchmarkTokenDark-16     	 2442278	       501.0 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeToken-16    	 2102335	       532.6 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeToken-16    	 2028429	       571.7 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeToken-16    	 2264924	       571.7 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeToken-16    	 2144533	       542.4 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeToken-16    	 2199021	       556.1 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeToken-16    	 2164597	       532.5 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeColor-16    	 2184280	       553.2 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeColor-16    	 2127819	       574.9 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeColor-16    	 2149880	       554.5 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeColor-16    	 2189395	       568.6 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeColor-16    	 2114475	       540.4 ns/op	     168 B/op	      42 allocs/op
+BenchmarkThemeColor-16    	 2181729	       560.5 ns/op	     168 B/op	      42 allocs/op
+PASS
+ok  	github.com/myoldhome/fyne-ui-kit/theme	43.579s

@@ -143,3 +143,71 @@ go test ./internal/fyneui -run '^$' -bench 'BenchmarkLogViewMemoryCurve' -benchm
 - **未改公开 API 与视觉**：本次仅改示例层合批与 `LogView` 内部渲染去重；`LogView` 单测、像素测试与 `examples/console` 测试全部通过。
 - **后续可选优化（非本里程碑阻塞）**：如需进一步降低长时间持续流式输出的工作集，可评估将示例层合批间隔按输出速率自适应（如 100–250 ms）、或减少 `widget.List.Refresh` 对不可见行的重复文本纹理创建；当前数字已满足回填后的阈值。
 
+## 7. 热路径微优化（2027-01-01，基线 f7e32ab）
+
+- 环境：同 §1 同一台机器（13th Gen Intel Core i5-13500H，Windows x64，go1.27.5 windows/amd64，Fyne v2.8.5，`CGO_ENABLED` 默认即可运行测试）；统计工具 `benchstat`（`go install golang.org/x/perf/cmd/benchstat@latest`，`golang.org/x/perf v0.0.0-20261209194708-331cfee220ce`）。
+- 合同：每个候选只改一个作用机制，两侧 workload/命令/环境一致；主指标为 `sec/op` 中位数改善（越小越好），门槛为严格正改善且 benchstat 95% 区间判定成立（`p < 0.05`、`n ≥ 6`）；内存与分配数作为 guard；正确性由逐值/逐字节等价 oracle 守卫。
+- 原始样本与 benchstat 输出归档：`docs/perf/2027-01-01/`（`baseline-theme.txt` / `candidate1-theme.txt` / `baseline-logview.txt` / `candidate1-logview.txt` / `baseline-render.txt` / `candidate2-watermark.txt` / `baseline-circle.txt` / `candidate3-circle.txt` 及对应 `benchstat-*.txt`）。
+
+### 7.1 候选 1：主题令牌缓存（`theme/tokens.go`）
+
+- 机制：`TokenLight()` / `TokenDark()` 原每次调用逐字段 `hex()`/`rgba()` 构造约 42 个 `color.Color` 接口字段（168 B/op、42 allocs/op），而自定义组件每次 `sync`/刷新都经 `paletteCurrent → paletteOf → Theme.Token()` 取令牌。改为包级变量 `tokenLight` / `tokenDark` 预先构建，`TokenLight()` / `TokenDark()` / `TokenFor()` 直接返回值副本（字段内 `color.Color` 为不可变值，调用方修改返回的 `Token` 字段不影响缓存）；原构建逻辑保留为 `buildTokenLight` / `buildTokenDark` 供 oracle 比较。
+- Oracle：`theme/tokens_cache_test.go` `TestCachedTokensMatchFreshBuild` —— `reflect.DeepEqual` 对比缓存值与重新构建值、`TokenFor` 明暗两变体、修改返回的 `Token` 字段后再次查询结果不变、`ReimsTheme.Token()` 命中缓存。
+- 命令：`go test ./theme -run '^$' -bench 'BenchmarkToken|BenchmarkTheme' -benchmem -count=6`；端到端：`go test ./internal/fyneui -run '^$' -bench 'BenchmarkLogViewAppendBatch5000|BenchmarkLogViewStream2000' -benchmem -benchtime=20x -count=6`。
+
+| 指标（theme 包） | 基线 | 缓存后 | 变化（benchstat） |
+| --- | --- | --- | --- |
+| `TokenLight` | 477.15 ns ±18% | 20.92 ns ±11% | **-95.62%** (p=0.002 n=6) |
+| `TokenDark` | 501.70 ns ±2% | 21.23 ns ±3% | **-95.77%** (p=0.002 n=6) |
+| `ThemeToken` | 549.25 ns ±4% | 17.61 ns ±4% | **-96.79%** (p=0.002 n=6) |
+| `ThemeColor` | 557.50 ns ±3% | 23.34 ns ±4% | **-95.81%** (p=0.002 n=6) |
+| 内存/分配（上述 4 项） | 168 B/op、42 allocs/op | 0 B/op、0 allocs/op | -100% (p=0.002 n=6) |
+
+LogView 端到端（同一命令，`-benchtime=20x -count=6`）：
+
+| 指标 | 基线 | 缓存后 | 变化（benchstat） |
+| --- | --- | --- | --- |
+| `LogViewAppendBatch5000` | 455.2 µs ±14% | 382.4 µs ±16% | -15.98% (p=0.015 n=6) |
+| `LogViewStream2000` | 182.14 µs ±39% | 95.90 µs ±15% | **-47.35%** (p=0.002 n=6) |
+| `LogViewStream2000` 吞吐 | 363.6k lines/s ±28% | 688.4k lines/s ±17% | **+89.32%** (p=0.002 n=6) |
+| 分配数（Batch / Stream） | 5502 / 5499.5 allocs/op | 601.5 / 597.5 allocs/op | -89.07% / -89.14% (p=0.002 n=6) |
+
+### 7.2 候选 2：水印平铺按整行 memmove（`internal/fyneui/watermark.go` `tileImage`）
+
+- 机制：原实现逐像素 `x%tw`、`y%th` 取模后逐字节拷 4 字节；改为按行处理：图块行首次出现（`y == y%th`）时把该图块行按 `copy` 平铺铺满整行，其余同相位行直接从已铺好的整行 `copy`。输出仍为 `*image.NRGBA`，画布与图块分配不变（2 allocs/op）。
+- Oracle：`internal/fyneui/watermark_tile_test.go` `TestWatermarkTileImageMatchesReference` —— 8 组尺寸/图块组合（小图、图块宽于/高于画布、整倍数、1×1、零宽/零高、1920×1080）与逐像素参考实现逐字节比较，另测空图块全透明画布。
+- 命令：`go test ./internal/fyneui -run '^$' -bench 'BenchmarkWatermarkTileImage' -benchmem -count=6`（基线样本为旧代码同命令 `-count=5`）。
+
+| 场景 | 基线 | 优化后 | 变化（benchstat） |
+| --- | --- | --- | --- |
+| 1280×800 | 3966.4 µs | 618.5 µs ±14% | **-84.41%** (p=0.004 n=5+6) |
+| 1920×1080 | 8.029 ms | 1.337 ms ±3% | **-83.35%** (p=0.004 n=5+6) |
+| B/op / allocs | 3.906 MiB / 7.914 MiB、2 allocs | 同左 | 无变化 |
+
+> 基线仅 5 个样本时 benchstat 不给置信区间（显示 `± ∞`），表中按点估计与 p 值记录；`B/op` 的 p 差异为固定上下文的 1–2 字节噪声。
+
+### 7.3 候选 3：环形进度按环带裁剪扫描（`internal/fyneui/circleprogress.go` `draw`）
+
+- 机制：原实现每个像素都算 `math.Hypot`/`math.Atan2`，绝大多数像素落在环形（含 0.5px 抗锯齿外沿）之外被跳过。改为逐行按外半径 `radius + stroke/2 + 0.5` 求水平扫描区间，并在内孔半径 `radius - stroke/2 - 0.5 > 0` 时把该行拆成左右两段跳过内孔；区间边界外扩 1px 余量，保证原逻辑中所有 `signed < 0.5` 的像素仍参与计算，且仍沿用 `Hypot`/`Atan2` 原公式，输出逐字节一致。
+- Oracle：`internal/fyneui/circleprogress_band_test.go` `TestCircleProgressDrawMatchesReference` —— 10 组配置（0/35.5/50/73/100 进度、细环/超粗环使 radius 夹到 0、非正方画布、奇数尺寸、5px 极小图、错误状态）与逐像素全扫描参考实现逐字节比较。
+- 命令：`go test ./internal/fyneui -run '^$' -bench 'BenchmarkCircleProgressDraw' -benchmem -count=6`；基线为已含候选 1 令牌缓存的旧 `draw`（单变量对比）。
+
+| 场景 | 基线（含候选 1） | 环带裁剪后 | 变化（benchstat） |
+| --- | --- | --- | --- |
+| size_64 | 42.47 µs ±18% | 33.17 µs ±19% | **-21.90%** (p=0.002 n=6) |
+| size_96 | 85.07 µs ±5% | 57.06 µs ±4% | **-32.93%** (p=0.002 n=6) |
+| size_192 | 264.9 µs ±4% | 136.3 µs ±3% | **-48.53%** (p=0.002 n=6) |
+| B/op、allocs | 16.07/40.07/144.1 KiB、4 allocs/op | 同左 | 无变化 |
+
+> 与 f7e32ab 基线合计：size_192 由 257–285 µs、46 allocs/op 降至约 136 µs、4 allocs/op。
+
+### 7.4 裁决、守卫与恢复
+
+- 裁决：候选 1、2、3 在 oracle 逐字节等价、分配 guard 通过且 benchstat 区间判定成立的前提下 **ACCEPT**（候选 1 的端到端 LogView 收益为同合同 n=6 测量；候选 2 基线 n=5 无置信区间，仅以 p 值与点估计记录）。
+- 回归守卫（确定性分配门禁，随 `go test ./...` 运行）：
+  - `theme/tokens_guard_test.go` `TestTokenCacheAllocationGuard`：`TokenLight` / `TokenDark` / `TokenFor` / `ReimsTheme.Token` / `ReimsTheme.Color` 均须 `0 allocs/op`（`testing.AllocsPerRun`）。
+  - `internal/fyneui/render_guard_test.go` `TestRenderAllocationGuards`：`Watermark.tileImage(1280×800)` ≤ 2 allocs/op、`circleProgressRenderer.draw(192×192)` ≤ 4 allocs/op（退回逐像素令牌构造时为 46）。
+  - 代理指标关系：分配守卫只兜底「重新引入逐项分配」这一已证实机制，替换时序主指标；若再次修改 `theme/tokens.go`、`tileImage` 平铺循环或 `draw` 扫描范围，需重跑本节完整基准命令并用 benchstat 对比，不得仅凭分配守卫放行。
+- 生效范围与未验证项：测量仅在同一台 Windows 桌面机器、无窗口测试驱动下完成；未做真实窗口帧率与 4K/高 DPI 屏端到端测量；候选 2/3 的收益仅覆盖对应基准 workload，不外推到未测尺寸。
+- 恢复：三个候选均为独立文件局部改动，可分别 `git revert` 对应提交或还原 `theme/tokens.go`、`internal/fyneui/watermark.go` 的 `tileImage` 段、`internal/fyneui/circleprogress.go` 的 `draw` 环带裁剪段；oracle 与守卫测试可保留。
+

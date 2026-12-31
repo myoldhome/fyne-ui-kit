@@ -82,9 +82,9 @@ func main() {
 | `theme.Dark() fyne.Theme` | 返回强制深色的 Reims 主题 |
 | `theme.Forced(v fyne.ThemeVariant) fyne.Theme` | 返回强制指定变体的主题（运行时切换用） |
 | `theme.FontStatus() string` | 返回当前生效字体描述，供演示页或排查使用 |
-| `theme.TokenLight() Token` | 返回浅色令牌 |
-| `theme.TokenDark() Token` | 返回深色令牌 |
-| `theme.TokenFor(v fyne.ThemeVariant) Token` | 按 Fyne 明暗变体返回令牌 |
+| `theme.TokenLight() Token` | 返回浅色令牌（包级缓存，零分配，按只读使用） |
+| `theme.TokenDark() Token` | 返回深色令牌（包级缓存，零分配，按只读使用） |
+| `theme.TokenFor(v fyne.ThemeVariant) Token` | 按 Fyne 明暗变体返回缓存的令牌 |
 
 `ReimsTheme` 实现 `fyne.Theme`：`Color` 映射语义色、`Font` 返回内嵌/外部中文字体、`Icon` 沿用 Fyne 矢量图标、`Size` 返回 Reims 密度参数、`Token()` 返回当前生效调色板。
 

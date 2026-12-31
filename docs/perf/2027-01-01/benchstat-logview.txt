@@ -1,0 +1,25 @@
+goos: windows
+goarch: amd64
+pkg: github.com/myoldhome/fyne-ui-kit/internal/fyneui
+cpu: 13th Gen Intel(R) Core(TM) i5-13500H
+                          │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-logview.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate1-logview.txt │
+                          │                                sec/op                                 │                      sec/op                       vs base               │
+LogViewAppendBatch5000-16                                                            455.2µ ± 14%                                       382.4µ ± 16%  -15.98% (p=0.015 n=6)
+LogViewStream2000-16                                                                182.14µ ± 39%                                       95.90µ ± 15%  -47.35% (p=0.002 n=6)
+geomean                                                                              287.9µ                                             191.5µ        -33.49%
+
+                          │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-logview.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate1-logview.txt │
+                          │                                 B/op                                  │                       B/op                        vs base               │
+LogViewAppendBatch5000-16                                                            1.598Mi ± 0%                                       1.579Mi ± 0%   -1.16% (p=0.002 n=6)
+LogViewStream2000-16                                                                 70.70Ki ± 1%                                       51.63Ki ± 1%  -26.97% (p=0.002 n=6)
+geomean                                                                              340.1Ki                                            289.0Ki       -15.04%
+
+                          │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-logview.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate1-logview.txt │
+                          │                               allocs/op                               │                    allocs/op                      vs base               │
+LogViewAppendBatch5000-16                                                             5502.0 ± 0%                                         601.5 ± 1%  -89.07% (p=0.002 n=6)
+LogViewStream2000-16                                                                  5499.5 ± 0%                                         597.5 ± 1%  -89.14% (p=0.002 n=6)
+geomean                                                                               5.501k                                              599.5       -89.10%
+
+                     │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-logview.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate1-logview.txt │
+                     │                                lines/s                                │                     lines/s                       vs base               │
+LogViewStream2000-16                                                            363.6k ± 28%                                       688.4k ± 17%  +89.32% (p=0.002 n=6)

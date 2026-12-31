@@ -198,16 +198,20 @@ func (w *Watermark) tileImage(width, height int) image.Image {
 	if tw <= 0 || th <= 0 {
 		return out
 	}
+	rowBytes := width * 4
+	srcStride := tile.Stride
+	// 按整行 memmove 平铺代替逐像素取模与 4 字节赋值：首次出现的图块行铺满整行，
+	// 其余同相位行直接从已铺好的行整行复制（同一图块行内容完全一致）。
 	for y := 0; y < height; y++ {
 		sy := y % th
-		for x := 0; x < width; x++ {
-			sx := x % tw
-			i := (y*width + x) * 4
-			ti := sy*tile.Stride + sx*4
-			out.Pix[i] = tile.Pix[ti]
-			out.Pix[i+1] = tile.Pix[ti+1]
-			out.Pix[i+2] = tile.Pix[ti+2]
-			out.Pix[i+3] = tile.Pix[ti+3]
+		dst := out.Pix[y*out.Stride : y*out.Stride+rowBytes]
+		if y == sy {
+			src := tile.Pix[sy*srcStride : sy*srcStride+tw*4]
+			for n := 0; n < width; {
+				n += copy(dst[n*4:], src) / 4
+			}
+		} else {
+			copy(dst, out.Pix[sy*out.Stride:sy*out.Stride+rowBytes])
 		}
 	}
 	return out

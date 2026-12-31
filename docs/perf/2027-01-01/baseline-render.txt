@@ -1,0 +1,31 @@
+goos: windows
+goarch: amd64
+pkg: github.com/myoldhome/fyne-ui-kit/internal/fyneui
+cpu: 13th Gen Intel(R) Core(TM) i5-13500H
+BenchmarkWatermarkTileImage/1280x800-16         	     349	   3392478 ns/op	 4096064 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	     352	   3966368 ns/op	 4096064 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	     302	   4018053 ns/op	 4096064 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	     301	   3942282 ns/op	 4096065 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1280x800-16         	     309	   4007171 ns/op	 4096065 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     145	   7785448 ns/op	 8298560 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     148	   8028827 ns/op	 8298560 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     156	   8136254 ns/op	 8298560 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     150	   7761932 ns/op	 8298560 B/op	       2 allocs/op
+BenchmarkWatermarkTileImage/1920x1080-16        	     148	   8251580 ns/op	 8298560 B/op	       2 allocs/op
+BenchmarkCircleProgressDraw/size_64-16          	   27753	     43091 ns/op	   16624 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_64-16          	   26415	     43257 ns/op	   16624 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_64-16          	   28168	     44177 ns/op	   16624 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_64-16          	   25616	     42362 ns/op	   16624 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_64-16          	   26485	     44194 ns/op	   16624 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_96-16          	   13779	     83551 ns/op	   41200 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_96-16          	   13278	     82994 ns/op	   41200 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_96-16          	   14298	     88001 ns/op	   41200 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_96-16          	   13956	     84752 ns/op	   41200 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_96-16          	   13567	     86203 ns/op	   41200 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_192-16         	    4538	    284897 ns/op	  147696 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_192-16         	    4442	    276039 ns/op	  147697 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_192-16         	    4588	    258684 ns/op	  147696 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_192-16         	    4590	    268976 ns/op	  147696 B/op	      46 allocs/op
+BenchmarkCircleProgressDraw/size_192-16         	    4626	    257028 ns/op	  147696 B/op	      46 allocs/op
+PASS
+ok  	github.com/myoldhome/fyne-ui-kit/internal/fyneui	45.779s

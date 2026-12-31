@@ -1,0 +1,31 @@
+goos: windows
+goarch: amd64
+pkg: github.com/myoldhome/fyne-ui-kit/theme
+cpu: 13th Gen Intel(R) Core(TM) i5-13500H
+              │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-theme.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate1-theme.txt │
+              │                               sec/op                                │                     sec/op                      vs base               │
+TokenLight-16                                                         477.15n ± 18%                                     20.92n ± 11%  -95.62% (p=0.002 n=6)
+TokenDark-16                                                          501.70n ±  2%                                     21.23n ±  3%  -95.77% (p=0.002 n=6)
+ThemeToken-16                                                         549.25n ±  4%                                     17.61n ±  4%  -96.79% (p=0.002 n=6)
+ThemeColor-16                                                         557.50n ±  3%                                     23.34n ±  4%  -95.81% (p=0.002 n=6)
+geomean                                                                520.3n                                           20.67n        -96.03%
+
+              │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-theme.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate1-theme.txt │
+              │                                B/op                                 │                   B/op                     vs base                    │
+TokenLight-16                                                            168.0 ± 0%                                    0.0 ± 0%  -100.00% (p=0.002 n=6)
+TokenDark-16                                                             168.0 ± 0%                                    0.0 ± 0%  -100.00% (p=0.002 n=6)
+ThemeToken-16                                                            168.0 ± 0%                                    0.0 ± 0%  -100.00% (p=0.002 n=6)
+ThemeColor-16                                                            168.0 ± 0%                                    0.0 ± 0%  -100.00% (p=0.002 n=6)
+geomean                                                                  168.0                                                   ?                      ¹ ²
+¹ summaries must be >0 to compute geomean
+² ratios must be >0 to compute geomean
+
+              │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\baseline-theme.txt │ D:\08-AiProject\fyne-ui-kit\docs\perf\2027-01-01\candidate1-theme.txt │
+              │                              allocs/op                              │                 allocs/op                  vs base                    │
+TokenLight-16                                                            42.00 ± 0%                                   0.00 ± 0%  -100.00% (p=0.002 n=6)
+TokenDark-16                                                             42.00 ± 0%                                   0.00 ± 0%  -100.00% (p=0.002 n=6)
+ThemeToken-16                                                            42.00 ± 0%                                   0.00 ± 0%  -100.00% (p=0.002 n=6)
+ThemeColor-16                                                            42.00 ± 0%                                   0.00 ± 0%  -100.00% (p=0.002 n=6)
+geomean                                                                  42.00                                                   ?                      ¹ ²
+¹ summaries must be >0 to compute geomean
+² ratios must be >0 to compute geomean
