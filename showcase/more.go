@@ -93,7 +93,7 @@ func buildMore(a *App) fyne.CanvasObject {
 		),
 	})
 	watermark := fyneui.NewWatermark(fyneui.WatermarkConfig{
-		Text:    "奥利普奇智 · 内部资料",
+		Text:    "内部测试水印",
 		Content: weekly,
 	})
 	a.watermarkDemo = watermark
