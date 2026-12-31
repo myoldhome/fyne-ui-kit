@@ -532,7 +532,7 @@ func newSidebar(a *App) *sidebar {
 		"overview": fyneui.IconBox, "basic": fyneui.IconType, "notice": fyneui.IconBell, "input": fyneui.IconInput,
 		"form": fyneui.IconFormCheck, "data": fyneui.IconTable, "feedback": fyneui.IconMessage, "nav": fyneui.IconCompass,
 		"advanced": fyneui.IconCompass, "pickers": fyneui.IconSliders, "tablepro": fyneui.IconTable,
-		"more": fyneui.IconStar,
+		"more": fyneui.IconStar, "extra": fyneui.IconImage,
 	}
 	for _, p := range ComponentPages {
 		key := p.Key

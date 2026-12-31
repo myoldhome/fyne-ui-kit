@@ -60,6 +60,8 @@ const (
 	IconMore         IconName = "ellipsis"
 	IconXCircle      IconName = "x-circle"
 	IconStar         IconName = "star"
+	IconImage        IconName = "image"
+	IconArrowUp      IconName = "arrow-up"
 )
 
 // iconPaths 是各图标的 SVG 内部路径（来自 lucide 风格的 24 网格图标）。
@@ -107,6 +109,8 @@ var iconPaths = map[IconName]string{
 	IconMore:         `<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>`,
 	IconXCircle:      `<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>`,
 	IconStar:         `<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>`,
+	IconImage:        `<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>`,
+	IconArrowUp:      `<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>`,
 }
 
 type iconCacheKey struct {

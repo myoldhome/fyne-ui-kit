@@ -82,6 +82,13 @@ var shots = []shot{
 	{"mentions-open", "more", false, "mentions", 0},
 	{"transfer-selected", "more", false, "transferselected", 0},
 	{"more-bottom-light", "more", false, "", 760},
+	{"extra-light", "extra", false, "", 0},
+	{"extra-dark", "extra", true, "", 0},
+	{"colorpicker-open", "extra", false, "colorpicker", 0},
+	{"extra-carousel-light", "extra", false, "", 430},
+	{"extra-bottom-light", "extra", false, "", 900},
+	{"image-preview", "extra", false, "imagepreview", 0},
+	{"tour-open", "extra", false, "tour", 900},
 }
 
 func main() {
@@ -160,6 +167,12 @@ func main() {
 			sc.OpenDemoMentions()
 		case "transferselected":
 			sc.CheckDemoTransfer()
+		case "colorpicker":
+			sc.OpenDemoColorPicker()
+		case "imagepreview":
+			sc.OpenDemoImagePreview()
+		case "tour":
+			sc.OpenDemoTour()
 		}
 
 		time.Sleep(60 * time.Millisecond)

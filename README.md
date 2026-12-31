@@ -296,14 +296,58 @@ Rate 评分（半星 / 清除 / 禁用）、Mentions 提及（@ 触发、键盘�
 
 ![水印与二维码](preview/more-bottom-light.png)
 
-`preview/` 目录共 54 张，全部由 `cmd/preview` 重新生成。
+### 引导与媒体（第四批 Ant Design 对齐能力）
+
+ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片预览、FloatButton 悬浮按钮与 Tour 漫游引导。
+
+#### 页面总览（浅色）
+
+颜色选择与日历：触发框、16 色预设 + 十六进制面板，周一开头的 6 行月历与禁用日期。
+
+![引导与媒体 · 浅色](preview/extra-light.png)
+
+#### 页面总览（深色）
+
+![引导与媒体 · 深色](preview/extra-dark.png)
+
+#### ColorPicker 颜色面板
+
+8 列预设色板、当前色勾选、十六进制输入与清空。
+
+![ColorPicker 颜色面板](preview/colorpicker-open.png)
+
+#### Carousel / Anchor / Image
+
+轮播支持箭头、指示点与循环切换；锚点带当前指示条；图片支持占位、悬停蒙层与预览。
+
+![走马灯 · 锚点 · 图片](preview/extra-carousel-light.png)
+
+#### FloatButton 与 Tour
+
+圆形 / 胶囊悬浮按钮（角标、红点、禁用态）与锚定目标控件的分步引导气泡。
+
+![悬浮按钮与漫游引导](preview/extra-bottom-light.png)
+
+#### Image 全屏预览
+
+点击图片打开全屏预览，点击任意位置或右上角关闭。
+
+![Image 全屏预览](preview/image-preview.png)
+
+#### Tour 漫游引导
+
+气泡自动锚定目标按钮并显示步骤进度（1 / 2），提供上一步 / 下一步 / 完成。
+
+![Tour 漫游引导](preview/tour-open.png)
+
+`preview/` 目录共 61 张，全部由 `cmd/preview` 重新生成。
 
 ## 特性
 
 - **Reims 令牌单一来源**：所有颜色、间距、圆角、字号集中在 `theme/tokens.go`，组件与示例一律从 `theme.Token` 取色，无散落 hex。
 - **浅/深两套主题**：`theme.New()` 跟随系统；`theme.Light()` / `theme.Dark()` / `theme.Forced(variant)` 强制指定变体，运行时可即时切换。
-- **自绘关键控件**：Button、IconButton、Input、SearchBox、Segmented、InputNumber、Select（多选/搜索/键盘导航/弹层高度自适应）、AutoComplete（键盘导航/高度自适应）、Cascader、TreeSelect、DatePicker（日期/月份/年份/范围）、RangePicker、TimePicker、Mentions、Transfer、Rate、Watermark、QRCode、Switch、Slider、Tag、Badge（含 Soft 胶囊）、Avatar、Card、Alert、Table（列宽拖拽/列筛选/汇总行/树形数据/单元格编辑）、Tabs、Menu、Breadcrumb、Steps、Collapse、Pagination、Descriptions、Statistic、CircleProgress、Skeleton、Tooltip、Tree（半选/父节点回写/严格模式/搜索/懒加载）、Upload（异步队列/并发/取消/重试/拖放）、List、Timeline、Result、Form（纵向/横向/内联）与 FormList 等按 Reims 密度自绘，不套用 Fyne 默认的大圆角与宽松内边距。
-- **lucide 线性 SVG 图标**：`Icon` / `IconButton` 支持 40 个 24×24 网格、1.75 描边的线性图标（按名 + 色缓存为 `fyne.StaticResource`），按钮、徽标、空态、弹窗关闭、日期/时间、上传、轻提示、通知、面包屑、分页、步骤条与表格操作列统一使用。
+- **自绘关键控件**：Button、IconButton、Input、SearchBox、Segmented、InputNumber、Select（多选/搜索/键盘导航/弹层高度自适应）、AutoComplete（键盘导航/高度自适应）、Cascader、TreeSelect、DatePicker（日期/月份/年份/范围）、RangePicker、TimePicker、ColorPicker、Calendar、Carousel、Anchor、Image、FloatButton、Tour、Mentions、Transfer、Rate、Watermark、QRCode、Switch、Slider、Tag、Badge（含 Soft 胶囊）、Avatar、Card、Alert、Table（列宽拖拽/列筛选/汇总行/树形数据/单元格编辑）、Tabs、Menu、Breadcrumb、Steps、Collapse、Pagination、Descriptions、Statistic、CircleProgress、Skeleton、Tooltip、Tree（半选/父节点回写/严格模式/搜索/懒加载）、Upload（异步队列/并发/取消/重试/拖放）、List、Timeline、Result、Form（纵向/横向/内联）与 FormList 等按 Reims 密度自绘，不套用 Fyne 默认的大圆角与宽松内边距。
+- **lucide 线性 SVG 图标**：`Icon` / `IconButton` 支持 45 个 24×24 网格、1.75 描边的线性图标（按名 + 色缓存为 `fyne.StaticResource`），按钮、徽标、空态、弹窗关闭、日期/时间、上传、轻提示、通知、面包屑、分页、步骤条与表格操作列统一使用。
 - **页内浮层**：`OverlayHost` 统一承载 Modal / Confirm / Message / Notification / Drawer / Popconfirm / Popover，全部绘制在页面画布内，不弹出系统级窗口；Modal 支持描述文字、`Validate` 校验与 `DisableOK`，Drawer 支持左右停靠与 Footer，Popover/Popconfirm 相对锚点定位并自动翻转/夹取，轻提示在右下角堆叠，通知提醒在右上角堆叠并支持操作按钮与自动关闭。
 - **内嵌中文字体**：`theme/assets/` 随二进制内嵌 Noto Sans SC 子集（常规 + SemiBold，各约 2.4MB，SIL OFL 1.1），开箱即显示中文，无需系统字体或网络（见下文「字体说明」）。
 
@@ -764,7 +808,59 @@ upload.Cancel(0)
 upload.Retry(0)
 ```
 
-## 组件总表（63 个）
+### 11. 颜色、日历、走马灯、图片与引导
+
+```go
+// 颜色选择：默认色板由主题令牌派生，也可通过 Presets 指定
+picker := fyneui.NewColorPicker(fyneui.ColorPickerConfig{
+	Value:      color.NRGBA{R: 0, G: 122, B: 255, A: 255},
+	AllowClear: true,
+	OnChanged:  func(c color.Color) {},
+})
+
+// 日历：周一开头、可禁用日期、可翻月 / 回到今天
+cal := fyneui.NewCalendar(fyneui.CalendarConfig{
+	Value:        time.Now(),
+	DisabledDate: func(d time.Time) bool { return d.Weekday() == time.Sunday },
+	OnChanged:    func(d time.Time) {},
+})
+
+// 走马灯：每项会被拉伸到指定尺寸
+carousel := fyneui.NewCarousel(fyneui.CarouselConfig{
+	Items:  []fyne.CanvasObject{slide1, slide2, slide3},
+	Width:  760, Height: 260,
+	OnChanged: func(i int) {},
+})
+
+// 图片：占位、Fyne 资源 / 本地文件 / 已解码图像，点击打开全屏预览
+img := fyneui.NewImage(fyneui.ImageConfig{
+	File:   "cover.png",
+	Width:  360, Height: 200,
+	Alt:    "项目封面",
+})
+
+// 锚点与悬浮按钮
+anchor := fyneui.NewAnchor(fyneui.AnchorConfig{
+	Items:    []fyneui.AnchorItem{{Key: "intro", Title: "概览"}, {Key: "api", Title: "API"}},
+	OnSelect: func(key string) {},
+})
+fab := fyneui.NewFloatButton(fyneui.FloatButtonConfig{
+	Icon: fyneui.IconArrowUp, Type: fyneui.FloatPrimary, Badge: "3",
+	OnTapped: func() {},
+})
+
+// 漫游引导：气泡锚定 Target；无目标时居中
+tour := fyneui.NewTour(fyneui.TourConfig{
+	Steps: []fyneui.TourStep{
+		{Title: "新建任务", Description: "从这里创建任务。", Target: newTaskBtn},
+		{Title: "导出报表", Description: "导出当前筛选结果。", Target: exportBtn},
+	},
+	OnFinish: func() {},
+})
+tour.Open()
+```
+
+## 组件总表（70 个）
 
 | 分类 | 组件 | 构造 / 入口 | 说明 |
 | --- | --- | --- | --- |
@@ -801,6 +897,10 @@ upload.Retry(0)
 | 数据录入 | Transfer 穿梭框 | `NewTransfer(TransferConfig)` | 左右双栏、搜索过滤、表头全选、勾选移动（`CheckKeys`/`MoveRight`/`MoveLeft`）、禁用条目；`TargetKeys`/`SetTargetKeys`/`SetDataSource`、`OnChanged` |
 | 数据显示 | Watermark 水印 | `NewWatermark(WatermarkConfig)` | 包裹任意 `Content`，将文字渲染为旋转（默认 -22°）低透明度 tile 平铺覆盖；`Text`/`FontSize`/`Color`/`Opacity`/`Rotate`/`GapX`/`GapY`、`SetText`/`SetContent`/`SetOpacity` |
 | 数据显示 | QRCode 二维码 | `NewQRCode(QRCodeConfig)` | 基于 `skip2/go-qrcode` 本地生成矩阵，Raster 逐像素绘制并保留 2 模块静区；`Level` L/M/Q/H、`Size`、前景/背景色、`SetText`/`SetLevel`/`SetSize` |
+| 数据显示 | Image 图片 | `NewImage(ImageConfig)` | `Resource` / `File` / `Image` 三种来源，无图占位（图标 + `Alt`）、悬停蒙层、点击全屏预览（`OpenPreview`/`ClosePreview`/`PreviewOpen`）、`Fit`（Contain/Cover/Stretch）、`CornerRadius`、`DisablePreview`、`SetResource`/`SetFile`/`SetImage`/`SetSize` |
+| 数据显示 | Carousel 走马灯 | `NewCarousel(CarouselConfig)` | 全尺寸切换子视图、左右箭头、底部指示点（可点击）、循环切换、自动播放（`Autoplay`/`Interval`/`SetAutoplay`/`StopAutoplay`）、`HideArrows`/`HideIndicators`、`SetIndex`/`Next`/`Prev`/`SetItems` |
+| 数据录入 | ColorPicker 颜色选择 | `NewColorPicker(ColorPickerConfig)` | 32px 触发框（色块 + 十六进制 + 清空）、默认 16 色预设（令牌派生，可由 `Presets` 覆盖）、十六进制输入（`#RGB`/`#RRGGBB`/`#RRGGBBAA`）、`AllowClear`、`Open`/`Close`/`PopupOpen`、`SetValue`/`SetDisabled`/`OnChanged` |
+| 数据录入 | Calendar 日历 | `NewCalendar(CalendarConfig)` | 固定 276×308 月历、周一开头 6×7 网格、选中蓝底 / 今天蓝描边 / 非本月置灰、`DisabledDate`、上/下月与「今天」按钮、`Value`/`SetValue`/`Month`/`SetMonth`/`PrevMonth`/`NextMonth`/`GoToday` |
 | 数据录入 | Tree 树形控件 | `NewTree(TreeConfig)` | 展开/折叠、选中、复选级联与半选、父节点回写、`CheckStrictly` 严格模式、节点搜索（`SetSearch`/`VisibleRowCount`）、`LoadData` 懒加载、禁用节点、`SetNodes`/`ExpandAll`/`CollapseAll`/`SetCheckedKeys` |
 | 数据录入 | Upload 上传 | `NewUpload(UploadConfig)` | 点击/拖放选择文件（`AttachDrop`/`HandleDrop`）、`Accept` 扩展名过滤、异步队列与 `Concurrency` 并发、`UploadFunc` 进度回报、取消（`Cancel`）/重试（`Retry`）、`OnUploaded`/`OnFailed`、错误与取消态、`MaxCount`/`MaxSizeMB` |
 | 数据显示 | Table 表格 | `NewTable(TableConfig)` | 固定表头、虚拟滚动、列排序、多选、Tag 单元格、空态；列宽拖拽（`Resizable`/`Width`/`MinWidth`）、列筛选弹层（`Filterable`/`OpenColumnFilter`）、汇总行（`Summary`）、树形数据（`TreeChildrenKey`/`ExpandedKeys`/`DefaultExpandAll`）、单元格编辑（`Editable`/`OpenCellEditor`/`CommitEdit`/`CancelEdit`） |
@@ -831,6 +931,9 @@ upload.Retry(0)
 | 导航 | Steps 步骤条 | `NewSteps(StepsConfig)` | 水平等宽步骤、完成/当前/未到状态、语义色、点击切换回调 |
 | 导航 | Pagination 分页 | `NewPagination(PaginationConfig)` | 28px 页码按钮、省略号算法、`SetTotal`/`SetCurrent`/`Change` |
 | 导航 | Collapse 折叠面板 | `NewCollapse(CollapseConfig)` | 单项/多项展开、手风琴模式、`Active`/`SetActive`/`Toggle` |
+| 导航 | Anchor 锚点 | `NewAnchor(AnchorConfig)` | 纵向锚点导航、左侧细轨 + 系统蓝当前指示条、悬停高亮、点击回调 `OnSelect`/`OnChange`、`Active`/`SetActive`/`SetItems` |
+| 导航 | Tour 漫游引导 | `NewTour(TourConfig)` | 步骤列表 `TourStep{Title,Description,Target}`、气泡锚定目标控件并自动翻转/夹取（无目标时居中）、`1 / N` 进度、上一步/下一步/完成/关闭、`Open`/`Close`/`Next`/`Prev`/`Current`/`PopupOpen`、`OnChange`/`OnFinish`/`OnClose` |
+| 反馈 | FloatButton 悬浮按钮 | `NewFloatButton(FloatButtonConfig)` | 44px 圆形或胶囊按钮、`FloatPrimary`/`FloatDefault`、`Badge` 角标 / `Dot` 红点、图标 + 文字、悬停/按下/禁用态、`SetIcon`/`SetText`/`SetBadge`/`SetDisabled` |
 
 ### API 约定
 
@@ -838,6 +941,7 @@ upload.Retry(0)
 - 动态更新通过方法完成：`SetText`、`SetValue`、`SetValues`、`SetRange`、`SetOptions`、`SetDisabled`、`SetLoading`、`SetStatus`、`SetRows`、`SetActive`、`SetError`、`SetChecked`、`SetSelected`、`SetIcon`、`SetItems`、`SetTotal`、`SetCurrent`、`Change`、`Toggle`、`Show`/`Hide`、`Open`/`Close`、`SetDate`/`SetTime`、`ExpandAll`/`CollapseAll`/`SetCheckedKeys`、`AddFile`/`SetProgress`/`Remove`/`Clear`、`SetFiles`、`AddItem`/`RemoveItem`、`Add`/`Remove`。
 - 第二批增强 API：Table 的 `SetFilter`/`ClearFilter`/`ClearFilters`/`ActiveFilters`/`OpenColumnFilter`/`CloseColumnFilter`、`Expand`/`Collapse`/`ToggleExpanded`/`ExpandAll`/`CollapseAll`/`SetExpandedKeys`/`ExpandedKeys`、`OpenCellEditor`/`CommitEdit`/`CancelEdit`；Tree 的 `SetSearch`/`SearchKeyword`/`ClearSearch`/`VisibleRowCount`/`SetNodes`；Upload 的 `Cancel`/`Retry`/`HandleDrop`/`AttachDrop`；Select 与 AutoComplete 支持方向键/回车/Esc 键盘操作，FormList 增删行自动重排外层容器。
 - 第三批新增组件 API：Rate（`Value`/`SetValue`/`Clear`/`SetDisabled`）、Mentions（`Text`/`Value`/`SetText`/`SetValue`/`SetOptions`/`SetDisabled`/`Open`/`Close`/`PopupOpen`）、Transfer（`TargetKeys`/`SetTargetKeys`/`SetDataSource`/`CheckKeys`/`MoveRight`/`MoveLeft`/`OnChanged`）、Watermark（`Text`/`SetText`/`SetContent`/`SetOpacity`）、QRCode（`Text`/`SetText`/`SetLevel`/`SetSize`）。
+- 第四批新增组件 API：ColorPicker（`Value`/`SetValue`/`SetDisabled`/`Open`/`Close`/`PopupOpen`/`OnChanged`）、Calendar（`Value`/`SetValue`/`Month`/`SetMonth`/`PrevMonth`/`NextMonth`/`GoToday`/`SetDisabledDate`/`OnChanged`）、Carousel（`CurrentIndex`/`Len`/`SetIndex`/`Next`/`Prev`/`SetItems`/`SetAutoplay`/`StopAutoplay`）、Anchor（`Active`/`SetActive`/`SetItems`/`OnSelect`/`OnChange`）、Image（`SetResource`/`SetFile`/`SetImage`/`SetSize`/`SetFit`/`SetAlt`/`OpenPreview`/`ClosePreview`/`PreviewOpen`）、FloatButton（`SetIcon`/`SetText`/`SetBadge`/`SetDisabled`）、Tour（`Open`/`Close`/`Next`/`Prev`/`Current`/`Len`/`PopupOpen`/`SetSteps`/`OnChange`/`OnFinish`/`OnClose`）。
 - 需要回调或交互的组件实现 `fyne.Tappable` / `desktop.Hoverable` / `desktop.Keyable` / `fyne.Draggable`。
 - 颜色不直接使用 `color.NRGBA` 字面量，统一取 `theme.Token` 或 `theme/paletteCurrent`；图标通过 `IconResource(name, color)` 动态取当前主题色。
 - 浮层宿主 `OverlayHost` 额外提供 `ModalCount()` / `CloseModals()` / `NotificationCount()` / `CloseNotifications()` / `DrawerCount()` / `CloseDrawers()` / `PopoverCount()` / `ClosePopovers()`，便于测试与路由切换时统一收起。
@@ -903,7 +1007,7 @@ Fyne v2 只解析单字体文件（TTF/OTF），不解析 TTC 字体集合。为
 # 启动真实窗口演示（1280×800）
 go run ./cmd/showcase
 
-# 离屏渲染 54 张截图到 preview/（可加 -out 指定目录）
+# 离屏渲染 61 张截图到 preview/（可加 -out 指定目录）
 go run ./cmd/preview -out preview
 
 # 只重生成某一张
@@ -914,7 +1018,7 @@ Showcase 是一个完整的「项目工作台」：
 
 - **外壳**：40px 标题栏（折叠侧栏按钮 + 蓝色 R 品牌标 + 「项目工作台」+ 居中命令式搜索框「搜索任务 Ctrl K」+ 主题切换），224px 侧栏可折叠，底部 28px 状态栏显示进行中/已逾期/本周截止计数、进度条与同步时间。
 - **项目工作台页面**：任务看板（三列，可切换显示已完成列）、任务列表（搜索 + 状态筛选 Segmented + 自绘表格 + 真实分页，每页 8 条）、里程碑、成员、设置（主题模式、显示已完成列、导出 JSON、清空已完成确认）。
-- **组件库页面（12 页）**：组件总览（63 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）。
+- **组件库页面（13 页）**：组件总览（70 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）、引导与媒体（ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片预览、FloatButton 悬浮按钮、Tour 漫游引导）。
 - **交互**：项目筛选、状态筛选、关键字搜索、任务列表分页、完成任务（可撤回为待办）、删除确认、新建任务（标题/日期校验 + 优先级分段选择）、清空已完成二次确认、导出任务清单、侧栏折叠、浅/深/跟随系统主题切换、右下角轻提示、右上角通知提醒、悬停文字提示。
 
 `showcase/data.go` 为内存种子数据（10 个任务、4 个成员、3 个项目、3 个里程碑），逾期与本周截止按当天日期动态计算，退出不持久化。
@@ -936,7 +1040,8 @@ go test ./... -count=1
 - `batch1_test.go`：Select 多选搜索/取消勾选/清空与 Tag 折叠、AutoComplete 输入过滤/选择/禁用、Cascader 展开/叶子提交/`ChangeOnSelect`、TreeSelect 单选与多选、DatePicker 禁用日期/月份/年份翻页、RangePicker 两次点击/反向排序/禁用/SetRange/Clear、Form 横排/内联/校验与增删项、FormList 增删与 MinItems/MaxItems 限制。
 - `p1_test.go`：第二批能力测试——Select/AutoComplete 键盘导航与过滤后弹层高度自适应、RangePicker 关闭时清理未提交草稿、FormList 增删行外层重排、Table 列筛选与汇总行、树形表格/列宽拖拽/单元格编辑、Tree 半选/父节点回写/严格模式/搜索/懒加载、Upload 异步队列并发/取消/重试/Accept 与拖放。
 - `p2_components_test.go`：第三批组件测试——Rate 半星点击/清除/悬停预览/禁用/整星取整、Mentions `@` 触发/过滤/回车插入/Esc 关闭/选项更新/禁用、Transfer 勾选移动/行点击/禁用项/搜索全选/`SetTargetKeys`/`SetDataSource`/按钮禁用态、QRCode 矩阵生成/尺寸/级别/空内容、Watermark tile 生成与内容撑满、Input 文本与占位符实际绘制回归。
-- `showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染。
+- `p3_components_test.go`：第四批组件测试——FloatButton 圆形/胶囊/角标/禁用、Anchor 点击切换与 `SetItems` 回退、ColorPicker 十六进制解析/预设点击/应用/清除/禁用、Calendar 日期点击/禁用日/翻月/今天、Carousel 切换/回绕/指示点/SetItems/隐藏控件、Image 占位/资源/文件/已解码图像/全屏预览/自定义点击、Tour 打开/上一步/下一步/完成/关闭/无目标居中。
+- `showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染。
 
 首次 `go test` 需要链接 Fyne 的 CGO 依赖，耗时可能数分钟；后续会命中构建缓存。
 
@@ -959,9 +1064,10 @@ P0（DatePicker、TimePicker、Tree、Upload、Drawer、Popconfirm、Result、Ti
 
 第三批 Ant Design 对齐能力已完成：Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码；同时修复 Input 内层 Entry 未参与布局导致文本/占位符不显示的问题。
 
-后续计划补齐的 Ant Design 组件与能力：
+第四批 Ant Design 对齐能力已完成：ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片与全屏预览、FloatButton 悬浮按钮、Tour 漫游引导。
 
-- **P1 剩余**：ColorPicker、Image、Calendar、Carousel、Tour、Anchor、FloatButton。
+后续计划补齐的 Ant Design 能力：
+
 - **P2 剩余**：Flex / 响应式 Grid 与 Layout、Splitter、ConfigProvider 与 locale；Table 展开行 / 固定列 / 虚拟列宽持久化。
 
 ## 许可与归属

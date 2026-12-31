@@ -43,6 +43,7 @@ var ComponentPages = []PageInfo{
 	{"pickers", "选择增强与表单", "选择增强与表单", "多选搜索 Select、AutoComplete、Cascader、TreeSelect、月份/年份/范围 DatePicker、横向/内联 Form 与动态 FormList。"},
 	{"tablepro", "高级表格与树", "高级表格与树", "树形 Table、列筛选弹层、列宽拖拽、单元格编辑、汇总行；Tree 半选 / 严格模式 / 搜索 / 懒加载；Upload 取消 / 重试 / 拖放。"},
 	{"more", "协作与展示", "协作与展示", "评分 Rate、提及 Mentions、穿梭框 Transfer、水印 Watermark 与二维码 QRCode。"},
+	{"extra", "引导与媒体", "引导与媒体", "颜色选择 ColorPicker、日历 Calendar、走马灯 Carousel、锚点 Anchor、图片 Image、悬浮按钮 FloatButton 与漫游引导 Tour。"},
 }
 
 // Pages 是全部可导航页（顺序即测试覆盖顺序）。
@@ -53,7 +54,7 @@ var Pages = []PageInfo{
 	{"members", "成员", "成员", ""},
 	ComponentPages[0], ComponentPages[1], ComponentPages[2], ComponentPages[3],
 	ComponentPages[4], ComponentPages[5], ComponentPages[6], ComponentPages[7], ComponentPages[8], ComponentPages[9],
-	ComponentPages[10], ComponentPages[11],
+	ComponentPages[10], ComponentPages[11], ComponentPages[12],
 	{"settings", "设置", "设置", ""},
 }
 
@@ -97,6 +98,12 @@ type App struct {
 	transferDemo             *fyneui.Transfer
 	watermarkDemo            *fyneui.Watermark
 	qrDemo                   *fyneui.QRCode
+	colorPickerDemo          *fyneui.ColorPicker
+	calendarDemo             *fyneui.Calendar
+	carouselDemo             *fyneui.Carousel
+	anchorDemo               *fyneui.Anchor
+	imageDemo                *fyneui.Image
+	tourDemo                 *fyneui.Tour
 
 	// 工作台数据（内存态）
 	tasks         []Task
@@ -160,6 +167,8 @@ func New(v fyne.ThemeVariant) *App {
 			a.pages[p.Key] = buildTablePro(a)
 		case "more":
 			a.pages[p.Key] = buildMore(a)
+		case "extra":
+			a.pages[p.Key] = buildExtra(a)
 		}
 	}
 

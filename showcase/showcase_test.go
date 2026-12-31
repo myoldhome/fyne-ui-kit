@@ -440,3 +440,52 @@ func TestMorePageInNavigation(t *testing.T) {
 		t.Fatalf("more 页应可导航，实际 %q", app.Active())
 	}
 }
+
+func TestExtraDemos(t *testing.T) {
+	app := New(fyneTheme.VariantLight)
+	w := test.NewWindow(app.Root())
+	w.Resize(fyne.NewSize(1280, 800))
+	defer w.Close()
+	app.SetPage("extra")
+	if app.Active() != "extra" {
+		t.Fatalf("应切换到引导与媒体页，实际 %q", app.Active())
+	}
+	if img := w.Canvas().Capture(); img == nil {
+		t.Fatal("引导与媒体页截图失败")
+	}
+	if app.carouselDemo == nil || app.calendarDemo == nil || app.anchorDemo == nil || app.imageDemo == nil {
+		t.Fatal("extra 页演示控件应初始化")
+	}
+	app.OpenDemoColorPicker()
+	if app.colorPickerDemo == nil || !app.colorPickerDemo.PopupOpen() {
+		t.Fatal("OpenDemoColorPicker 应打开颜色弹层")
+	}
+	_ = w.Canvas().Capture()
+	app.colorPickerDemo.Close()
+	app.OpenDemoImagePreview()
+	if app.imageDemo == nil || !app.imageDemo.PreviewOpen() {
+		t.Fatal("OpenDemoImagePreview 应打开图片预览")
+	}
+	_ = w.Canvas().Capture()
+	app.imageDemo.ClosePreview()
+	app.OpenDemoTour()
+	if app.tourDemo == nil || !app.tourDemo.PopupOpen() {
+		t.Fatal("OpenDemoTour 应打开漫游引导")
+	}
+	_ = w.Canvas().Capture()
+	app.tourDemo.Next()
+	_ = w.Canvas().Capture()
+	app.tourDemo.Close()
+	// 走马灯演示可切换。
+	before := app.carouselDemo.CurrentIndex()
+	app.carouselDemo.Next()
+	if app.carouselDemo.CurrentIndex() == before {
+		t.Fatal("走马灯 Next 应切换下标")
+	}
+	_ = w.Canvas().Capture()
+	// 深色下重新构建页面并截图。
+	app.SetTheme(fyneTheme.VariantDark)
+	app.SetPage("extra")
+	_ = w.Canvas().Capture()
+	app.SetTheme(fyneTheme.VariantLight)
+}
