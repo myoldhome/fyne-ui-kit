@@ -209,6 +209,29 @@ func TestSwitchToggle(t *testing.T) {
 	}
 }
 
+func TestSwitchKnobMovesOnToggle(t *testing.T) {
+	sw := NewSwitch(SwitchConfig{Checked: true})
+	w := test.NewWindow(sw)
+	defer w.Close()
+	w.Resize(fyne.NewSize(60, 28))
+	_ = w.Canvas().Capture()
+	onX := sw.render.knob.Position().X
+	if onX != switchW-knobSz-2 {
+		t.Fatalf("开启态圆点应在右侧 x=%.1f，实际 %.1f", switchW-knobSz-2, onX)
+	}
+	test.Tap(sw)
+	_ = w.Canvas().Capture()
+	if sw.Checked() {
+		t.Fatal("点击后应关闭")
+	}
+	if offX := sw.render.knob.Position().X; offX != 2 {
+		t.Fatalf("关闭态圆点应回到左侧 x=2，实际 %.1f", offX)
+	}
+	if sw.render.track.FillColor == nil {
+		t.Fatal("轨道颜色不应为空")
+	}
+}
+
 func TestSliderSnapAndTap(t *testing.T) {
 	last := -1.0
 	s := NewSlider(SliderConfig{Min: 0, Max: 100, Step: 5, Value: 60, OnChanged: func(v float64) { last = v }})

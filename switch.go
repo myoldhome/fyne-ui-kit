@@ -139,6 +139,8 @@ func (r *switchRenderer) MinSize() fyne.Size { return fyne.NewSize(switchW, swit
 
 func (r *switchRenderer) Refresh() {
 	r.owner.apply()
+	// 开关圆点位置由 Checked 决定，状态切换后必须重新布局才能滑到右侧/左侧。
+	r.Layout(r.owner.Size())
 	r.track.Refresh()
 	r.knob.Refresh()
 }
