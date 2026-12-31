@@ -83,6 +83,7 @@ go test ./... -count=1
 - 根目录 `fyneui.go` 是唯一公开门面：新增或调整组件时，同步更新类型别名、常量转发与构造函数包装。漏改会让 `fyneui_test.go` 编译失败。
 - 颜色、间距、圆角一律取 `theme.Token` 与 `theme` 常量，不在组件内硬编码颜色字面量。
 - 文档分工：`README.md` 是落地页与导航；使用片段放 `docs/GUIDE.md`；API 签名放 `docs/API.md`（权威来源）；组件索引放 `docs/COMPONENTS.md`；主题与字体放 `docs/THEME.md`；截图清单放 `docs/screenshots/README.md`。同一内容只维护一份，其余位置链接过去。
+- 项目文档（仓库根目录）：`PRD-脚本控制台基础能力.md` 管需求、验收与决策记录；`实施计划-脚本控制台基础能力-M0-M2.md` 管任务拆解与进度勾选（唯一勾选处）；`COMPETITIVE-ANALYSIS.md` 是带日期的竞品分析快照，过期后整篇复核。`CHANGELOG.md` 待办只保留里程碑摘要并链接到计划文档。
 - 新增组件或配置项需同步更新 `docs/API.md`、`docs/COMPONENTS.md`（组件总表）、`docs/GUIDE.md`（如涉及新的组合场景）与 `README.md` 的组件分类概览，并补充预览截图与 `docs/screenshots/README.md` 对应条目。
 - 不要提交构建产物；`bin/`、`*.exe` 已在 `.gitignore` 中忽略。
 

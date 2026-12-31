@@ -22,6 +22,9 @@
 | [开发与自检](CONTRIBUTING.md) | 环境、常用命令、Showcase 与截图生成、测试清单、提交与版本约定 |
 | [更新日志与待办](CHANGELOG.md) | 版本变更记录与 Roadmap 待办 |
 | [归属与许可](NOTICE.md) | 第三方项目、字体与图标许可 |
+| [PRD · 脚本控制台基础能力](PRD-脚本控制台基础能力.md) | v1.0 定稿：背景、目标用户、核心需求、优先级、业务指标、边界约束与验收标准 |
+| [实施计划 · M0–M2](实施计划-脚本控制台基础能力-M0-M2.md) | 脚本控制台能力的任务拆解、估时、退出闸门与进度勾选（进度唯一维护处） |
+| [竞品分析](COMPETITIVE-ANALYSIS.md) | 2026-12-31 快照：Fyne / Wails FluidUI / Gio / GPUI Kit 对比与 90 天行动建议 |
 
 ## 截图精选
 
@@ -180,6 +183,9 @@ fyne-ui-kit/
 ├── .github/                  # GitHub Actions CI、Issue 模板与 PR 模板
 ├── CHANGELOG.md              # 版本变更与待办事项
 ├── CONTRIBUTING.md           # 开发环境、常用命令、测试与截图生成、提交约定
+├── PRD-脚本控制台基础能力.md  # 脚本控制台基础能力 PRD（v1.0 定稿）
+├── 实施计划-脚本控制台基础能力-M0-M2.md # M0–M2 实施计划与进度清单
+├── COMPETITIVE-ANALYSIS.md   # 竞品分析报告（2026-12-31 快照）
 ├── README.md / NOTICE.md / LICENSE
 ├── go.mod / go.sum / .gitignore
 ```
