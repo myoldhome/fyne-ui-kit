@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2/app"
 	fyneTheme "fyne.io/fyne/v2/theme"
 
-	"github.com/myoldhome/fyne-ui-kit/showcase"
+	"github.com/myoldhome/fyne-ui-kit/internal/showcase"
 	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 

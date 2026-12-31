@@ -1,6 +1,6 @@
-// Preview 使用 Fyne 测试驱动离屏渲染 Showcase，并把各页面截图写入 preview/ 目录。
+// Preview 使用 Fyne 测试驱动离屏渲染 Showcase，并把各页面截图写入 docs/screenshots/ 目录。
 //
-//	go run ./cmd/preview -out preview
+//	go run ./cmd/preview -out docs/screenshots
 package main
 
 import (
@@ -16,7 +16,7 @@ import (
 	fyneTheme "fyne.io/fyne/v2/theme"
 
 	fyneui "github.com/myoldhome/fyne-ui-kit"
-	"github.com/myoldhome/fyne-ui-kit/showcase"
+	"github.com/myoldhome/fyne-ui-kit/internal/showcase"
 )
 
 type shot struct {
@@ -92,7 +92,7 @@ var shots = []shot{
 }
 
 func main() {
-	out := flag.String("out", "preview", "输出目录")
+	out := flag.String("out", "docs/screenshots", "输出目录")
 	only := flag.String("only", "", "只生成指定名称的截图（调试用）")
 	flag.Parse()
 

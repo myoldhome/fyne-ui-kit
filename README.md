@@ -9,11 +9,32 @@
 - 演示程序：`cmd/showcase`（1280×800，一体化标题栏 + 224px 侧栏 + 28px 状态栏，浅/深色切换）
 - 截图生成：`cmd/preview`（基于 Fyne 测试驱动离屏渲染，无需真实显示器）
 - 内嵌字体与线性 SVG 图标，克隆即可编译，不依赖系统字体
-- 相关文档：[API 参考](API.md) · [更新日志与待办](CHANGELOG.md) · [归属与许可](NOTICE.md)
+- 相关文档：[API 参考](docs/API.md) · [更新日志与待办](CHANGELOG.md) · [归属与许可](NOTICE.md)
+
+## 项目结构
+
+```text
+fyne-ui-kit/
+├── *.go                      # 根包 fyneui：全部公开组件（Go 要求同包源码位于同一目录）
+├── theme/                    # 主题子包：Reims 令牌、明暗主题、字体与图标资源
+├── internal/showcase/        # Showcase 页面与演示逻辑（模块内部包，不对外暴露）
+├── cmd/
+│   ├── showcase/             # 桌面演示程序入口（go run ./cmd/showcase）
+│   └── preview/              # 离屏截图命令（go run ./cmd/preview）
+├── docs/
+│   ├── API.md                # 组件与主题 API 参考
+│   └── screenshots/          # 61 张 1280×800 预览截图
+├── .github/workflows/        # GitHub Actions CI
+├── CHANGELOG.md              # 版本变更与待办事项
+├── README.md / NOTICE.md / LICENSE
+├── go.mod / go.sum
+```
+
+> 说明：根目录保留 `package fyneui` 的组件源码是 Go 语言的包布局约束；演示实现已收拢到 `internal/showcase`，文档与截图已归档到 `docs/`，构建产物输出到被 `.gitignore` 忽略的 `bin/`。
 
 ## 截图
 
-以下截图由 `go run ./cmd/preview -out preview` 离屏生成，分辨率 1280×800。
+以下截图由 `go run ./cmd/preview -out docs/screenshots` 离屏生成，分辨率 1280×800。
 
 ### 项目工作台
 
@@ -21,39 +42,39 @@ Showcase 重做为完整的「项目工作台」：一体化标题栏（品牌�
 
 #### 任务看板（浅色）
 
-![任务看板 · 浅色](preview/kanban-light.png)
+![任务看板 · 浅色](docs/screenshots/kanban-light.png)
 
 #### 任务看板（深色）
 
-![任务看板 · 深色](preview/kanban-dark.png)
+![任务看板 · 深色](docs/screenshots/kanban-dark.png)
 
 #### 任务列表（浅色）
 
 Segmented 状态筛选 + 搜索框 + 自绘表格卡（状态/优先级为浅底胶囊徽标，操作列 lucide 图标按钮），底部真实分页（每页 8 条）。
 
-![任务列表 · 浅色](preview/tasks-light.png)
+![任务列表 · 浅色](docs/screenshots/tasks-light.png)
 
 #### 任务列表（深色）
 
-![任务列表 · 深色](preview/tasks-dark.png)
+![任务列表 · 深色](docs/screenshots/tasks-dark.png)
 
 #### 里程碑
 
-![里程碑](preview/milestones-light.png)
+![里程碑](docs/screenshots/milestones-light.png)
 
 #### 成员
 
-![成员](preview/members-light.png)
+![成员](docs/screenshots/members-light.png)
 
 #### 设置（浅色）
 
 主题模式 Segmented、看板显示已完成列 Switch、导出 JSON 与清空确认。
 
-![设置 · 浅色](preview/settings-light.png)
+![设置 · 浅色](docs/screenshots/settings-light.png)
 
 #### 设置（深色）
 
-![设置 · 深色](preview/settings-dark.png)
+![设置 · 深色](docs/screenshots/settings-dark.png)
 
 ### 对话框与轻提示
 
@@ -61,135 +82,135 @@ Segmented 状态筛选 + 搜索框 + 自绘表格卡（状态/优先级为浅底
 
 480px 宽，带描述文字、表单校验、优先级 Segmented。
 
-![新建任务对话框](preview/newtask-modal-light.png)
+![新建任务对话框](docs/screenshots/newtask-modal-light.png)
 
 #### 删除确认框
 
 420px 宽，危险主按钮。
 
-![删除确认框](preview/delete-confirm-light.png)
+![删除确认框](docs/screenshots/delete-confirm-light.png)
 
 #### 轻提示（深色）
 
 右下角 toast，44px 高，lucide 状态图标。
 
-![轻提示 · 深色](preview/message-dark.png)
+![轻提示 · 深色](docs/screenshots/message-dark.png)
 
 #### 通知提醒
 
 右上角通知堆叠：状态图标、标题、自动折行描述、操作文本与关闭按钮。
 
-![通知提醒](preview/notification-light.png)
+![通知提醒](docs/screenshots/notification-light.png)
 
 ### 组件库页面
 
 #### 组件总览（浅色）
 
-![组件总览 · 浅色](preview/overview-light.png)
+![组件总览 · 浅色](docs/screenshots/overview-light.png)
 
 #### 组件总览（深色）
 
-![组件总览 · 深色](preview/overview-dark.png)
+![组件总览 · 深色](docs/screenshots/overview-dark.png)
 
 #### 按钮与标签
 
-![按钮与标签](preview/basic-light.png)
+![按钮与标签](docs/screenshots/basic-light.png)
 
 #### 提示与进度
 
-![提示与进度](preview/notice-light.png)
+![提示与进度](docs/screenshots/notice-light.png)
 
 #### 输入与选择
 
-![输入与选择](preview/input-light.png)
+![输入与选择](docs/screenshots/input-light.png)
 
 日期与时间选择（滚动到页面下方）：
 
-![日期与时间](preview/input-datetime-light.png)
+![日期与时间](docs/screenshots/input-datetime-light.png)
 
 DatePicker 日历弹层（触发框靠近底部时自动向上翻转）：
 
-![日期选择器](preview/datepicker-open.png)
+![日期选择器](docs/screenshots/datepicker-open.png)
 
 TimePicker 时/分双列弹层：
 
-![时间选择器](preview/timepicker-open.png)
+![时间选择器](docs/screenshots/timepicker-open.png)
 
 #### 开关与表单
 
-![开关与表单](preview/form-light.png)
+![开关与表单](docs/screenshots/form-light.png)
 
 #### 数据展示（卡片 + 可排序多选表格）
 
 支持列筛选弹层、列宽拖拽、双击进度编辑与汇总行（表头筛选图标、列右边缘拖拽手柄）。
 
-![数据展示](preview/data-light.png)
+![数据展示](docs/screenshots/data-light.png)
 
 点击「状态」列筛选图标打开多选弹层：
 
-![数据展示 · 列筛选](preview/data-filter-open.png)
+![数据展示 · 列筛选](docs/screenshots/data-filter-open.png)
 
 #### 反馈与浮层（对话框）
 
-![反馈与浮层 · 对话框](preview/feedback-modal-light.png)
+![反馈与浮层 · 对话框](docs/screenshots/feedback-modal-light.png)
 
 #### 反馈与浮层（Drawer / Popconfirm / Popover）
 
-![抽屉 Drawer](preview/drawer-light.png)
+![抽屉 Drawer](docs/screenshots/drawer-light.png)
 
-![气泡确认 Popconfirm](preview/popconfirm-light.png)
+![气泡确认 Popconfirm](docs/screenshots/popconfirm-light.png)
 
-![气泡卡片 Popover](preview/popover-light.png)
+![气泡卡片 Popover](docs/screenshots/popover-light.png)
 
 #### 导航与页面
 
-![导航与页面](preview/nav-light.png)
+![导航与页面](docs/screenshots/nav-light.png)
 
 #### 展示与导航（浅色）
 
 面包屑、步骤条、描述列表、统计数值与环形进度。
 
-![展示与导航 · 浅色](preview/advanced-light.png)
+![展示与导航 · 浅色](docs/screenshots/advanced-light.png)
 
 #### 展示与导航（深色）
 
-![展示与导航 · 深色](preview/advanced-dark.png)
+![展示与导航 · 深色](docs/screenshots/advanced-dark.png)
 
 #### 展示与导航（滚动后）
 
 骨架屏、折叠面板、分页与文字提示。
 
-![展示与导航 · 滚动后](preview/advanced-collect-light.png)
+![展示与导航 · 滚动后](docs/screenshots/advanced-collect-light.png)
 
 #### 树形控件 Tree
 
 展开 / 折叠、选中、复选级联与禁用节点。
 
-![树形控件](preview/advanced-tree-light.png)
+![树形控件](docs/screenshots/advanced-tree-light.png)
 
 #### 上传 Upload
 
 点击上传区选择文件、文件列表、上传进度与错误提示。
 
-![上传 Upload](preview/advanced-upload-light.png)
+![上传 Upload](docs/screenshots/advanced-upload-light.png)
 
 #### 列表 List
 
 头像、描述、元信息、右侧附加标签与禁用行。
 
-![列表 List](preview/advanced-list-light.png)
+![列表 List](docs/screenshots/advanced-list-light.png)
 
 #### 时间轴 Timeline
 
 状态圆点、连线、时间与自动折行描述。
 
-![时间轴 Timeline](preview/advanced-timeline-light.png)
+![时间轴 Timeline](docs/screenshots/advanced-timeline-light.png)
 
 #### 结果页 Result
 
 状态图标、标题、副标题与操作区。
 
-![结果页 Result](preview/advanced-result-light.png)
+![结果页 Result](docs/screenshots/advanced-result-light.png)
 
 ### 选择增强与表单（第一批 Ant Design 对齐能力）
 
@@ -197,57 +218,57 @@ TimePicker 时/分双列弹层：
 
 #### 页面总览（浅色）
 
-![选择增强与表单 · 浅色](preview/pickers-light.png)
+![选择增强与表单 · 浅色](docs/screenshots/pickers-light.png)
 
 #### 页面总览（深色）
 
-![选择增强与表单 · 深色](preview/pickers-dark.png)
+![选择增强与表单 · 深色](docs/screenshots/pickers-dark.png)
 
 #### 滚动到表单与动态列表
 
 横向表单、内联自动换行表单与 FormList 动态行。
 
-![选择增强与表单 · 底部](preview/pickers-bottom-light.png)
+![选择增强与表单 · 底部](docs/screenshots/pickers-bottom-light.png)
 
 #### 多选搜索 Select
 
 已选值以 Tag 展示（`MaxTagCount=2` 折叠为 `+N`），支持搜索过滤、再次点击取消、清空按钮。
 
-![多选搜索 Select](preview/select-open.png)
+![多选搜索 Select](docs/screenshots/select-open.png)
 
 #### AutoComplete 自动完成
 
 输入关键字实时过滤候选，点击候选项回填并触发 `OnSelected`。
 
-![AutoComplete 自动完成](preview/autocomplete-open.png)
+![AutoComplete 自动完成](docs/screenshots/autocomplete-open.png)
 
 #### Cascader 级联选择
 
 多列面板逐级展开，叶子节点提交完整路径，支持 `ChangeOnSelect` 点击即选。
 
-![Cascader 级联选择](preview/cascader-open.png)
+![Cascader 级联选择](docs/screenshots/cascader-open.png)
 
 #### TreeSelect 树选择
 
 弹层复用 Tree，支持单选、多选复选与确认；单选点击节点即提交。
 
-![TreeSelect 树选择](preview/treeselect-open.png)
+![TreeSelect 树选择](docs/screenshots/treeselect-open.png)
 
 #### DatePicker 月份 / 年份模式
 
 `Mode: "month"` 显示 12 个月面板，`Mode: "year"` 显示十年段并支持翻页；`DisabledDate` 可同时禁用日期、月份或年份。
 
-![DatePicker 月份模式](preview/monthpicker-open.png)
+![DatePicker 月份模式](docs/screenshots/monthpicker-open.png)
 
 #### RangePicker 日期范围
 
 两次点击选择范围，反向点击自动排序，区间以浅蓝底高亮。
 
-![RangePicker 日期范围](preview/rangepicker-open.png)
+![RangePicker 日期范围](docs/screenshots/rangepicker-open.png)
 
 #### 文字提示 Tooltip
 
-![文字提示](preview/tooltip-light.png)
+![文字提示](docs/screenshots/tooltip-light.png)
 
 ### 高级表格与树（第二批 Ant Design 对齐能力）
 
@@ -255,17 +276,17 @@ TimePicker 时/分双列弹层：
 
 #### 页面总览（浅色）
 
-![高级表格与树 · 浅色](preview/tablepro-light.png)
+![高级表格与树 · 浅色](docs/screenshots/tablepro-light.png)
 
 #### 页面总览（深色）
 
-![高级表格与树 · 深色](preview/tablepro-dark.png)
+![高级表格与树 · 深色](docs/screenshots/tablepro-dark.png)
 
 #### 列筛选弹层
 
 点击表头筛选图标打开多选面板，勾选值后表格实时过滤，汇总行按过滤结果重算。
 
-![高级表格与树 · 列筛选](preview/tablepro-filter-open.png)
+![高级表格与树 · 列筛选](docs/screenshots/tablepro-filter-open.png)
 
 ### 协作与展示（第三批 Ant Design 对齐能力）
 
@@ -273,29 +294,29 @@ Rate 评分（半星 / 清除 / 禁用）、Mentions 提及（@ 触发、键盘�
 
 #### 页面总览（浅色）
 
-![协作与展示 · 浅色](preview/more-light.png)
+![协作与展示 · 浅色](docs/screenshots/more-light.png)
 
 #### 页面总览（深色）
 
-![协作与展示 · 深色](preview/more-dark.png)
+![协作与展示 · 深色](docs/screenshots/more-dark.png)
 
 #### Mentions 提及候选
 
 输入 `@` 触发候选，`↑/↓` 切换、`Enter` 插入、`Esc` 关闭。
 
-![Mentions 提及](preview/mentions-open.png)
+![Mentions 提及](docs/screenshots/mentions-open.png)
 
 #### Transfer 穿梭框勾选
 
 勾选源列表后 `→` 启用，支持搜索与表头全选。
 
-![Transfer 穿梭框](preview/transfer-selected.png)
+![Transfer 穿梭框](docs/screenshots/transfer-selected.png)
 
 #### 水印与二维码
 
 滚动到页面底部：Watermark 覆盖周报卡片，QRCode 本地绘制。
 
-![水印与二维码](preview/more-bottom-light.png)
+![水印与二维码](docs/screenshots/more-bottom-light.png)
 
 ### 引导与媒体（第四批 Ant Design 对齐能力）
 
@@ -305,43 +326,43 @@ ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点�
 
 颜色选择与日历：触发框、16 色预设 + 十六进制面板，周一开头的 6 行月历与禁用日期。
 
-![引导与媒体 · 浅色](preview/extra-light.png)
+![引导与媒体 · 浅色](docs/screenshots/extra-light.png)
 
 #### 页面总览（深色）
 
-![引导与媒体 · 深色](preview/extra-dark.png)
+![引导与媒体 · 深色](docs/screenshots/extra-dark.png)
 
 #### ColorPicker 颜色面板
 
 8 列预设色板、当前色勾选、十六进制输入与清空。
 
-![ColorPicker 颜色面板](preview/colorpicker-open.png)
+![ColorPicker 颜色面板](docs/screenshots/colorpicker-open.png)
 
 #### Carousel / Anchor / Image
 
 轮播支持箭头、指示点与循环切换；锚点带当前指示条；图片支持占位、悬停蒙层与预览。
 
-![走马灯 · 锚点 · 图片](preview/extra-carousel-light.png)
+![走马灯 · 锚点 · 图片](docs/screenshots/extra-carousel-light.png)
 
 #### FloatButton 与 Tour
 
 圆形 / 胶囊悬浮按钮（角标、红点、禁用态）与锚定目标控件的分步引导气泡。
 
-![悬浮按钮与漫游引导](preview/extra-bottom-light.png)
+![悬浮按钮与漫游引导](docs/screenshots/extra-bottom-light.png)
 
 #### Image 全屏预览
 
 点击图片打开全屏预览，点击任意位置或右上角关闭。
 
-![Image 全屏预览](preview/image-preview.png)
+![Image 全屏预览](docs/screenshots/image-preview.png)
 
 #### Tour 漫游引导
 
 气泡自动锚定目标按钮并显示步骤进度（1 / 2），提供上一步 / 下一步 / 完成。
 
-![Tour 漫游引导](preview/tour-open.png)
+![Tour 漫游引导](docs/screenshots/tour-open.png)
 
-`preview/` 目录共 61 张，全部由 `cmd/preview` 重新生成。
+`docs/screenshots/` 目录共 61 张，全部由 `cmd/preview` 重新生成。
 
 ## 特性
 
@@ -1011,11 +1032,11 @@ Fyne v2 只解析单字体文件（TTF/OTF），不解析 TTC 字体集合。为
 # 启动真实窗口演示（1280×800）
 go run ./cmd/showcase
 
-# 离屏渲染 61 张截图到 preview/（可加 -out 指定目录）
-go run ./cmd/preview -out preview
+# 离屏渲染 61 张截图到 docs/screenshots/（可加 -out 指定目录）
+go run ./cmd/preview -out docs/screenshots
 
 # 只重生成某一张
-go run ./cmd/preview -out preview -only tasks-light
+go run ./cmd/preview -out docs/screenshots -only tasks-light
 ```
 
 Showcase 是一个完整的「项目工作台」：
@@ -1025,7 +1046,7 @@ Showcase 是一个完整的「项目工作台」：
 - **组件库页面（13 页）**：组件总览（70 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）、引导与媒体（ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片预览、FloatButton 悬浮按钮、Tour 漫游引导）。
 - **交互**：项目筛选、状态筛选、关键字搜索、任务列表分页、完成任务（可撤回为待办）、删除确认、新建任务（标题/日期校验 + 优先级分段选择）、清空已完成二次确认、导出任务清单、侧栏折叠、浅/深/跟随系统主题切换、右下角轻提示、右上角通知提醒、悬停文字提示。
 
-`showcase/data.go` 为内存种子数据（10 个任务、4 个成员、3 个项目、3 个里程碑），逾期与本周截止按当天日期动态计算，退出不持久化。
+`internal/showcase/data.go` 为内存种子数据（10 个任务、4 个成员、3 个项目、3 个里程碑），逾期与本周截止按当天日期动态计算，退出不持久化。
 
 ## 测试与自检
 
@@ -1046,7 +1067,7 @@ go test ./... -count=1
 - `p1_test.go`：第二批能力测试——Select/AutoComplete 键盘导航与过滤后弹层高度自适应、RangePicker 关闭时清理未提交草稿、FormList 增删行外层重排、Table 列筛选与汇总行、树形表格/列宽拖拽/单元格编辑、Tree 半选/父节点回写/严格模式/搜索/懒加载、Upload 异步队列并发/取消/重试/Accept 与拖放。
 - `p2_components_test.go`：第三批组件测试——Rate 半星点击/清除/悬停预览/禁用/整星取整、Mentions `@` 触发/过滤/回车插入/Esc 关闭/选项更新/禁用、Transfer 勾选移动/行点击/禁用项/搜索全选/`SetTargetKeys`/`SetDataSource`/按钮禁用态、QRCode 矩阵生成/尺寸/级别/空内容、Watermark tile 生成与内容撑满、Input 文本与占位符实际绘制回归。
 - `p3_components_test.go`：第四批组件测试——FloatButton 圆形/胶囊/角标/禁用、Anchor 点击切换与 `SetItems` 回退、ColorPicker 十六进制解析/预设点击/应用/清除/禁用、Calendar 日期点击/禁用日/翻月/今天、Carousel 切换/回绕/指示点/SetItems/隐藏控件、Image 占位/资源/文件/已解码图像/全屏预览/自定义点击、Tour 打开/上一步/下一步/完成/关闭/无目标居中。
-- `showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、切换页面后滚动位置归零。
+- `internal/showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、切换页面后滚动位置归零。
 
 首次 `go test` 需要链接 Fyne 的 CGO 依赖，耗时可能数分钟；后续会命中构建缓存。
 

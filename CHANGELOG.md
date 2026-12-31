@@ -16,7 +16,7 @@
 
 ### 文档与工程
 
-- [x] 编写按组件拆分的 API 参考手册（方法签名、配置项、示例），见 [API.md](API.md)
+- [x] 编写按组件拆分的 API 参考手册（方法签名、配置项、示例），见 [docs/API.md](docs/API.md)
 - [ ] 补齐 README 测试清单：`entry_align_test.go`、`table_tag_test.go`、`progress_gap_test.go`、`tabpill_test.go`、`tree_hover_test.go` 等
 - [ ] 为修复类改动补充更多像素级视觉回归测试（居中、间距、重绘时机）
 
@@ -30,11 +30,16 @@
 
 #### Added
 
-- 新增 API 参考文档 [API.md](API.md)：覆盖接入约定、主题包、工具函数、全部组件配置与方法、枚举类型及典型用法示例。
+- 新增 API 参考文档 [docs/API.md](docs/API.md)：覆盖接入约定、主题包、工具函数、全部组件配置与方法、枚举类型及典型用法示例。
 
 #### Changed
 
 - `API.md` 已完成，更新待办事项勾选状态。
+- 目录结构规范化：
+  - `API.md` 移入 `docs/API.md`，61 张预览截图由 `preview/` 移入 `docs/screenshots/`；
+  - Showcase 实现由顶层 `showcase/` 移入 `internal/showcase/`，`cmd/showcase` 与 `cmd/preview` 同步更新导入路径；
+  - `cmd/preview` 默认输出目录改为 `docs/screenshots`，README 中的截图链接与命令同步更新；
+  - README 增加「项目结构」说明。
 
 ### [0.3.17] - 2026-12-31
 

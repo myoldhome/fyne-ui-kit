@@ -2383,4 +2383,4 @@ upload.AddPath(`D:\docs\需求规格说明书.docx`)
 
 ---
 
-更多项目介绍、截图与快速开始见 [README.md](README.md)；版本变更与待办事项见 [CHANGELOG.md](CHANGELOG.md)。
+更多项目介绍、截图与快速开始见 [README.md](../README.md)；版本变更与待办事项见 [CHANGELOG.md](../CHANGELOG.md)。
