@@ -330,6 +330,12 @@ func (c *tabCell) apply() {
 		c.text.Color = p.Text3
 	}
 	c.text.TextStyle = fyne.TextStyle{Bold: c.active}
+	if c.typ == TabPill {
+		// 胶囊页签的文字在胶囊内水平居中；下划线页签保持左对齐。
+		c.text.Alignment = fyne.TextAlignCenter
+	} else {
+		c.text.Alignment = fyne.TextAlignLeading
+	}
 	c.text.Refresh()
 }
 
@@ -366,6 +372,7 @@ func (r *tabCellRenderer) Layout(size fyne.Size) {
 		c.line.Resize(fyne.NewSize(size.Width, 2))
 		c.line.Move(fyne.NewPos(0, size.Height-2))
 	} else {
+		c.text.Alignment = fyne.TextAlignCenter
 		c.text.Resize(fyne.NewSize(size.Width, 20))
 		c.text.Move(fyne.NewPos(0, (size.Height-20)/2))
 	}
