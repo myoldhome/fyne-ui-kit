@@ -39,6 +39,8 @@ func main() {
 	w := a.NewWindow("Fyne UI Kit · Reims 风格组件库")
 	w.Resize(fyne.NewSize(1280, 800))
 	sc := showcase.New(fyneTheme.VariantLight)
+	uiInvoke := func(fn func()) { fyne.DoAndWait(fn) }
+	sc.SetInvoke(uiInvoke)
 	w.SetContent(sc.Root())
 
 	if strings.TrimSpace(*automationAddr) != "" {
@@ -51,7 +53,7 @@ func main() {
 			Addr:     *automationAddr,
 			Token:    *automationToken,
 			Version:  appVersion,
-			Invoke:   func(fn func()) { fyne.DoAndWait(fn) },
+			Invoke:   uiInvoke,
 		})
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "showcase: 启动自动化服务失败：", err)

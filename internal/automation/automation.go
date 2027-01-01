@@ -299,7 +299,7 @@ func cloneEvent(ev Event) Event {
 	return ev
 }
 
-// Registry 管理命令、状态版本与 trace。
+// Registry 管理命令、状态版本、trace 与录制回放。
 type Registry struct {
 	execMu sync.Mutex
 
@@ -309,7 +309,18 @@ type Registry struct {
 	version  uint64
 	trace    *Trace
 	clock    func() time.Time
+
+	// 录制与回放状态（受 mu 保护）。
+	pending         *Recording
+	lastRecording   *Recording
+	lastReplay      *ReplayReport
+	captureBaseline func() any
+	restoreBaseline func(json.RawMessage) error
 }
+
+// execTokenKey 标记当前 context 已经由本 Registry 持有执行锁，
+// 允许 replay 等受控命令在同一临界区内递归调用子命令而不重复加锁。
+type execTokenKey struct{}
 
 // NewRegistry 创建空注册表。
 func NewRegistry() *Registry {
@@ -383,6 +394,16 @@ func (r *Registry) Version() uint64 {
 // Trace 返回动作 trace。
 func (r *Registry) Trace() *Trace { return r.trace }
 
+// enterExec 获取执行锁；若 context 已携带本 Registry 的执行令牌（回放子命令），
+// 则复用外层临界区，避免重复加锁死锁。
+func (r *Registry) enterExec(ctx context.Context) func() {
+	if ctx != nil && ctx.Value(execTokenKey{}) == r {
+		return func() {}
+	}
+	r.execMu.Lock()
+	return r.execMu.Unlock
+}
+
 // Invoke 同步执行一条命令并记录 trace。
 // 命令串行执行，保证状态版本、副作用与 trace 顺序一致。
 func (r *Registry) Invoke(ctx context.Context, source, method string, args Args) Result {
@@ -395,8 +416,9 @@ func (r *Registry) Invoke(ctx context.Context, source, method string, args Args)
 	if args == nil {
 		args = Args{}
 	}
-	r.execMu.Lock()
-	defer r.execMu.Unlock()
+	unlock := r.enterExec(ctx)
+	defer unlock()
+	execCtx := context.WithValue(ctx, execTokenKey{}, r)
 
 	start := r.clock()
 	r.mu.Lock()
@@ -419,7 +441,8 @@ func (r *Registry) Invoke(ctx context.Context, source, method string, args Args)
 		return Result{OK: false, StateVersion: version, Events: []Event{ev}, Error: ae}
 	}
 
-	data, err := safeCall(ctx, cmd.Handler, args)
+	versionBefore := version
+	data, err := safeCall(execCtx, cmd.Handler, args)
 	duration := elapsedMs(start, r.clock())
 	if err != nil {
 		ae := AsError(err)
@@ -453,6 +476,9 @@ func (r *Registry) Invoke(ctx context.Context, source, method string, args Args)
 		StateVersion: version,
 		DurationMs:   duration,
 	})
+	if cmd.Mutating {
+		r.appendRecordedStep(source, method, args, versionBefore, version, duration)
+	}
 	return Result{OK: true, StateVersion: version, Data: data, Events: []Event{ev}}
 }
 

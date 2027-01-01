@@ -1403,10 +1403,17 @@ func buildSettings(a *App) fyne.CanvasObject {
 		newSettingRow("清空已完成任务", "删除所有状态为已完成的任务，不可恢复。", clearBtn, 62),
 	}, []float32{62, 62}, 16)
 
+	debugBtn := fyneui.NewButton(fyneui.ButtonConfig{Text: "打开调试面板", Type: fyneui.ButtonDefault, OnTapped: a.ShowAutomationDrawer})
+	assistantBtn := fyneui.NewButton(fyneui.ButtonConfig{Text: "打开 AI 助手", Type: fyneui.ButtonDefault, OnTapped: a.ShowAssistantDrawer})
+	debugCard := newListCard([]fyne.CanvasObject{
+		newSettingRow("自动化调试", "查看语义动作时间线、录制回放、保存录制与导出追踪包。", debugBtn, 62),
+		newSettingRow("内置 AI 助手", "用自然语言驱动语义命令；修改操作执行前需人工确认。", assistantBtn, 62),
+	}, []float32{62, 62}, 16)
 	note := fyneui.Text("任务数据保存在当前会话内存中，重启应用后恢复为示例数据。", fyneui.TextSecondary)
 	return pageWrap(780, fyneui.Col(16, head,
 		fyneui.Col(8, sectionLabel("外观"), appearance),
 		fyneui.Col(8, sectionLabel("数据"), data),
+		fyneui.Col(8, sectionLabel("自动化与 AI"), debugCard),
 		note,
 	))
 }

@@ -22,6 +22,7 @@
 | 启动 Showcase | `go run ./cmd/showcase` |
 | 启动 Showcase（开启本地自动化语义命令） | `go run ./cmd/showcase -automation 127.0.0.1:0` |
 | 调试 CLI / MCP stdio 桥 | `go run ./cmd/reims-ctl snapshot` / `go run ./cmd/fyneui-mcp` |
+| 录制/回放调试 | `go run ./cmd/reims-ctl record-start` → 操作 → `record-stop -out recording.json` → `replay recording.json` / `replay-last` |
 | 重新生成预览截图 | `go run ./cmd/preview -out docs/screenshots`（单张加 `-only <名称>`） |
 
 首次 `go test` 需要编译并链接 Fyne 的 CGO 依赖，Windows 上可能要数分钟，之后命中构建缓存。
@@ -42,6 +43,19 @@ go run ./cmd/reims-ctl snapshot
 go run ./cmd/reims-ctl screenshot -out showcase.png
 go run ./cmd/reims-ctl trace-export -out .\traces
 
+# 录制/回放：录一段界面操作，漂移现场后回放（默认先恢复录制基线）
+go run ./cmd/reims-ctl record-start
+go run ./cmd/reims-ctl click nav.kanban
+go run ./cmd/reims-ctl record-stop -out .\recording.json
+go run ./cmd/reims-ctl open-page settings
+go run ./cmd/reims-ctl replay .\recording.json
+
+# 内置 AI 助手（也可在 Showcase 设置页 → 自动化与 AI → 打开 AI 助手）
+$env:FYNEUI_AI_MODEL="<模型名>"
+$env:FYNEUI_AI_BASE_URL="<OpenAI-compatible /v1 地址>"
+$env:FYNEUI_AI_API_KEY="<可选密钥；本地服务可留空>"
+go run ./cmd/showcase
+
 # 离屏渲染 69 张截图到 docs/screenshots/（可加 -out 指定目录）
 go run ./cmd/preview -out docs/screenshots
 
@@ -52,7 +66,7 @@ go run ./cmd/preview -out docs/screenshots -only tasks-light
 Showcase 是一个完整的「项目工作台」：
 
 - **外壳**：40px 标题栏（折叠侧栏按钮 + 蓝色 R 品牌标 + 「项目工作台」+ 居中命令式搜索框「搜索任务 Ctrl K」+ 主题切换），224px 侧栏可折叠，底部 28px 状态栏显示进行中/已逾期/本周截止计数、进度条与同步时间。
-- **项目工作台页面**：任务看板（三列，可切换显示已完成列）、任务列表（搜索 + 状态筛选 Segmented + 自绘表格 + 真实分页，每页 8 条）、里程碑、成员、设置（主题模式、显示已完成列、导出 JSON、清空已完成确认）。
+- **项目工作台页面**：任务看板（三列，可切换显示已完成列）、任务列表（搜索 + 状态筛选 Segmented + 自绘表格 + 真实分页，每页 8 条）、里程碑、成员、设置（主题模式、显示已完成列、导出 JSON、清空已完成确认、打开调试面板、打开 AI 助手）。
 - **组件库页面（15 页）**：组件总览（76 个组件）、按钮与标签、提示与进度、输入与选择（含 DatePicker / TimePicker）、开关与表单、数据展示（含列筛选/列宽拖拽/编辑/汇总）、反馈与浮层（含 Drawer / Popconfirm / Popover）、导航与页面、展示与导航（面包屑、步骤条、描述列表、统计数值、环形进度、骨架屏、折叠面板、分页、Tooltip、Tree、Upload、List、Timeline、Result）、选择增强与表单（多选搜索 Select、AutoComplete、Cascader、TreeSelect、DatePicker 月份/年份、RangePicker、横向/内联 Form 与 FormList）、高级表格与树（树形 Table、列筛选、列宽拖拽、单元格编辑、汇总行、Tree 半选/搜索、Upload 取消/重试/拖放）、协作与展示（Rate 评分、Mentions 提及、Transfer 穿梭框、Watermark 水印、QRCode 二维码）、引导与媒体（ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片预览、FloatButton 悬浮按钮、Tour 漫游引导）、脚本控制台（TaskPanel 五种任务状态与 LogView 实时日志联动，级别过滤/搜索与上拉暂停/缓冲上限）、布局与国际化（Flex 换行与对齐、响应式 Grid/Layout、Splitter、ConfigProvider/locale 切换，以及 Table 展开行、固定列与列宽持久化）。
 - **交互**：项目筛选、状态筛选、关键字搜索、任务列表分页、完成任务（可撤回为待办）、删除确认、新建任务（标题/日期校验 + 优先级分段选择）、清空已完成二次确认、导出任务清单、侧栏折叠、浅/深/跟随系统主题切换、右下角轻提示、右上角通知提醒、悬停文字提示。
 
@@ -96,7 +110,14 @@ go test ./... -count=1
 - `review_fixes_test.go`：Table 表头排序图标（chevrons-up-down / chevron-up / chevron-down）与垂直居中、按钮禁用灰底与危险色令牌、单元格编辑弹层锚定单元格及滚出可视区回退、`popupPosForAnchor` 翻转与边界夹取、`SelectedKeys` 保留被筛选隐藏的选中键、Upload 进度原位更新不重建行、Watermark 图块缓存复用与改写重建、DatePicker 归一本地零点、Calendar 加宽后水平居中与命中一致、Carousel 仅在渲染后启动自动轮播。
 - `theme_refresh_test.go`：主题切换后 `Carousel.Refresh` 将刷新传播到幻灯片、箭头与指示点，`Splitter.Refresh` 传播到两侧面板与分隔条，子项底色/文字色随深色令牌更新。
 - `internal/automation/automation_test.go`：自动化基础层——Registry 命令注册/重名与空处理器拒绝、Args 校验、Mutating 状态版本递增与失败不递增、panic 兜底、串行执行、trace 环形容量与序号/注入时钟、端点文件原子写入与权限/PID 保护、HTTP Bearer 鉴权与 JSON-RPC 协议错误/业务失败、loopback 地址限制、随机令牌与客户端错误分支、MCP initialize/tools/list/tools/call/截图 image 内容/传输失败、追踪包 zip 条目与内容、错误包装与数据解码。
+- `internal/automation/recording_test.go`：录制/回放——只录成功的 Mutating 命令且跳过控制命令、回放恢复基线/首败停止/失败步报告、`replay_run` 经注册表执行、无最近录制错误、录制文件往返与坏文件错误、会话命令重复注册校验。
+- `internal/automation/assistant_test.go`：内置助手——工具循环与 tool 消息 ID 对应、事件序列与 Invoke 注入、确认/拒绝/回调失败/未配置确认回调、会话命令默认拦截与显式放开、最大轮数/Provider 错误/取消/无效参数/未知工具、工具结果截断与整体字节上限。
+- `internal/automation/openai_test.go`：OpenAI-compatible Provider——请求路径/鉴权/请求体与工具 schema、无密钥与完整端点地址、配置校验、HTTP 错误/畸形响应/空 choices/200 内嵌错误/传输失败/取消、环境变量优先级与密钥脱敏。
 - `internal/showcase/automation_test.go`：Showcase 语义命令集成——`ui_list_pages`/`ui_snapshot`/`ui_open_page`/`ui_set_text`/`ui_select`/`ui_click`/`ui_get_state`/`ui_set_theme` 主流程（含新建任务对话框校验失败与填表提交、完成任务与恢复、trace 取证），非法页面/节点/动作/选项/日期校验与取消边界，设置页与顶栏动作，删除仅打开确认框，HTTP + `fyne.DoAndWait` 集成与截图/追踪包导出，无画布降级。
+- `internal/showcase/recording_test.go`：Showcase 录制/回放——对话框草稿基线恢复、重复回放不累积副作用、保存/加载后显式回放、无录制/空录制/损坏文件错误与版本不变。
+- `internal/showcase/debugpanel_test.go`：可视化调试面板——`settings.debug` 打开抽屉、录制/停止/取消/回放/保存/导出按钮、时间线内容与状态文本、重复打开去重与关闭清理（写入临时目录）。
+- `internal/showcase/assistant_ui_test.go`：内置助手界面——只读工具循环与工具列表过滤、修改操作确认/拒绝与 trace/版本断言、未配置模型降级提示、默认确认框取消流程、清空对话与空白输入。
+- `cmd/reims-ctl/main_test.go` / `e2e_test.go`：调试 CLI 命令映射与录制文件错误分支；真实 `Serve` HTTP 服务上通过 CLI 完成录制、保存、漂移、回放、`replay-last` 与取消流程。
 - `internal/showcase/theme_render_test.go`：缓存组件页标题在浅色/深色/切回浅色后的令牌颜色与截图像素可见性（`TestComponentPageTitlesFollowTheme`），以及走马灯、分隔面板整块背景在深色下不残留大块浅色（`TestCachedCompositePagesFollowTheme`）。
 - `internal/showcase/interaction_test.go`：按真实画布坐标点击新建任务对话框的创建按钮与下拉、键入名称并提交，校验空名称拦截、默认项目与新增待办任务（`TestNewTaskModalCanvasInteraction`），以及遮罩吞掉侧栏点击不穿透导航（`TestModalScrimBlocksUnderlyingClick`）。
 - `internal/showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、脚本控制台页的 5 种任务状态/选中联动日志/过滤搜索/上拉暂停与缓冲上限丢弃提示（`TestConsoleDemos`）、布局与国际化页的 Flex/响应式/Splitter/ConfigProvider locale 切换与 Table 展开行/固定列/列宽持久化（`TestLayoutDemos`），以及切换页面后滚动位置归零。
@@ -105,10 +126,10 @@ go test ./... -count=1
 
 ## 目录与改动约定
 
-- 目录分工：组件实现与单元测试位于 `internal/fyneui/`；Showcase 页面、演示逻辑与语义命令绑定位于 `internal/showcase/`；语义命令注册表、trace、本地 JSON-RPC 与 MCP 桥位于 `internal/automation/`（纯标准库）；CLI/MCP 入口位于 `cmd/reims-ctl` 与 `cmd/fyneui-mcp`；最小可运行示例位于 `examples/`。
+- 目录分工：组件实现与单元测试位于 `internal/fyneui/`；Showcase 页面、演示逻辑、语义命令绑定、调试面板与内置助手界面位于 `internal/showcase/`；语义命令注册表、trace、录制回放、AI 助手/OpenAI-compatible Provider、本地 JSON-RPC 与 MCP 桥位于 `internal/automation/`（纯标准库）；CLI/MCP 入口位于 `cmd/reims-ctl` 与 `cmd/fyneui-mcp`；最小可运行示例位于 `examples/`。
 - 根目录 `fyneui.go` 是唯一公开门面：新增或调整组件时，同步更新类型别名、常量转发与构造函数包装。漏改会让 `fyneui_test.go` 编译失败。
 - 颜色、间距、圆角一律取 `theme.Token` 与 `theme` 常量，不在组件内硬编码颜色字面量。
-- 文档分工：`README.md` 是落地页与导航；使用片段放 `docs/GUIDE.md`；API 签名放 `docs/API.md`（权威来源）；AI 原生自动化、MCP/CLI 与追踪包放 `docs/AUTOMATION.md`；组件索引放 `docs/COMPONENTS.md`；主题与字体放 `docs/THEME.md`；截图清单放 `docs/screenshots/README.md`。同一内容只维护一份，其余位置链接过去。
+- 文档分工：`README.md` 是落地页与导航；使用片段放 `docs/GUIDE.md`；API 签名放 `docs/API.md`（权威来源）；AI 原生自动化、录制回放、调试面板、内置助手、MCP/CLI 与追踪包放 `docs/AUTOMATION.md`；组件索引放 `docs/COMPONENTS.md`；主题与字体放 `docs/THEME.md`；截图清单放 `docs/screenshots/README.md`。同一内容只维护一份，其余位置链接过去。
 - 项目文档（`docs/product/`）：`PRD-脚本控制台基础能力.md` 管需求、验收与决策记录；`实施计划-脚本控制台基础能力-M0-M2.md` 管任务拆解与进度勾选（唯一勾选处）；`COMPETITIVE-ANALYSIS.md` 是带日期的竞品分析快照，过期后整篇复核。`CHANGELOG.md` 待办只保留里程碑摘要并链接到计划文档。仓库根目录只保留标准开源文档（README、LICENSE、CHANGELOG、CONTRIBUTING、NOTICE）。
 - 新增组件或配置项需同步更新 `docs/API.md`、`docs/COMPONENTS.md`（组件总表）、`docs/GUIDE.md`（如涉及新的组合场景）与 `README.md` 的组件分类概览，并补充预览截图与 `docs/screenshots/README.md` 对应条目。
 - 不要提交构建产物；`bin/`、`*.exe` 已在 `.gitignore` 中忽略。

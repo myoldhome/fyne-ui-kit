@@ -32,7 +32,7 @@ const usageText = `用法：reims-ctl [全局选项] <命令> [参数]
   -addr <host:port> 直接连接地址（需同时提供 -token）
   -token <token>   直接连接令牌
   -params <json>   仅 call 命令使用的 JSON 对象参数
-  -out <path>      screenshot 输出文件或 trace-export 输出目录
+  -out <path>      screenshot 输出文件、trace-export 输出目录或 record-stop 录制文件
   -pretty          缩进输出 JSON（默认 true）
 
 命令：
@@ -47,6 +47,12 @@ const usageText = `用法：reims-ctl [全局选项] <命令> [参数]
   select <target> <value>              设置选择节点
   screenshot                           截图并保存 PNG（-out 指定文件，默认 showcase.png）
   trace-export                         导出调试追踪包 zip（-out 指定目录）
+  record-start                         开始录制语义命令
+  record-stop                          停止录制（-out 可保存录制 JSON 文件）
+  record-status                        查询录制与最近回放状态
+  record-cancel                        取消当前录制
+  replay <file>                        回放录制文件（默认先恢复录制基线）
+  replay-last                          回放最近一次完成的录制
   call <method>                        调用任意已注册命令（配合 -params）
 `
 
@@ -118,6 +124,9 @@ func run(argv []string) int {
 	if cmd == "screenshot" {
 		return saveScreenshot(res, *out, *pretty)
 	}
+	if cmd == "record-stop" {
+		return saveRecordStop(res, *out, *pretty)
+	}
 	printJSON(res, *pretty)
 	if !res.OK {
 		return 1
@@ -181,6 +190,41 @@ func resolveCommand(cmd string, rest []string, params, out string) (string, auto
 			args["dir"] = out
 		}
 		return "trace_export", args, 0
+	case "record-start":
+		if len(rest) != 0 {
+			return "", nil, usageError("record-start 不接受参数")
+		}
+		return "record_start", automation.Args{}, 0
+	case "record-stop":
+		if len(rest) != 0 {
+			return "", nil, usageError("record-stop 不接受位置参数，使用 -out 指定录制文件")
+		}
+		return "record_stop", automation.Args{}, 0
+	case "record-status":
+		if len(rest) != 0 {
+			return "", nil, usageError("record-status 不接受参数")
+		}
+		return "record_status", automation.Args{}, 0
+	case "record-cancel":
+		if len(rest) != 0 {
+			return "", nil, usageError("record-cancel 不接受参数")
+		}
+		return "record_cancel", automation.Args{}, 0
+	case "replay":
+		if len(rest) != 1 {
+			return "", nil, usageError("replay 需要 1 个参数：<录制文件 JSON>")
+		}
+		rec, err := automation.LoadRecording(rest[0])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "reims-ctl:", err)
+			return "", nil, 2
+		}
+		return "replay_run", automation.Args{"recording": rec}, 0
+	case "replay-last":
+		if len(rest) != 0 {
+			return "", nil, usageError("replay-last 不接受位置参数")
+		}
+		return "replay_run", automation.Args{}, 0
 	case "call":
 		if len(rest) != 1 {
 			return "", nil, usageError("call 需要 1 个参数：<method>")
@@ -233,6 +277,35 @@ func saveScreenshot(res automation.Result, out string, pretty bool) int {
 		"width":        shot.Width,
 		"height":       shot.Height,
 		"size":         shot.Size,
+		"stateVersion": res.StateVersion,
+	}, pretty)
+	return 0
+}
+
+func saveRecordStop(res automation.Result, out string, pretty bool) int {
+	if !res.OK {
+		printJSON(res, pretty)
+		return 1
+	}
+	if strings.TrimSpace(out) == "" {
+		printJSON(res, pretty)
+		return 0
+	}
+	var rec automation.Recording
+	if err := automation.DecodeData(res.Data, &rec); err != nil {
+		fmt.Fprintln(os.Stderr, "reims-ctl:", err)
+		return 2
+	}
+	if err := automation.SaveRecording(out, rec); err != nil {
+		fmt.Fprintln(os.Stderr, "reims-ctl:", err)
+		return 2
+	}
+	abs, _ := filepath.Abs(out)
+	printJSON(map[string]any{
+		"ok":           true,
+		"path":         abs,
+		"id":           rec.ID,
+		"stepCount":    len(rec.Steps),
 		"stateVersion": res.StateVersion,
 	}, pretty)
 	return 0

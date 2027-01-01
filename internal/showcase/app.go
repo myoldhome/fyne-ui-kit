@@ -141,15 +141,21 @@ type App struct {
 	syncAt        time.Time
 	nextTaskID    int
 
-	// 自动化命令层与新建任务对话框的语义句柄（供测试、MCP Agent 与内置助手复用）。
-	automation *automation.Registry
-	newTaskDlg *newTaskDialog
-	startedAt  time.Time
+	// 自动化命令层、内置 AI 助手与对话框的语义句柄（供测试、MCP Agent 与内置助手复用）。
+	automation          *automation.Registry
+	newTaskDlg          *newTaskDialog
+	debugDrawer         *automationDrawer
+	assistantDrawer     *assistantDrawer
+	assistantProvider   automation.ChatProvider
+	assistantModelLabel string
+	assistantConfirm    automation.ConfirmFunc
+	invoke              func(func())
+	startedAt           time.Time
 }
 
 // New 创建展示应用；v 决定强制使用的明暗变体。
 func New(v fyne.ThemeVariant) *App {
-	a := &App{variant: v, pages: map[string]fyne.CanvasObject{}}
+	a := &App{variant: v, pages: map[string]fyne.CanvasObject{}, invoke: func(fn func()) { fn() }}
 	a.startedAt = time.Now()
 	if v == fyneTheme.VariantDark {
 		a.themeMode = "dark"

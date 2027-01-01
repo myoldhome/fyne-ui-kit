@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"image/png"
 	"os"
 	"reflect"
@@ -184,7 +185,124 @@ func (a *App) newAutomationRegistry() *automation.Registry {
 		}),
 		Handler: a.cmdTraceExport,
 	})
+	reg.SetBaselineHooks(a.captureAutomationBaseline, a.restoreAutomationBaseline)
+	if err := automation.RegisterSessionCommands(reg); err != nil {
+		panic(err)
+	}
 	return reg
+}
+
+// automationBaseline 是录制开始时保存的界面基线，用于回放前把应用恢复到录制起点。
+type automationBaseline struct {
+	ActivePage    string           `json:"activePage"`
+	ThemeMode     string           `json:"themeMode"`
+	SidebarHidden bool             `json:"sidebarHidden"`
+	ShowDone      bool             `json:"showDone"`
+	FilterProject string           `json:"filterProject,omitempty"`
+	StatusFilter  string           `json:"statusFilter"`
+	Query         string           `json:"query"`
+	Tasks         []Task           `json:"tasks"`
+	NextTaskID    int              `json:"nextTaskId"`
+	NewTaskModal  *newTaskStateDTO `json:"newTaskModal,omitempty"`
+}
+
+func (a *App) captureAutomationBaseline() any {
+	b := automationBaseline{
+		ActivePage:    a.active,
+		ThemeMode:     a.themeMode,
+		SidebarHidden: a.sidebarHidden,
+		ShowDone:      a.showDone,
+		FilterProject: a.filterProject,
+		StatusFilter:  a.statusFilter,
+		Query:         a.query,
+		Tasks:         append([]Task(nil), a.tasks...),
+		NextTaskID:    a.nextTaskID,
+	}
+	if d := a.activeNewTaskDialog(); d != nil {
+		b.NewTaskModal = &newTaskStateDTO{
+			Open:     true,
+			Title:    d.titleIn.Text(),
+			Project:  d.projectSel.Selected(),
+			Assignee: d.assigneeSel.Selected(),
+			Due:      d.dueIn.Text(),
+			Priority: taskPriorityValues[d.prioritySeg.Selected()%len(taskPriorityValues)],
+		}
+	}
+	return b
+}
+
+func (a *App) restoreAutomationBaseline(raw json.RawMessage) error {
+	var b automationBaseline
+	if err := json.Unmarshal(raw, &b); err != nil {
+		return err
+	}
+	if a.host != nil {
+		a.host.CloseModals()
+	}
+	a.newTaskDlg = nil
+
+	a.tasks = append([]Task(nil), b.Tasks...)
+	a.nextTaskID = b.NextTaskID
+	if a.nextTaskID < len(a.tasks)+1 {
+		a.nextTaskID = len(a.tasks) + 1
+	}
+	a.showDone = b.ShowDone
+	a.statusFilter = b.StatusFilter
+	if indexOfString(taskStatusOptions, a.statusFilter) < 0 {
+		a.statusFilter = "全部"
+	}
+	a.query = b.Query
+	a.filterProject = b.FilterProject
+
+	switch b.ThemeMode {
+	case "light", "dark", "system":
+		a.SetThemeMode(b.ThemeMode)
+	default:
+		a.SetThemeMode("light")
+	}
+
+	a.sidebarHidden = b.SidebarHidden
+	if a.sidebar != nil {
+		if a.sidebarHidden {
+			a.sidebar.Hide()
+		} else {
+			a.sidebar.Show()
+		}
+	}
+
+	active := b.ActivePage
+	if strings.HasPrefix(active, "project:") {
+		name := strings.TrimPrefix(active, "project:")
+		if indexOfString(a.projects, name) < 0 {
+			active = "tasks"
+		} else {
+			a.filterProject = name
+		}
+	} else if !isKnownPage(active) {
+		active = "kanban"
+	}
+	a.active = active
+	a.tasksView.syncFilter()
+	a.render()
+	a.resetScrollTop()
+
+	if b.NewTaskModal != nil && b.NewTaskModal.Open {
+		a.OpenNewTask()
+		if d := a.activeNewTaskDialog(); d != nil {
+			d.titleIn.SetText(b.NewTaskModal.Title)
+			d.dueIn.SetText(b.NewTaskModal.Due)
+			if indexOfString(a.projects, b.NewTaskModal.Project) >= 0 {
+				d.projectSel.SetValue(b.NewTaskModal.Project)
+			}
+			if indexOfString(a.memberNames(), b.NewTaskModal.Assignee) >= 0 {
+				d.assigneeSel.SetValue(b.NewTaskModal.Assignee)
+			}
+			if idx := indexOfString(taskPriorityValues, b.NewTaskModal.Priority); idx >= 0 {
+				d.prioritySeg.SetSelected(idx)
+			}
+		}
+	}
+	return nil
 }
 
 // ── 命令处理函数 ────────────────────────────────────────────────────
@@ -546,6 +664,16 @@ func (a *App) semanticNodes() []automation.Node {
 				Value: a.showDone, Options: []string{"true", "false"},
 				Enabled: true, Actions: []string{"select"},
 			},
+			automation.Node{
+				ID: "settings.debug", Role: "button", Name: "打开调试面板",
+				Enabled: true, Actions: []string{"click"},
+				State: map[string]any{"drawerOpen": a.debugDrawer != nil},
+			},
+			automation.Node{
+				ID: "settings.assistant", Role: "button", Name: "打开 AI 助手",
+				Enabled: true, Actions: []string{"click"},
+				State: map[string]any{"drawerOpen": a.assistantDrawer != nil},
+			},
 		)
 	}
 
@@ -669,6 +797,12 @@ func (a *App) clickNode(target string) (any, error) {
 	case target == "kanban.newTask" || target == "tasks.newTask" || target == "milestones.newTask":
 		a.OpenNewTask()
 		return map[string]any{"target": target, "modalCount": a.host.ModalCount()}, nil
+	case target == "settings.debug":
+		a.ShowAutomationDrawer()
+		return map[string]any{"target": target, "drawerOpen": a.debugDrawer != nil, "drawerCount": a.host.DrawerCount()}, nil
+	case target == "settings.assistant":
+		a.ShowAssistantDrawer()
+		return map[string]any{"target": target, "drawerOpen": a.assistantDrawer != nil, "drawerCount": a.host.DrawerCount()}, nil
 	case target == "modal.newTask.cancel":
 		d := a.activeNewTaskDialog()
 		if d == nil {
