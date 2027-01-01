@@ -556,7 +556,7 @@ Select 是下拉选择器（对应 Ant Design Select）。 单选且不可搜索
 | `SelectedValues() []string` | 返回当前选中值的副本。 |
 | `SetDisabled(v bool)` | 切换禁用态。 |
 | `SetOptions(opts []SelectOption)` | 替换选项列表。 |
-| `SetValue(v string)` | 设置当前值（不触发 OnChanged）。多选时等价于只选中一个值。 |
+| `SetValue(v string)` | 设置当前值（不触发 OnChanged）。单选同步选中值，多选时等价只选中一个值，空字符串清空。 |
 | `SetValues(vs []string)` | 设置多选值（不触发 OnChanged）；单选时取第一个值。 |
 
 **SelectConfig**：SelectConfig 是选择器配置。 Multiple / Searchable / AllowClear 为零值时保持原来的单选弹出菜单行为。

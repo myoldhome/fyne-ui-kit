@@ -184,6 +184,41 @@ func TestSelectValueAndPopup(t *testing.T) {
 	}
 }
 
+func TestSelectSetValueUpdatesSelection(t *testing.T) {
+	changed := 0
+	s := NewSelect(SelectConfig{
+		Options: []SelectOption{
+			{Label: "待启动", Value: "todo"},
+			{Label: "进行中", Value: "doing"},
+		},
+		Value:     "todo",
+		OnChanged: func(string) { changed++ },
+	})
+	s.SetValue("doing")
+	if s.Selected() != "doing" || s.SelectedValues()[0] != "doing" {
+		t.Fatalf("单选 SetValue 应更新选中值，实际 %q / %v", s.Selected(), s.SelectedValues())
+	}
+	if s.label() != "进行中" {
+		t.Fatalf("单选 SetValue 后显示标签应为「进行中」，实际 %q", s.label())
+	}
+	if changed != 0 {
+		t.Fatalf("SetValue 不应触发 OnChanged，实际 %d 次", changed)
+	}
+	s.SetValue("")
+	if s.Selected() != "" || len(s.SelectedValues()) != 0 || s.label() != "" {
+		t.Fatalf("SetValue(\"\") 应清空单选值，实际 %q / %v / %q", s.Selected(), s.SelectedValues(), s.label())
+	}
+	multi := NewSelect(SelectConfig{
+		Options:  []SelectOption{{Label: "A", Value: "a"}, {Label: "B", Value: "b"}},
+		Multiple: true,
+		Values:   []string{"a", "b"},
+	})
+	multi.SetValue("b")
+	if multi.Selected() != "b" || len(multi.SelectedValues()) != 1 || multi.SelectedValues()[0] != "b" {
+		t.Fatalf("多选 SetValue 应只保留一个值，实际 %q / %v", multi.Selected(), multi.SelectedValues())
+	}
+}
+
 func TestSwitchToggle(t *testing.T) {
 	got := false
 	changes := 0

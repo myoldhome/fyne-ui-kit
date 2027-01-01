@@ -7,6 +7,7 @@
 - 模块路径：`github.com/myoldhome/fyne-ui-kit`（根包 `fyneui`，主题子包 `theme`）
 - 依赖版本：`fyne.io/fyne/v2 v2.8.5`
 - 演示程序：`cmd/showcase`（1280×800，一体化标题栏 + 224px 侧栏 + 28px 状态栏，浅/深色切换）
+- AI 原生自动化：Showcase 可选开启本地语义命令服务（默认关闭、仅 loopback + 随机令牌），配合 `cmd/fyneui-mcp` 与 `cmd/reims-ctl` 让外部 Agent 直接调用与调试，见 [AI 原生自动化与调试](docs/AUTOMATION.md)
 - 截图生成：`cmd/preview`（基于 Fyne 测试驱动离屏渲染，无需真实显示器）
 - 内嵌字体与线性 SVG 图标，克隆即可编译，不依赖系统字体
 
@@ -21,6 +22,7 @@
 | [性能基线与阈值](docs/PERF.md) | 脚本控制台能力的实测基线、验收阈值（PRD §4.5 回填）、H1/H2 结论、M2-5 优化记录、热路径微优化与回归基线 |
 | [主题与字体](docs/THEME.md) | 明暗主题切换、令牌摘要与内嵌 Noto Sans SC 说明 |
 | [开发与自检](CONTRIBUTING.md) | 环境、常用命令、Showcase 与截图生成、测试清单、提交与版本约定 |
+| [AI 原生自动化与调试](docs/AUTOMATION.md) | 语义命令层、语义快照、本地 JSON-RPC、MCP stdio 桥、`reims-ctl` CLI、追踪包与安全边界 |
 | [更新日志与待办](CHANGELOG.md) | 版本变更记录与 Roadmap 待办 |
 | [归属与许可](NOTICE.md) | 第三方项目、字体与图标许可 |
 | [PRD · 脚本控制台基础能力](docs/product/PRD-脚本控制台基础能力.md) | v1.0 定稿：背景、目标用户、核心需求、优先级、业务指标、边界约束与验收标准 |
@@ -55,6 +57,7 @@
 
 - **Reims 令牌单一来源**：所有颜色、间距、圆角、字号集中在 `theme/tokens.go`，组件与示例一律从 `theme.Token` 取色，无散落 hex。
 - **脚本控制台基础能力**：`LogView`（固定行高虚拟滚动、10 万行环形缓冲、级别过滤/搜索/跟随、导出）与 `TaskRunner` / `TaskPanel`（并发任务、stdout/stderr 流式收集、停止与进程树清理、重试、状态面板），配完整示例 `examples/console` 与性能记录 `docs/PERF.md`。
+- **AI 原生语义命令与调试**：Showcase 内置 `internal/automation`（纯标准库）语义命令层，UI、测试与 Agent 共用同一套命令与校验；`ui_snapshot` 输出带稳定 ID 的语义节点，`ui_click` / `ui_set_text` / `ui_select` 按语义 ID 操作，`ui_get_state` 读取业务状态，`trace_export` 导出含 `meta.json` / `state.json` / `trace.jsonl` / `screenshot.png` 的调试 zip。可选开启 loopback + Bearer Token 的本地 JSON-RPC 服务，并提供 `cmd/fyneui-mcp`（MCP stdio 桥）与 `cmd/reims-ctl`（调试 CLI）；详见 [docs/AUTOMATION.md](docs/AUTOMATION.md)。
 - **布局与国际化**：`NewFlex` 弹性布局（换行、主轴/交叉轴对齐、间距）、响应式 `Breakpoint` / `ResponsiveGrid` / `ResponsiveLayout`、`NewSplitter` 可拖动分隔面板、`NewConfigProvider` 与 `SetLocale` 内置 `zh-CN` / `en-US` 文案及 `Overrides` 覆盖；`Table` 支持展开行、左/右固定列与列宽持久化（`MemoryColumnWidthStore` / `FileColumnWidthStore`）。
 - **浅/深两套主题**：`theme.New()` 跟随系统；`theme.Light()` / `theme.Dark()` / `theme.Forced(variant)` 强制指定变体，运行时可即时切换。
 - **自绘关键控件**：Button、IconButton、Input、SearchBox、Segmented、InputNumber、Select（多选/搜索/键盘导航/弹层高度自适应）、AutoComplete（键盘导航/高度自适应）、Cascader、TreeSelect、DatePicker（日期/月份/年份/范围）、RangePicker、TimePicker、ColorPicker、Calendar、Carousel、Anchor、Image、FloatButton、Tour、Mentions、Transfer、Rate、Watermark、QRCode、Switch、Slider、Tag、Badge（含 Soft 胶囊）、Avatar、Card、Alert、Table（列宽拖拽/列筛选/汇总行/树形数据/单元格编辑）、Tabs、Menu、Breadcrumb、Steps、Collapse、Pagination、Descriptions、Statistic、CircleProgress、Skeleton、Tooltip、Tree（半选/父节点回写/严格模式/搜索/懒加载）、Upload（异步队列/并发/取消/重试/拖放）、List、Timeline、Result、Form（纵向/横向/内联）与 FormList 等按 Reims 密度自绘，不套用 Fyne 默认的大圆角与宽松内边距。
@@ -153,6 +156,26 @@ func main() {
 
 更多场景（对话框、表格、日期时间、树、上传、选择器等）见 [使用指南](docs/GUIDE.md)；可直接运行的完整示例见 [`examples/basic`](examples/basic/main.go)（`go run ./examples/basic`）。
 
+### 3. AI 原生自动化与调试（可选）
+
+Showcase 默认不监听端口；需要让外部 Agent 直接调用时再开启本地自动化服务：
+
+```powershell
+# 启动 Showcase，写入端点文件（默认用户缓存目录 fyne-ui-kit/automation.json）
+go run ./cmd/showcase -automation 127.0.0.1:0
+
+# 用调试 CLI 读取语义快照 / 切页 / 截图 / 导出追踪包
+go run ./cmd/reims-ctl snapshot
+go run ./cmd/reims-ctl open-page tasks
+go run ./cmd/reims-ctl screenshot -out showcase.png
+go run ./cmd/reims-ctl trace-export -out .\traces
+
+# 作为 MCP 服务器供 Agent 调用（stdio JSON-RPC，桥接本地 Showcase）
+go run ./cmd/fyneui-mcp
+```
+
+命令列表、语义节点 ID、HTTP JSON-RPC 协议、MCP 配置与安全边界见 [AI 原生自动化与调试](docs/AUTOMATION.md)。
+
 ## 组件分类概览
 
 | 分类 | 数量 | 代表组件 |
@@ -177,15 +200,19 @@ fyne-ui-kit/
 │   ├── basic/               # 最小可运行示例与无窗口渲染测试（go run ./examples/basic）
 │   └── console/             # 脚本控制台示例：TaskRunner + TaskPanel + LogView 完整流程（go run ./examples/console）
 ├── internal/
+│   ├── automation/           # 语义命令层：Registry、Trace、本地 JSON-RPC、MCP 桥与追踪包（纯标准库）
 │   ├── fyneui/               # 组件实现与单元测试（116 个 Go 文件）
-│   └── showcase/             # Showcase 页面与演示逻辑（模块内部包，不对外暴露）
+│   └── showcase/             # Showcase 页面、演示逻辑与语义命令绑定（模块内部包，不对外暴露）
 ├── theme/                    # 主题子包：Reims 令牌、明暗主题、字体与图标资源
 ├── cmd/
 │   ├── showcase/             # 桌面演示程序入口（go run ./cmd/showcase）
-│   └── preview/              # 离屏截图命令（go run ./cmd/preview）
+│   ├── preview/              # 离屏截图命令（go run ./cmd/preview）
+│   ├── fyneui-mcp/           # MCP stdio 桥，连接已开启自动化的 Showcase
+│   └── reims-ctl/            # 自动化语义命令调试 CLI
 ├── docs/
 │   ├── GUIDE.md              # 使用指南（按场景归并的代码片段）
 │   ├── API.md                # 组件与主题 API 参考
+│   ├── AUTOMATION.md         # AI 原生自动化与调试：命令、MCP、CLI、追踪包与安全边界
 │   ├── COMPONENTS.md         # 76 个组件总表与 API 约定
 │   ├── PERF.md               # 性能基线、验收阈值与回归基线
 │   ├── THEME.md              # 主题接入、令牌摘要与字体说明
@@ -222,6 +249,8 @@ P0（DatePicker、TimePicker、Tree、Upload、Drawer、Popconfirm、Result、Ti
 第四批 Ant Design 对齐能力已完成：ColorPicker 颜色选择、Calendar 日历、Carousel 走马灯、Anchor 锚点、Image 图片与全屏预览、FloatButton 悬浮按钮、Tour 漫游引导。
 
 第五批 Ant Design 对齐能力已完成（P2 剩余）：Flex 弹性布局、响应式 Grid / Layout、Splitter 分隔面板、ConfigProvider 与 locale 国际化；Table 展开行、左/右固定列与虚拟列宽持久化。
+
+AI 原生自动化基础已完成：语义命令注册表与语义快照、本地 loopback + Token JSON-RPC 服务、MCP stdio 桥（`cmd/fyneui-mcp`）、调试 CLI（`cmd/reims-ctl`）与追踪包导出；后续计划为 Record/Replay、可视化调试面板与内置 AI 助手。
 
 ## 许可与归属
 

@@ -124,6 +124,10 @@ func (s *Select) SetValue(v string) {
 			s.values = []string{v}
 		}
 		s.cfg.Values = append([]string(nil), s.values...)
+	} else if v == "" {
+		s.values = nil
+	} else {
+		s.values = []string{v}
 	}
 	s.cfg.Value = v
 	s.mu.Unlock()

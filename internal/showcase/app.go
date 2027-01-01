@@ -18,6 +18,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	fyneui "github.com/myoldhome/fyne-ui-kit"
+	"github.com/myoldhome/fyne-ui-kit/internal/automation"
 	uikit "github.com/myoldhome/fyne-ui-kit/theme"
 )
 
@@ -139,11 +140,17 @@ type App struct {
 	today         time.Time
 	syncAt        time.Time
 	nextTaskID    int
+
+	// 自动化命令层与新建任务对话框的语义句柄（供测试、MCP Agent 与内置助手复用）。
+	automation *automation.Registry
+	newTaskDlg *newTaskDialog
+	startedAt  time.Time
 }
 
 // New 创建展示应用；v 决定强制使用的明暗变体。
 func New(v fyne.ThemeVariant) *App {
 	a := &App{variant: v, pages: map[string]fyne.CanvasObject{}}
+	a.startedAt = time.Now()
 	if v == fyneTheme.VariantDark {
 		a.themeMode = "dark"
 	} else {
@@ -208,11 +215,16 @@ func New(v fyne.ThemeVariant) *App {
 	a.host = fyneui.NewOverlayHost(a.body)
 	a.root = container.NewStack(a.host)
 	a.SetPage("kanban")
+	a.automation = a.newAutomationRegistry()
 	return a
 }
 
 // Root 返回可放入窗口/测试画布的根对象。
 func (a *App) Root() fyne.CanvasObject { return a.root }
+
+// Automation 返回应用的语义命令注册表：UI 外的测试、MCP Agent 与本地 HTTP
+// 服务都通过同一套命令操作和观测应用状态。
+func (a *App) Automation() *automation.Registry { return a.automation }
 
 // Host 返回页内浮层宿主。
 func (a *App) Host() *fyneui.OverlayHost { return a.host }
@@ -388,6 +400,9 @@ func (a *App) FocusSearch() {
 
 // OpenNewTask 打开“新建任务”对话框。
 func (a *App) OpenNewTask() {
+	if a.newTaskDlg != nil {
+		return
+	}
 	pal := paletteCurrent()
 	titleIn := fyneui.NewInput(fyneui.InputConfig{Placeholder: "例如：整理接口文档目录"})
 	projectOpts := make([]fyneui.SelectOption, 0, len(a.projects))
@@ -405,7 +420,7 @@ func (a *App) OpenNewTask() {
 	}
 	assigneeSel := fyneui.NewSelect(fyneui.SelectConfig{Options: memberOpts, Value: a.members[0].Name})
 	dueIn := fyneui.NewInput(fyneui.InputConfig{Text: a.today.AddDate(0, 0, 7).Format("2006-01-02"), Placeholder: "YYYY-MM-DD"})
-	prioritySeg := fyneui.NewSegmented(fyneui.SegmentedConfig{Options: []string{"低", "中", "高"}, Selected: 1, FullWidth: true})
+	prioritySeg := fyneui.NewSegmented(fyneui.SegmentedConfig{Options: taskPriorities(), Selected: 1, FullWidth: true})
 	fieldLabel := func(s string) fyne.CanvasObject {
 		return fyneui.Text(s, fyneui.TextSecondary)
 	}
@@ -421,44 +436,62 @@ func (a *App) OpenNewTask() {
 		),
 	)
 	_ = pal
-	a.host.ShowModal(fyneui.ModalConfig{
+	validate := func() bool {
+		if strings.TrimSpace(titleIn.Text()) == "" {
+			titleIn.SetStatus(fyneui.StatusError)
+			a.host.Message(fyneui.MessageConfig{Text: "请输入任务名称", Type: fyneui.StatusError})
+			return false
+		}
+		due := strings.TrimSpace(dueIn.Text())
+		if _, err := time.Parse("2006-01-02", due); err != nil {
+			dueIn.SetStatus(fyneui.StatusError)
+			a.host.Message(fyneui.MessageConfig{Text: "截止日期格式应为 YYYY-MM-DD", Type: fyneui.StatusWarning})
+			return false
+		}
+		return true
+	}
+	submit := func() {
+		prio := taskPriorities()[prioritySeg.Selected()%3]
+		task := Task{
+			ID:       fmt.Sprintf("t%d", a.nextTaskID),
+			Title:    strings.TrimSpace(titleIn.Text()),
+			Project:  projectSel.Selected(),
+			Assignee: assigneeSel.Selected(),
+			Priority: prio,
+			Due:      strings.TrimSpace(dueIn.Text()),
+			Status:   StatusTodo,
+		}
+		a.nextTaskID++
+		a.tasks = append([]Task{task}, a.tasks...)
+		a.syncAt = time.Now()
+		a.newTaskDlg = nil
+		a.render()
+		a.host.Message(fyneui.MessageConfig{Text: "已创建任务「" + task.Title + "」", Type: fyneui.StatusSuccess})
+	}
+	dlg := &newTaskDialog{
+		titleIn:     titleIn,
+		projectSel:  projectSel,
+		assigneeSel: assigneeSel,
+		dueIn:       dueIn,
+		prioritySeg: prioritySeg,
+		validate:    validate,
+		submit:      submit,
+	}
+	dlg.modal = a.host.ShowModal(fyneui.ModalConfig{
 		Title:       "新建任务",
 		Description: "任务会出现在所属项目的看板「待办」列。",
 		Content:     content,
 		Width:       480,
 		OKText:      "创建任务",
-		Validate: func() bool {
-			if strings.TrimSpace(titleIn.Text()) == "" {
-				titleIn.SetStatus(fyneui.StatusError)
-				a.host.Message(fyneui.MessageConfig{Text: "请输入任务名称", Type: fyneui.StatusError})
-				return false
+		Validate:    validate,
+		OnOK:        submit,
+		OnCancel: func() {
+			if a.newTaskDlg == dlg {
+				a.newTaskDlg = nil
 			}
-			due := strings.TrimSpace(dueIn.Text())
-			if _, err := time.Parse("2006-01-02", due); err != nil {
-				dueIn.SetStatus(fyneui.StatusError)
-				a.host.Message(fyneui.MessageConfig{Text: "截止日期格式应为 YYYY-MM-DD", Type: fyneui.StatusWarning})
-				return false
-			}
-			return true
-		},
-		OnOK: func() {
-			prio := []string{"低", "中", "高"}[prioritySeg.Selected()%3]
-			task := Task{
-				ID:       fmt.Sprintf("t%d", a.nextTaskID),
-				Title:    strings.TrimSpace(titleIn.Text()),
-				Project:  projectSel.Selected(),
-				Assignee: assigneeSel.Selected(),
-				Priority: prio,
-				Due:      strings.TrimSpace(dueIn.Text()),
-				Status:   StatusTodo,
-			}
-			a.nextTaskID++
-			a.tasks = append([]Task{task}, a.tasks...)
-			a.syncAt = time.Now()
-			a.render()
-			a.host.Message(fyneui.MessageConfig{Text: "已创建任务「" + task.Title + "」", Type: fyneui.StatusSuccess})
 		},
 	})
+	a.newTaskDlg = dlg
 }
 
 // CompleteTask 切换任务完成/恢复状态。

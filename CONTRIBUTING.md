@@ -20,6 +20,8 @@
 | 只跑根部门面、主题与示例测试 | `go test . ./theme ./examples/basic ./examples/console -count=1` |
 | 运行最小示例 | `go run ./examples/basic` |
 | 启动 Showcase | `go run ./cmd/showcase` |
+| 启动 Showcase（开启本地自动化语义命令） | `go run ./cmd/showcase -automation 127.0.0.1:0` |
+| 调试 CLI / MCP stdio 桥 | `go run ./cmd/reims-ctl snapshot` / `go run ./cmd/fyneui-mcp` |
 | 重新生成预览截图 | `go run ./cmd/preview -out docs/screenshots`（单张加 `-only <名称>`） |
 
 首次 `go test` 需要编译并链接 Fyne 的 CGO 依赖，Windows 上可能要数分钟，之后命中构建缓存。
@@ -31,6 +33,14 @@
 ```powershell
 # 启动真实窗口演示（1280×800）
 go run ./cmd/showcase
+
+# 开启本地自动化语义命令服务（loopback + 随机令牌，端点文件写入用户缓存目录）
+go run ./cmd/showcase -automation 127.0.0.1:0
+
+# 另一个终端用调试 CLI 读取语义快照 / 截图 / 导出追踪包（详见 docs/AUTOMATION.md）
+go run ./cmd/reims-ctl snapshot
+go run ./cmd/reims-ctl screenshot -out showcase.png
+go run ./cmd/reims-ctl trace-export -out .\traces
 
 # 离屏渲染 69 张截图到 docs/screenshots/（可加 -out 指定目录）
 go run ./cmd/preview -out docs/screenshots
@@ -72,7 +82,7 @@ go test ./... -count=1
 - 布局与像素回归：`entry_align_test.go`（单行输入框/搜索框文字垂直居中）、`table_tag_test.go`（表格 Tag 单元格文字居中）、`tabpill_test.go`（胶囊页签与下划线页签文字/指示条居中）、`progress_gap_test.go`（进度条与百分比文字间距）、`tree_hover_test.go`（Tree 悬停原地更新）、`wrap_text_test.go`（受限宽度自动换行、英文单词不断词、宽度变化后重排）。
 - 交互回归：`interaction_test.go`（Input/SearchBox/InputNumber 聚焦蓝框跟踪画布焦点、Input 清除按钮可见且可点、InputNumber 步进按钮画布点击、Select 弹层关闭后重新打开、Modal 内 Select 可展开、DatePicker 外部关闭后重新打开）。
 - `upload_picker_windows_test.go`：Windows 文件选择器过滤串 UTF-16 编码、`OPENFILENAME` 缓冲区解析与 `AddPath` 填充路径和大小（仅 Windows 构建）。
-- `widgets_test.go`：Button 点击/禁用/加载/尺寸/图标、Input 输入与清除、InputNumber 步进夹取、Select 弹层与回调、Switch 切换、Slider 取整与点击、Form 校验、Table 排序（数值/百分比/自定义 `Sorter`）/多选/空态、Tabs 切换与禁用、Menu 展开/选择与选中行蓝字主题色、Dropdown 弹层、基础展示组件渲染。
+- `widgets_test.go`：Button 点击/禁用/加载/尺寸/图标、Input 输入与清除、InputNumber 步进夹取、Select 弹层与回调、`Select.SetValue` 单选/多选/清空选中值更新（`TestSelectSetValueUpdatesSelection`）、Switch 切换、Slider 取整与点击、Form 校验、Table 排序（数值/百分比/自定义 `Sorter`）/多选/空态、Tabs 切换与禁用、Menu 展开/选择与选中行蓝字主题色、Dropdown 弹层、基础展示组件渲染。
 - `upload_click_test.go`：Upload 行右侧移除图标通过画布坐标真实点击并清空文件。
 - `new_components_test.go`：IconResource 缓存与描边色、IconButton 点击/禁用/换图标、Soft Badge 与 DotBefore、Avatar 圆形/方形与首字、Segmented 点击/选中/FullWidth 等宽、SearchBox 回调、Modal Description/Validate/DisableOK/CloseModals、Toast 右下角定位。
 - `advanced_components_test.go`：Breadcrumb 点击/悬停/SetItems、Collapse 展开/收起/手风琴/点击切换、Pagination 省略号算法/夹取/点击/悬停、Steps 状态与点击、CircleProgress 夹取/绘制/隐藏文字、Skeleton 两种形态、Descriptions 行列与 Span、Statistic 文本与前后缀、Tooltip 悬停显示隐藏、Notification 右上角堆叠/操作/关闭。
@@ -85,6 +95,8 @@ go test ./... -count=1
 - `p3_components_test.go`：第四批组件测试——FloatButton 圆形/胶囊/角标/禁用、Anchor 点击切换与 `SetItems` 回退、ColorPicker 十六进制解析/预设点击/应用/清除/禁用、Calendar 日期点击/禁用日/翻月/今天、Carousel 切换/回绕/指示点/SetItems/隐藏控件、Image 占位/资源/文件/已解码图像/全屏预览/自定义点击、Tour 打开/上一步/下一步/完成/关闭/无目标居中。
 - `review_fixes_test.go`：Table 表头排序图标（chevrons-up-down / chevron-up / chevron-down）与垂直居中、按钮禁用灰底与危险色令牌、单元格编辑弹层锚定单元格及滚出可视区回退、`popupPosForAnchor` 翻转与边界夹取、`SelectedKeys` 保留被筛选隐藏的选中键、Upload 进度原位更新不重建行、Watermark 图块缓存复用与改写重建、DatePicker 归一本地零点、Calendar 加宽后水平居中与命中一致、Carousel 仅在渲染后启动自动轮播。
 - `theme_refresh_test.go`：主题切换后 `Carousel.Refresh` 将刷新传播到幻灯片、箭头与指示点，`Splitter.Refresh` 传播到两侧面板与分隔条，子项底色/文字色随深色令牌更新。
+- `internal/automation/automation_test.go`：自动化基础层——Registry 命令注册/重名与空处理器拒绝、Args 校验、Mutating 状态版本递增与失败不递增、panic 兜底、串行执行、trace 环形容量与序号/注入时钟、端点文件原子写入与权限/PID 保护、HTTP Bearer 鉴权与 JSON-RPC 协议错误/业务失败、loopback 地址限制、随机令牌与客户端错误分支、MCP initialize/tools/list/tools/call/截图 image 内容/传输失败、追踪包 zip 条目与内容、错误包装与数据解码。
+- `internal/showcase/automation_test.go`：Showcase 语义命令集成——`ui_list_pages`/`ui_snapshot`/`ui_open_page`/`ui_set_text`/`ui_select`/`ui_click`/`ui_get_state`/`ui_set_theme` 主流程（含新建任务对话框校验失败与填表提交、完成任务与恢复、trace 取证），非法页面/节点/动作/选项/日期校验与取消边界，设置页与顶栏动作，删除仅打开确认框，HTTP + `fyne.DoAndWait` 集成与截图/追踪包导出，无画布降级。
 - `internal/showcase/theme_render_test.go`：缓存组件页标题在浅色/深色/切回浅色后的令牌颜色与截图像素可见性（`TestComponentPageTitlesFollowTheme`），以及走马灯、分隔面板整块背景在深色下不残留大块浅色（`TestCachedCompositePagesFollowTheme`）。
 - `internal/showcase/interaction_test.go`：按真实画布坐标点击新建任务对话框的创建按钮与下拉、键入名称并提交，校验空名称拦截、默认项目与新增待办任务（`TestNewTaskModalCanvasInteraction`），以及遮罩吞掉侧栏点击不穿透导航（`TestModalScrimBlocksUnderlyingClick`）。
 - `internal/showcase/showcase_test.go`：各页面构建与截图、工作台交互流（任务列表筛选/搜索/项目过滤、分页切换与筛选重置、完成与恢复、删除确认、新建任务、清空确认、侧栏折叠、主题模式、轻提示、通知、文字提示、浅深色切换）、选择增强页各弹层打开与 FormList 添加、高级表格与树页的列筛选/树搜索演示、协作与展示页的 Mentions 弹层与 Transfer 移动及深浅色渲染、引导与媒体页的 ColorPicker / Image / Tour / Carousel 演示与深浅色渲染、脚本控制台页的 5 种任务状态/选中联动日志/过滤搜索/上拉暂停与缓冲上限丢弃提示（`TestConsoleDemos`）、布局与国际化页的 Flex/响应式/Splitter/ConfigProvider locale 切换与 Table 展开行/固定列/列宽持久化（`TestLayoutDemos`），以及切换页面后滚动位置归零。
@@ -93,10 +105,10 @@ go test ./... -count=1
 
 ## 目录与改动约定
 
-- 组件实现与单元测试位于 `internal/fyneui/`；Showcase 位于 `internal/showcase/`；最小可运行示例位于 `examples/`。
+- 目录分工：组件实现与单元测试位于 `internal/fyneui/`；Showcase 页面、演示逻辑与语义命令绑定位于 `internal/showcase/`；语义命令注册表、trace、本地 JSON-RPC 与 MCP 桥位于 `internal/automation/`（纯标准库）；CLI/MCP 入口位于 `cmd/reims-ctl` 与 `cmd/fyneui-mcp`；最小可运行示例位于 `examples/`。
 - 根目录 `fyneui.go` 是唯一公开门面：新增或调整组件时，同步更新类型别名、常量转发与构造函数包装。漏改会让 `fyneui_test.go` 编译失败。
 - 颜色、间距、圆角一律取 `theme.Token` 与 `theme` 常量，不在组件内硬编码颜色字面量。
-- 文档分工：`README.md` 是落地页与导航；使用片段放 `docs/GUIDE.md`；API 签名放 `docs/API.md`（权威来源）；组件索引放 `docs/COMPONENTS.md`；主题与字体放 `docs/THEME.md`；截图清单放 `docs/screenshots/README.md`。同一内容只维护一份，其余位置链接过去。
+- 文档分工：`README.md` 是落地页与导航；使用片段放 `docs/GUIDE.md`；API 签名放 `docs/API.md`（权威来源）；AI 原生自动化、MCP/CLI 与追踪包放 `docs/AUTOMATION.md`；组件索引放 `docs/COMPONENTS.md`；主题与字体放 `docs/THEME.md`；截图清单放 `docs/screenshots/README.md`。同一内容只维护一份，其余位置链接过去。
 - 项目文档（`docs/product/`）：`PRD-脚本控制台基础能力.md` 管需求、验收与决策记录；`实施计划-脚本控制台基础能力-M0-M2.md` 管任务拆解与进度勾选（唯一勾选处）；`COMPETITIVE-ANALYSIS.md` 是带日期的竞品分析快照，过期后整篇复核。`CHANGELOG.md` 待办只保留里程碑摘要并链接到计划文档。仓库根目录只保留标准开源文档（README、LICENSE、CHANGELOG、CONTRIBUTING、NOTICE）。
 - 新增组件或配置项需同步更新 `docs/API.md`、`docs/COMPONENTS.md`（组件总表）、`docs/GUIDE.md`（如涉及新的组合场景）与 `README.md` 的组件分类概览，并补充预览截图与 `docs/screenshots/README.md` 对应条目。
 - 不要提交构建产物；`bin/`、`*.exe` 已在 `.gitignore` 中忽略。

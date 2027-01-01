@@ -39,6 +39,7 @@
 
 #### Added
 
+- AI 原生自动化基础：新增纯标准库 `internal/automation`（命令 Registry、状态版本、500 条环形 Trace、结果/错误模型、语义快照结构、`ExportBundle` 追踪 zip、本地 loopback JSON-RPC Server/Client、MCP stdio 桥 `RunMCP` 与端点文件读写）；Showcase 接入 10 条语义命令（`ui_list_pages` / `ui_open_page` / `ui_set_theme` / `ui_snapshot` / `ui_get_state` / `ui_click` / `ui_set_text` / `ui_select` / `ui_screenshot` / `trace_export`）与稳定语义节点 ID，UI 按钮、测试与 Agent 共用同一套状态与校验；新增 `cmd/showcase` 可选启动参数 `-automation` / `-automation-token` / `-automation-file`（默认关闭，仅 loopback + Bearer Token，端点文件原子写入并随进程清理）；新增 MCP stdio 桥 `cmd/fyneui-mcp` 与调试 CLI `cmd/reims-ctl`；`trace_export` 输出 `meta.json` / `state.json` / `trace.jsonl` / `screenshot.png`；新增 `docs/AUTOMATION.md`、`internal/automation/automation_test.go`、`internal/showcase/automation_test.go` 与 `cmd/reims-ctl/main_test.go`，并同步 README/CONTRIBUTING 导航、结构与测试清单。
 - 主题令牌同步 reims-ui-skill 0.2.0：`theme.FS18` 字号常量（18px）与 `theme.Token.ErrorSolid`（实心危险底 `#d70015`，对应 `--danger-solid`，明暗同值）；实心红 `Badge` 与 `FloatButton` 角标改用 `ErrorSolid` 提升白字对比度；浅色 `SuccessText` / `WarningText` 分别由 `#188c2c` / `#a86200` 加深为 `#147426` / `#965600`，在软底上达到 WCAG AA 4.5:1；补充 `theme_test.go` 与 `TestSolidRedBadgeUsesErrorSolid` 回归测试，同步 `docs/API.md` / `docs/THEME.md` 并刷新 69 张预览截图。
 - 新增 Flex 弹性布局组件（根包 `NewFlex` / `FlexConfig` / `FlexDirection` / `FlexAlign` / `FlexJustify` 与 `FlexRow` / `FlexColumn` / `FlexAlignStretch` / `FlexAlignStart` / `FlexAlignCenter` / `FlexAlignEnd` / `FlexJustifyStart` / `FlexJustifyCenter` / `FlexJustifyEnd` / `FlexJustifySpaceBetween` / `FlexJustifySpaceAround`）：水平/垂直主轴、水平自动换行、主轴对齐与 SpaceBetween/SpaceAround、交叉轴拉伸/起止/居中、`Gap` 与独立 `RowGap`/`ColumnGap`，实现 `HeightForWidth` 可嵌套于 `Col`/`Grid`。
 - 新增响应式布局能力（根包 `Breakpoint` / `BreakpointXS` / `BreakpointSM` / `BreakpointMD` / `BreakpointLG` / `BreakpointXL`、`BreakpointWidth`、`BreakpointForWidth`、`ResponsiveGrid` / `ResponsiveGridConfig`、`ResponsiveLayout` / `ResponsiveLayoutConfig`）：断点阈值 0/576/768/992/1200；`ResponsiveGrid` 按断点切换列数并向下回退、`MinSize` 按 XS 列数计算且支持 `HeightForWidth`；`ResponsiveLayout` 在 `Wide`/`Narrow` 两套 `fyne.Layout` 间切换（默认阈值 768，默认单列 Grid / VBox）。
@@ -92,6 +93,7 @@
 
 #### Fixed
 
+- 修复 `Select.SetValue` 在单选模式下只更新配置值、未同步内部 `values` 的问题：此前对单选调用 `SetValue("新值")` 后 `Selected()` / `SelectedValues()` / 显示标签仍停留在旧值，多选才生效；现单选同步更新选中值并支持 `SetValue("")` 清空，补充 `TestSelectSetValueUpdatesSelection` 并同步 `docs/API.md`。
 - 修复深色主题下 Showcase 缓存组件页主标题不可见的问题：组件页在构造期缓存复用，原 `pageHead` 使用静态 `canvas.Text`，切换深色后标题仍保持浅色主题深字色；改为主题感知的 `themeText` 控件，`Refresh` 时按当前令牌重新着色。新增 `TestComponentPageTitlesFollowTheme`（逐页校验浅色/深色/切回浅色后的标题颜色与截图可见像素）。
 - 修复深色主题下 `Carousel` 与 `Splitter` 内部子项残留浅色的主题刷新缺陷：`carouselRenderer.Refresh` 显式刷新幻灯片、左右箭头与指示点，`splitterRenderer.Refresh` 显式刷新两侧面板与分隔条，使宿主主题切换后调用方传入的内容随令牌更新；新增 `TestCarouselRefreshPropagatesToChildren` / `TestSplitterRefreshPropagatesToPanels` 与 Showcase 整块像素回归 `TestCachedCompositePagesFollowTheme`。
 - 修正 Showcase「选择增强与表单」页内联表单负责人下拉的占位文案：原占位「负责人」与左侧标签重复，改为「请选择负责人」。
